@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 104" preserveAspectRatio="none">
+  <defs>
+    <path id="stream" d="M-18 46C108 64 135 35 285 52S497 40 586 51 766 57 915 48 1097 62 1230 53 1340 42 1460 54"/>
+    <g id="bridge" stroke="#754c3f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-60 13V95M60 13V95" fill="none" stroke="#64423a" stroke-width="11"/>
+      <path fill="#ce884e" d="M-70 15L65 12l8 72-138 6Z"/>
+      <path fill="#ffcc7d" d="M-75 12L67 9l-1 15-139 3Zm4 31L70 40l-1 16-141 3Zm5 30L74 70l2 15-144 3Z"/>
+      <path fill="#eda75e" d="M-69 27l138-3 3 16-141 3Zm-4 32L72 56l-2 14-141 3Z"/>
+      <path stroke="#c58546" stroke-width="3" d="M-21 19h15m24 13 21-1m-77 20 28-1m19 14h18m-20 15h32"/>
+      <g id="post">
+        <path fill="#995c37" d="M-66 10v17q8 7 16 0V10Z"/>
+        <ellipse fill="#ffdc8c" cx="-58" cy="10" rx="8" ry="5"/>
+      </g>
+      <use xlink:href="#post" x="114"/>
+      <use xlink:href="#post" x="4" y="62"/>
+      <use xlink:href="#post" x="118" y="60"/>
+    </g>
+    <path id="foam" d="M0 0q12-4 24-1t20 0m12 1h7" fill="none" stroke="#d3ffff" stroke-width="4" stroke-linecap="round"/>
+  </defs>
+  <g fill="none">
+    <use xlink:href="#stream" stroke="#82b353" stroke-width="72"/>
+    <use xlink:href="#stream" stroke="#e0bb73" stroke-width="61"/>
+    <use xlink:href="#stream" stroke="#996c4c" stroke-width="49"/>
+    <use xlink:href="#stream" stroke="#57b4df" stroke-width="43"/>
+    <use xlink:href="#stream" stroke="#71dbed" stroke-width="32" y="4"/>
+  </g>
+  <use xlink:href="#foam" x="24" y="55"/>
+  <use xlink:href="#foam" x="156" y="43"/>
+  <use xlink:href="#foam" x="338" y="65"/>
+  <use xlink:href="#foam" x="467" y="41"/>
+  <use xlink:href="#foam" x="829" y="56"/>
+  <use xlink:href="#foam" x="1044" y="46"/>
+  <use xlink:href="#foam" x="1265" y="56"/>
+  <use xlink:href="#foam" x="1391" y="40"/>
+  <use xlink:href="#bridge" x="285"/>
+  <use xlink:href="#bridge" transform="translate(1155 0) scale(-1 1)"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="20 206 1400 220" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="sand">
+      <stop stop-color="#ffeab8"/><stop offset=".76" stop-color="#ffe3ac"/><stop offset="1" stop-color="#edc88b"/>
+    </radialGradient>
+    <pattern id="pebbles" width="241" height="149" patternUnits="userSpaceOnUse">
+      <path stroke="#deb374" stroke-width="4" stroke-linecap="round" d="M24 34l8 1m9 2h2m61 61 14-1m51-58h4m25 81 6-1"/>
+      <path stroke="#fff5cc" stroke-width="5" stroke-linecap="round" d="M9 116l20-1m131-74 8 1m-51-25h11m80 63h12"/>
+    </pattern>
+    <path id="ring" d="M42 337Q51 312 100 300L80 293Q155 266 282 259L264 249Q398 236 476 241Q607 216 738 232Q938 221 1039 244L1110 241 1094 251Q1222 249 1307 281L1282 285Q1433 317 1385 355Q1310 396 1136 389L1153 398Q978 416 861 399Q551 417 440 393L449 404Q343 394 264 382Q76 383 42 337Z"/>
+    <g id="field">
+      <use xlink:href="#ring" fill="#a5c65b" stroke="#a5c65b" stroke-width="19" stroke-linejoin="round"/>
+      <use xlink:href="#ring" fill="url(#sand)" stroke="#f5d396" stroke-width="5" stroke-linejoin="round"/>
+      <use xlink:href="#ring" fill="url(#pebbles)" opacity=".6"/>
+    </g>
+  </defs>
+  <use xlink:href="#field"/>
+</svg>

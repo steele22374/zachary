@@ -1,0 +1,117 @@
+/* Keep effects anchored to the fighter even while the drawing bounces. */
+.fx {
+  position: fixed;
+  pointer-events: none;
+  z-index: 5;
+  font-size: clamp(27px, 5vw, 55px);
+  width: 0;
+  height: 0;
+}
+.fx > * {
+  position: absolute;
+  translate: -50% -50%;
+  white-space: nowrap;
+}
+.shot {
+  animation: fly 440ms both;
+  filter: drop-shadow(0 0 8px #ffbd29);
+}
+@keyframes fly {
+  0%, 16% { transform: translate(var(--dx), var(--dy)) scale(.25) }
+  35% { transform: translate(calc(var(--dx) * .85), calc(var(--dy) * .85)) scale(1.15) rotate(20deg) }
+  100% { transform: rotate(360deg) }
+}
+.splash {
+  width: 3em;
+  height: 3em;
+  background: radial-gradient(closest-side, white 25%, #ffdd45 60%, #ff963000);
+  animation: burst 610ms ease-out both;
+}
+.cold { background: radial-gradient(closest-side, white 25%, #69ebff 60%, transparent) }
+.splash i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 50%;
+  transform-origin: top;
+  display: flex;
+  align-items: end;
+}
+.splash svg { width: .48em }
+.splash i:nth-child(even) { height: 62% }
+@keyframes burst {
+  0% { transform: scale(.1) }
+  45% { opacity: 1 }
+  100% { transform: scale(1.25) rotate(24deg); opacity: 0 }
+}
+.guard { animation: block 610ms both }
+@keyframes block {
+  0% { transform: scale(.1) rotate(20deg) }
+  35% { transform: scale(1.65) }
+  100% { transform: scale(1.2); opacity: 0 }
+}
+.hit-number, .reward {
+  font: 400 1em 'Lilita One', sans-serif;
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .14em var(--ink);
+  animation: rise 650ms ease-out both;
+}
+.reward { top: 1.3em; font-size: .8em; color: #68f5ff }
+@keyframes rise {
+  0% { transform: scale(.25) }
+  25% { transform: scale(1.25) translateY(-.4em) }
+  80% { opacity: 1 }
+  100% { transform: translateY(-1.35em); opacity: 0 }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .unit:not(.gone) .picture > svg {
+    transform-origin: center bottom;
+    animation: breathe 1.6s ease-in-out infinite alternate;
+  }
+  .unit:nth-child(even) .picture > svg { animation-delay: -.9s }
+  .unit:nth-child(3n) .picture > svg { animation-delay: -1.3s }
+  .unit:not(.gone) .picture[data-name=ghost] > svg {
+    animation: hover 1.15s ease-in-out infinite alternate;
+  }
+  .unit:not(.gone) .picture[data-name=boxer] > svg {
+    animation: bounce .65s ease-in-out infinite alternate;
+  }
+  .tail { transform-origin: 78px 70px; animation: wag .21s ease-in-out infinite alternate }
+  .pupil { animation: glance 3.5s ease-in-out infinite }
+  .head { animation: nod .45s ease-in-out infinite alternate }
+  .wand { transform-origin: 99px 45px; animation: wave 1.15s infinite alternate ease-in-out }
+  .gone .picture * { animation: none }
+  .unit[aria-pressed=true] .picture { animation: ready .55s infinite alternate ease-in-out }
+  .unit[data-motion=attack] .picture { animation: launch .44s }
+  .unit[data-motion=attack] .cannon { animation: recoil .44s }
+  .unit[data-motion=defend] .picture { animation: shake .45s }
+  article, dialog[open] { animation: pop .3s both }
+  article > svg { animation: wave .65s infinite alternate }
+}
+
+@keyframes breathe { to { transform: scale(1.04, .96) rotate(3deg) } }
+@keyframes hover { to { transform: translateY(-6%) rotate(-4deg) } }
+@keyframes bounce { to { transform: skewX(-5deg) scaleY(.94) } }
+@keyframes wag { from { transform: rotate(-8deg) } to { transform: rotate(10deg) } }
+@keyframes glance { 35%, 60% { transform: translate(-13px, 5px) } }
+@keyframes nod { to { transform: translateY(5px) } }
+@keyframes wave { from { transform: rotate(-12deg) } to { transform: rotate(12deg) } }
+@keyframes ready { to { transform: translateY(-6%) scale(1.06) } }
+@keyframes launch {
+  20% { transform: scale(1.12, .8) }
+  50% { transform: scale(1.1, 1.18) translateY(-8%) rotate(-8deg) }
+}
+@keyframes recoil { 45% { transform: translateY(12px) } }
+@keyframes shake {
+  20%, 60% { transform: translateX(-6%) rotate(-8deg) }
+  40%, 80% { transform: translateX(6%) rotate(8deg) }
+}
+@keyframes pop { from { transform: scale(.7) } 70% { transform: scale(1.06) } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx > * { animation: none }
+  .fx .shot, .fx .splash { display: none }
+  .hit-number { top: -.6em }
+}

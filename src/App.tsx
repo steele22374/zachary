@@ -1,0 +1,295 @@
+import { useEffect, useRef, useState } from 'react'
+import { FighterArt } from './Art'
+import { Icon } from './Icons'
+import { aim, BattleEffects, type Effect, type Strike } from './BattleEffects'
+import { buy, damage, freezyReduction, initial, names, opponent, play, store, waitingFor, winner } from './game'
+import type { Fighter, Item, Move, Side } from './game'
+import { impact, itemSound, launch, mute } from './sound'
+import '@fontsource-variable/fredoka'
+import '@fontsource/lilita-one/latin.css'
+import './style.css'
+
+type Dialog = 'help' | 'restart'
+const items = Object.keys(store) as Item[]
+const storeKeys: Record<Item, string> = { freezy: '7', bomb: '8', dynamite: '9', nuke: '0' }
+const itemKeys: Record<Item, string> = { freezy: 'F', bomb: 'B', dynamite: 'D', nuke: 'N' }
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+function Unit({ unit, selected, shortcut }: { unit: Fighter, selected: boolean, shortcut?: string }) {
+  return <>
+    <span className="stats">
+      {shortcut && <kbd>{shortcut}</kbd>}
+      <span><Icon name="heart"/>{unit.hp}</span>
+      <span><Icon name="sword"/>{damage(unit)}</span>
+    </span>
+    <span className="picture" data-name={unit.name}>
+      <FighterArt name={unit.name}/>
+      {!unit.hp && <b className="out">×</b>}
+    </span>
+    {selected && <span className="tag">Ready!</span>}
+    {unit.freezies > 0 && <span className="ice">
+      <Icon name="freezy"/>
+      {unit.freezies === 2 && <b>×2</b>}
+    </span>}
+  </>
+}
+
+export default function App() {
+  const [muted, setMuted] = useState(false)
+  const [game, setGame] = useState(initial)
+  const [move, setMove] = useState<Move | null>(null)
+  const [effect, setEffect] = useState<Effect | null>(null)
+  const busy = effect !== null
+  const [hint, setHint] = useState('')
+  const modal = useRef<HTMLDialogElement>(null)
+  const shortcuts = useRef<Record<string, HTMLButtonElement | null>>({})
+  const [dialog, setDialog] = useState<Dialog>('help')
+  const result = winner(game)
+  const locked = busy || !!result
+  const side = game.active
+  const other = opponent(side)
+  const numberedRow = move ? other : side
+  const selected = move && 'fighter' in move ? move.fighter : null
+  const equipped = move && 'item' in move ? move.item : null
+  const canDouble = equipped === 'freezy' && game[side].inventory.freezy >= 2
+  const double = move && 'double' in move
+
+  function toggleFreezies() {
+    setMove(double ? { item: 'freezy' } : { item: 'freezy', double: true })
+    setHint('')
+  }
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.isComposing || modal.current?.open) return
+      if (event.altKey || event.ctrlKey || event.metaKey || locked) return
+      if (event.key === 'Escape') {
+        setMove(null)
+        setHint('')
+        return
+      }
+      if (event.key.length !== 1) return
+      const key = event.key.toUpperCase()
+      const item = items.find(item => itemKeys[item] === key)
+      if (item) {
+        if (item === 'freezy' && canDouble) {
+          toggleFreezies()
+          return
+        }
+        if (game[side].inventory[item] === 0) {
+          setMove(null)
+          setHint(`No ${store[item].name} left. Buy one with ${storeKeys[item]}!`)
+          return
+        }
+        setMove({ item })
+        setHint('')
+        return
+      }
+      // Use the same buttons so turn, shield and animation locks apply to keys too.
+      shortcuts.current[key]?.click()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [game, side, locked, canDouble, double])
+
+  function choose(choice: Move) {
+    setHint('')
+    const same = 'item' in choice ? equipped === choice.item : selected === choice.fighter
+    setMove(same ? null : choice)
+  }
+
+  function purchase(item: Item) {
+    const after = buy(game, item)
+    if (after === game) {
+      const need = store[item].cost - game[side].diamonds
+      setHint(`${names[side]} needs ${need} more diamond${need === 1 ? '' : 's'}!`)
+      setMove(null)
+      return
+    }
+    setGame(after)
+    itemSound(item)
+    setMove({ item })
+    setHint('')
+  }
+
+  async function animateHit(strike: Strike, after: typeof game) {
+    const flight = aim(strike)
+    launch(strike.source)
+    setEffect(flight)
+    await wait(440)
+    impact(strike.source, strike.amount, strike.reward)
+    setEffect({ ...flight, landed: true })
+    setGame(after)
+    await wait(650)
+  }
+
+  async function attack(target: number) {
+    if (!move || locked) return
+    const after = play(game, move, target)
+    if (after === game) {
+      setHint(game[other].units[target].freezies === 1
+        ? 'Only 1 more Freezy fits!'
+        : 'Already has 2 Freezies! Pick another fighter.')
+      return
+    }
+    setHint('')
+    setMove(null)
+    const enemy = game[other].units[target]
+    const source = 'fighter' in move ? game[side].units[move.fighter] : move.item
+    await animateHit({
+      source, target: enemy, side,
+      amount: after.lastHit,
+      reward: after[side].diamonds - game[side].diamonds,
+    }, after)
+    setEffect(null)
+  }
+
+  function open(type: Dialog) {
+    setDialog(type)
+    modal.current?.showModal()
+  }
+
+  function restart() {
+    setGame(initial)
+    setMove(null)
+    setHint('')
+    modal.current?.close()
+  }
+
+  function team(color: Side) {
+    const current = color === side
+    const active = !locked && (current || !!move)
+    const team = game[color]
+    const name = names[color]
+    return (
+      <section className={color} aria-label={name}>
+        <div className="team-bar">
+          <h2 aria-current={current && !busy}>{name}</h2>
+          <div className="balance" aria-label={`${name}, ${team.diamonds} diamonds`}>
+            <Icon name="diamond"/>{team.diamonds}
+          </div>
+          <div className="inventory" role="group" aria-label={`${name} inventory`}>
+            {items.map(item => {
+              const count = team.inventory[item]
+              return <button key={item} data-name={`${color}-${item}`}
+                aria-label={`${name} ${store[item].name}, ${count} left`}
+                aria-keyshortcuts={current ? itemKeys[item] : undefined}
+                title={`Use ${store[item].name}`} aria-pressed={current && equipped === item}
+                disabled={locked || !current || count === 0}
+                onClick={() => choose({item})}>
+                <kbd>{itemKeys[item]}</kbd>
+                <Icon name={item}/>{count}
+              </button>
+            })}
+          </div>
+        </div>
+        <div className="lineup">
+          {team.units.map((unit, i) => {
+            const shortcut = color === numberedRow && !locked ? String(i + 1) : undefined
+            const chosen = current && selected === i
+            const waiting = waitingFor(unit, team.units)
+            const reason = waiting ? `Shielded until the defeat of ${waiting} on this team` : ''
+            const striking = unit.name === effect?.origin && !effect.landed
+            const defending = unit.name === effect?.target.name && effect.landed
+            return (
+              <button key={unit.name} className={`unit ${unit.rank} ${unit.hp ? '' : 'gone'}`}
+                ref={button => { if (shortcut) shortcuts.current[shortcut] = button }}
+                aria-keyshortcuts={shortcut}
+                data-motion={striking ? 'attack' : defending ? 'defend' : undefined}
+                aria-pressed={current ? chosen : undefined}
+                aria-label={`${unit.name}, ${unit.title}, ${unit.hp} life, ${damage(unit)} damage${unit.freezies ? ', frozen ×' + unit.freezies : ''}${waiting ? ', ' + reason : ''}`}
+                title={reason || unit.title}
+                disabled={!active || !unit.hp || !!waiting}
+                onClick={() => current ? choose({fighter: i}) : attack(i)}>
+                <Unit unit={unit} selected={chosen} shortcut={shortcut}/>
+                {waiting && <span className="shield"><Icon name="lock"/></span>}
+              </button>
+            )
+          })}
+        </div>
+      </section>
+    )
+  }
+
+  const hasMinions = game[side].units.some(unit => unit.rank === 'mini' && unit.hp)
+  let prompt = `${names[side]}’s turn! Pick a ${hasMinions ? 'minion' : 'fighter'}.`
+  if (selected !== null) prompt = `Hit a ${names[other]} fighter without a shield!`
+  if (equipped) prompt = `Use ${store[equipped].name} on ${names[other]} or press Esc to save it!`
+  if (canDouble) prompt = `Aim ${double ? '2 Freezies' : '1 Freezy'} at ${names[other]}!`
+  if (effect) {
+    if (effect.landed && effect.reward) prompt = `+${effect.reward} diamond${effect.reward === 1 ? '' : 's'} for ${names[effect.side]}!`
+    else if (typeof effect.source === 'string') prompt = store[effect.source].name + '!'
+    else prompt = `${names[effect.side]} attacks!`
+  }
+
+  return (
+    <main>
+      <header>
+        <h1>Game <em>One</em><Icon name="bolt"/></h1>
+        <button className="circle" aria-label={muted ? 'Turn sound on' : 'Mute sound'}
+          onClick={() => { mute(!muted); setMuted(!muted) }}>
+          <Icon name={muted ? 'quiet' : 'sound'}/>
+        </button>
+        <button className="circle" aria-label="How to play" disabled={busy} onClick={() => open('help')}>?</button>
+        <button className="circle" aria-label="Restart" disabled={busy} onClick={() => open('restart')}><Icon name="restart"/></button>
+      </header>
+      <div className="arena">
+        {team('red')}
+        <div className="divide">
+          <strong role="status">{hint || prompt}</strong>
+          {canDouble && <button className="quantity" onClick={toggleFreezies}>
+            Use {double ? 1 : 2} (F)
+          </button>}
+        </div>
+        {team('purple')}
+      </div>
+      <footer>
+        <h2><Icon name="bag"/>Store</h2>
+        {items.map(key => {
+          const item = store[key]
+          const shortcut = storeKeys[key]
+          return <button key={key} className="item" aria-label={`Buy ${item.name} for ${item.cost} diamonds`}
+            ref={button => { shortcuts.current[shortcut] = button }}
+            aria-keyshortcuts={shortcut}
+            disabled={locked} onClick={() => purchase(key)}>
+            <kbd>{shortcut}</kbd>
+            <Icon name={key}/>
+            <span><b>{item.name}</b><small>{item.effect}</small></span>
+            <span className="price"><Icon name="diamond"/>{item.cost}</span>
+          </button>
+        })}
+      </footer>
+      {effect && <BattleEffects key={effect.origin} effect={effect}/>}
+      <dialog ref={modal}>
+        {dialog === 'help' ? <>
+          <h2>How to play</h2>
+          <p><Icon name="heart"/> Life left <Icon name="sword"/> Attack power</p>
+          <ol>
+            <li>Purple goes first. Tap or press <b>1–5</b> to pick your fighter. The numbers move to the other team. Press <b>1–5</b> again to attack. Press <b>Esc</b> to cancel.</li>
+            <li>Minions start with 6 life and deal 2 damage. Mini bosses deal 3 and bosses deal 10.</li>
+            <li><Icon name="lock"/> Shielded fighters can't attack or be hit, even with items. Beat all the minions to reach the mini boss. Beat the mini boss to reach the boss.</li>
+            <li>Each attack randomly earns 1, 2 or 3 diamonds. Get 5 extra for beating a minion or mini boss and 15 extra for a boss.</li>
+            <li>Buy an item with <b>7 8 9 0</b> or tap it in the store. Pick an opponent to use it now or press <b>Esc</b> to save it.</li>
+            <li>Tap a saved item or press <b>F</b> for Freezy, <b>B</b> for Bomb, <b>D</b> for Dynamite or <b>N</b> for Nuke. Then pick a target with <b>1–5</b>.</li>
+            <li>Choose one move per turn. Attack with a fighter or use an item. You can still buy and save items before you make your move.</li>
+            <li>One Freezy takes {freezyReduction} off the next hit. With two in your bag, select Freezy and tap <b>Use 2</b> or press <b>F</b> again to take off {2 * freezyReduction} in one move!</li>
+          </ol>
+          <p>Beat all five opponents to win!</p>
+        </> : <>
+          <h2>Start over?</h2>
+          <p>This resets both teams, diamonds and items.</p>
+          <button onClick={restart}>Start over</button>
+        </>}
+        <button className="primary" onClick={() => modal.current?.close()}>{dialog === 'help' ? 'Got it!' : 'Keep playing'}</button>
+      </dialog>
+      {result && !busy && <div className="overlay">
+        <article>
+          <Icon name="star"/>
+          <h2>{names[result]} wins!</h2>
+          <p><Icon name="diamond"/> {game[result].diamonds} diamonds left</p>
+          <button autoFocus className="primary" onClick={restart}>Play again</button>
+        </article>
+      </div>}
+    </main>
+  )
+}

@@ -1,0 +1,115 @@
+import type { Character } from './Art'
+
+const ranks = {
+  mini: { title: 'Minion', life: 6, damage: 2, reward: 5 },
+  middle: { title: 'Mini boss', life: 10, damage: 3, reward: 5 },
+  boss: { title: 'Boss', life: 100, damage: 10, reward: 15 },
+}
+
+export const freezyReduction = 2
+
+export const store = {
+  freezy: { name: 'Freezy', cost: 2, damage: 0, effect: `−${freezyReduction} next hit` },
+  bomb: { name: 'Bomb', cost: 5, damage: 5, effect: '5 damage' },
+  dynamite: { name: 'Dynamite', cost: 10, damage: 10, effect: '10 damage' },
+  nuke: { name: 'Nuke', cost: 15, damage: 15, effect: '15 damage' },
+}
+export type Item = keyof typeof store
+
+function fighter(name: Character, rank: keyof typeof ranks) {
+  return { name, rank, ...ranks[rank], hp: ranks[rank].life, freezies: 0 }
+}
+
+export type Side = 'purple' | 'red'
+export const names = { purple: 'Purple', red: 'Red' }
+export const opponent = (side: Side) => side === 'purple' ? 'red' : 'purple'
+
+function team(units: ReturnType<typeof fighter>[]) {
+  return { units, diamonds: 0, inventory: { freezy: 0, bomb: 0, dynamite: 0, nuke: 0 } }
+}
+
+export type Fighter = ReturnType<typeof fighter>
+export type Game = { active: Side, lastHit: number } & Record<Side, ReturnType<typeof team>>
+export type Move = { fighter: number } | { item: Item } | { item: 'freezy', double: true }
+
+export const initial: Game = {
+  active: 'purple',
+  lastHit: 0,
+  purple: team([
+    fighter('dog', 'mini'), fighter('ghost', 'middle'), fighter('captain', 'boss'),
+    fighter('eye', 'mini'), fighter('trio', 'mini'),
+  ]),
+  red: team([
+    fighter('shades', 'mini'), fighter('ninja', 'mini'), fighter('tank', 'boss'),
+    fighter('boxer', 'middle'), fighter('horns', 'mini'),
+  ]),
+}
+
+export function damage(unit: Fighter) {
+  return Math.max(0, unit.damage - freezyReduction * unit.freezies)
+}
+
+export function waitingFor(unit: Fighter, team: Fighter[]) {
+  if (!unit.hp || unit.rank === 'mini') return null
+  if (unit.rank === 'middle') {
+    return team.some(ally => ally.rank === 'mini' && ally.hp > 0) ? 'all minions' : null
+  }
+  return team.some(ally => ally.rank === 'middle' && ally.hp > 0) ? 'the mini boss' : null
+}
+
+export function winner(game: Game): Side | null {
+  if (!game.red.units.some(unit => unit.hp)) return 'purple'
+  if (!game.purple.units.some(unit => unit.hp)) return 'red'
+  return null
+}
+
+export function buy(game: Game, item: Item): Game {
+  const player = game[game.active]
+  const cost = store[item].cost
+  if (player.diamonds < cost || winner(game)) return game
+  return {
+    ...game,
+    [game.active]: {
+      ...player,
+      diamonds: player.diamonds - cost,
+      inventory: { ...player.inventory, [item]: player.inventory[item] + 1 },
+    },
+  }
+}
+
+export function play(game: Game, move: Move, target: number, random = Math.random): Game {
+  const side = game.active
+  const other = opponent(side)
+  const player = game[side]
+  const enemy = game[other].units[target]
+  if (!enemy?.hp || waitingFor(enemy, game[other].units) || winner(game)) return game
+
+  const updated = { ...player }
+  const freeze = 'item' in move && move.item === 'freezy'
+  const quantity = freeze && 'double' in move && move.double ? 2 : 1
+  let hit: number
+  if ('item' in move) {
+    const count = player.inventory[move.item]
+    if (count < quantity || (freeze && enemy.freezies + quantity > 2)) return game
+    updated.inventory = { ...player.inventory, [move.item]: count - quantity }
+    hit = store[move.item].damage
+  } else {
+    const unit = player.units[move.fighter]
+    if (!unit?.hp || waitingFor(unit, player.units)) return game
+    hit = damage(unit)
+    updated.units = player.units.slice()
+    updated.units[move.fighter] = { ...unit, freezies: 0 }
+  }
+
+  const hp = Math.max(0, enemy.hp - hit)
+  const units = game[other].units.slice()
+  const freezies = enemy.freezies + (freeze ? quantity : 0)
+  units[target] = { ...enemy, hp, freezies: hp > 0 ? freezies : 0 }
+  // Freezy is a setup move. Even a fully blocked fighter attack earns diamonds.
+  const attackReward = freeze ? 0 : 1 + Math.floor(random() * 3)
+  updated.diamonds += attackReward + (hp === 0 ? enemy.reward : 0)
+  return {
+    ...game, [side]: updated, [other]: { ...game[other], units },
+    active: other, lastHit: hit,
+  }
+}
