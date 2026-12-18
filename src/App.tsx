@@ -121,12 +121,17 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
   async function animateHit(strike: Strike, after: typeof game) {
     const flight = aim(strike)
     launch(strike.source, strike.special)
-    setEffect(flight)
-    await wait(440)
+    setEffect({ ...flight, phase: 'out' })
+    await wait(flight.cuddle?.runTime ?? 440)
     impact(strike.source, strike.amount, strike.reward, strike.special)
-    setEffect({ ...flight, landed: true })
+    setEffect({ ...flight, phase: 'hit' })
+    if (flight.cuddle) {
+      // Finish the hug before a knocked-out fighter fades away.
+      await wait(900)
+      setEffect({ ...flight, phase: 'back' })
+    }
     setGame(after)
-    await wait(650)
+    await wait(flight.cuddle?.runTime ?? 650)
   }
 
   async function attack(target: number) {
@@ -196,8 +201,9 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
             const chosen = current && selected === i
             const waiting = waitingFor(unit, team.units)
             const reason = waiting ? `Shielded until the defeat of ${waiting} on this team` : ''
-            const striking = unit.name === effect?.origin && !effect.landed
-            const defending = unit.name === effect?.target.name && effect.landed && effect.special !== 'miss'
+            const cuddle = unit.name === effect?.origin && effect.cuddle
+            const striking = unit.name === effect?.origin && effect.phase === 'out' && !cuddle
+            const defending = unit.name === effect?.target.name && effect.phase === 'hit' && effect.special !== 'miss' && !effect.cuddle
             const hit = damage(unit, team.turn)
             const power = unit.distracted || (current && !locked) ? special(unit, team.turn) : null
             const status = power === 'miss' ? 'Cuddles! Next attack will miss' : power ? badges[power] : ''
@@ -206,6 +212,8 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
                 ref={button => { if (shortcut) shortcuts.current[shortcut] = button }}
                 aria-keyshortcuts={shortcut}
                 data-power={power}
+                data-cuddle={cuddle ? effect.phase : undefined}
+                style={cuddle ? cuddle.style : undefined}
                 data-motion={striking ? 'attack' : defending ? 'defend' : undefined}
                 aria-pressed={current ? chosen : undefined}
                 aria-label={`${unit.name}, ${unit.title}, ${unit.hp} life, ${hit} damage${unit.freezies ? ', frozen ×' + unit.freezies : ''}${waiting ? ', ' + reason : ''}${status ? ', ' + status : ''}`}
@@ -235,7 +243,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
   if (equipped) prompt = `Use ${store[equipped].name} on ${names[other]} or tap the item in your bag to save it!`
   if (canDouble) prompt = `Aim ${double ? '2 Freezies' : '1 Freezy'} at ${names[other]}!`
   if (effect) {
-    if (effect.landed && effect.reward) prompt = `+${effect.reward} diamond${effect.reward === 1 ? '' : 's'} for ${names[effect.side]}!`
+    if (effect.phase !== 'out' && effect.reward) prompt = `+${effect.reward} diamond${effect.reward === 1 ? '' : 's'} for ${names[effect.side]}!`
     else if (effect.special === 'distract') prompt = 'Woof! Cuddles!'
     else if (effect.special === 'charge') prompt = 'Horn charge!'
     else if (effect.special === 'miss') prompt = 'Too busy cuddling to aim!'

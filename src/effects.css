@@ -124,6 +124,62 @@
 @keyframes heartbeat { 15%, 45% { transform: scale(1.2) } 30%, 60% { transform: scale(1) } }
 @keyframes pop { from { transform: scale(.7) } 70% { transform: scale(1.06) } }
 
+/* Move the drawing and its shadow, leaving the dog's life counter at home. */
+.hug-paws, .hug-face { display: none }
+.unit[data-cuddle] { z-index: 4; --facing: var(--hug-facing) }
+.unit[data-cuddle] .picture > svg {
+  animation: none;
+  scale: var(--facing) 1;
+}
+.unit[data-cuddle] .dog-five {
+  transform-origin: 64px 36px;
+  scale: var(--facing) 1;
+}
+.unit[data-cuddle=hit] .picture { transform: translate(var(--hug-x), var(--hug-y)) }
+.unit[data-cuddle=hit] :is(.front, .dog-face) { display: none }
+.unit[data-cuddle=hit] :is(.hug-paws, .hug-face) { display: inline }
+.fx[data-power=distract] .splash {
+  background: radial-gradient(closest-side, transparent 30%, #ff8eba88 67%, transparent);
+}
+.fx[data-power=distract] .hit-number { top: -.75em; font-size: .7em }
+.fx[data-power=distract] .reward { top: 1.75em; font-size: .65em }
+
+@media (prefers-reduced-motion: no-preference) {
+  .unit[data-cuddle=out] { --facing: -1 }
+  .unit[data-cuddle=back] { --facing: 1 }
+  .unit:is([data-cuddle=out], [data-cuddle=back]) .picture {
+    animation: run-over var(--run-time) ease-in-out both;
+  }
+  .unit[data-cuddle=back] .picture { animation-direction: reverse }
+  .unit:is([data-cuddle=out], [data-cuddle=back]) .picture > svg {
+    animation: bound .18s ease-in-out infinite alternate;
+  }
+  .unit[data-cuddle] .leg {
+    transform-box: fill-box;
+    transform-origin: center top;
+    animation: stride .14s ease-in-out infinite alternate;
+  }
+  .unit[data-cuddle] .alternate { animation-direction: alternate-reverse }
+  .unit[data-cuddle=hit] .leg { animation: none }
+  .unit[data-cuddle=hit] .dog-head {
+    transform-origin: 28px 47px;
+    animation: nuzzle .45s ease-in-out 2;
+  }
+  .unit[data-cuddle=hit] .hug-paws {
+    transform-origin: 28px 78px;
+    animation: squeeze .45s ease-in-out 2;
+  }
+  .unit[data-cuddle] .tail { animation-duration: .11s }
+}
+@keyframes run-over {
+  from { transform: translate(0, 0) }
+  to { transform: translate(var(--hug-x), var(--hug-y)) }
+}
+@keyframes stride { from { transform: rotate(-36deg) } to { transform: rotate(36deg) } }
+@keyframes bound { from { transform: rotate(4deg) } to { transform: translateY(-11%) rotate(-5deg) } }
+@keyframes nuzzle { 50% { transform: translate(-4px, 3px) rotate(-14deg) } }
+@keyframes squeeze { 50% { transform: rotate(10deg) scaleX(.9) } }
+
 @media (prefers-reduced-motion: reduce) {
   .fx > * { animation: none }
   .fx .shot, .fx .splash { display: none }

@@ -68,16 +68,31 @@ const fighters = {
     <path d="M58 67l3-19"/>
     <g transform="rotate(12 64 36)">
       <path fill="#ffda53" d="M46 19h36v34H46Z"/>
-      <path d="M71 25H58v10q13-4 13 6 0 9-14 5" strokeWidth="4.5"/>
+      <path className="dog-five" d="M71 25H58v10q13-4 13 6 0 9-14 5" strokeWidth="4.5"/>
     </g>
-    <path d="M29 85l-15 15m18-12 1 19m37-20-5 16m12-16 14 19" strokeWidth="5"/>
+    <g strokeWidth="5">
+      <path className="leg front" d="M29 85l-15 15"/>
+      <path className="leg front alternate" d="M32 88l1 19"/>
+      <path className="leg alternate" d="M70 87l-5 16"/>
+      <path className="leg" d="M77 87l14 19"/>
+    </g>
     <path fill="#b588ed" d="M20 44l7-4 19 24-8 6Z"/>
     <path fill="#d7baff" d="M25 64l54-1 3 23-62 4Z"/>
     <path fill="#9959e7" d="M28 64l12-1 24 24-13 1Zm28-1h12l13 14v9h-2Z"/>
-    <path fill="#cba4ff" d="M8 26l9-6 13 2 7 10-2 12-9 6-13-1-7-11Z"/>
-    <path fill="#9458df" d="M25 23L34 7l9 3-2 8-10 9Z"/>
-    <path fill="currentColor" d="M4 35l7-1-3 5Z"/>
-    <path d="M18 30l7 2m-5 0v1m-8 11 9-2"/>
+    <g className="hug-paws" strokeWidth="5">
+      <path d="M29 81Q-2 91-21 66M27 72Q4 73-12 56"/>
+      <path fill="#d7baff" d="M-17 69q-12 1-10-8t12-1l2 6Zm9-10q-12 1-10-8t12-1l2 6Z"/>
+    </g>
+    <g className="dog-head">
+      <path fill="#cba4ff" d="M8 26l9-6 13 2 7 10-2 12-9 6-13-1-7-11Z"/>
+      <path fill="#9458df" d="M25 23L34 7l9 3-2 8-10 9Z"/>
+      <path fill="currentColor" d="M4 35l7-1-3 5Z"/>
+      <path className="dog-face" d="M18 30l7 2m-5 0v1m-8 11 9-2"/>
+      <g className="hug-face">
+        <path d="M16 31q4 5 9 0m-14 10q5 5 10 0"/>
+        <path stroke="#ff7085" d="M25 39l4-1"/>
+      </g>
+    </g>
   </>,
   trio: <>
     <path d="M29 90l-9 14m25-12-2 16m28-15 4 14m13-18 11 12"/>
