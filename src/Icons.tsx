@@ -70,10 +70,6 @@ const icons = {
   restart: <path strokeWidth="4" d="M7 17a14 14 0 1 1 2 13M5 6v12h12"/>,
   star: <path fill="#ffda43" d="M20 1l5 13 13 1-10 9 3 13-11-7-12 7 3-13-9-9 13-1Z"/>,
   bolt: <path fill="#ffda42" d="M21 2h13L23 16h10L9 39l7-17H6Z"/>,
-  spiral: <>
-    <circle fill="#dab8ff" cx="20" cy="20" r="18"/>
-    <path strokeWidth="3.5" d="M20 21c-5-6 8-8 7 0-1 10-17 9-17-1 0-15 24-16 24 1 0 6-4 10-8 12"/>
-  </>,
 }
 
 export function Icon({ name }: { name: keyof typeof icons | Item }) {

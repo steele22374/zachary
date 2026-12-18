@@ -78,7 +78,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .power svg { animation: wave .45s infinite alternate ease-in-out }
-  .unit[data-power=miss] .power svg { animation: spin 1.4s linear infinite }
+  .unit[data-power=miss] .power svg { animation: heartbeat 1.2s ease-in-out infinite }
   .unit:not(.gone) .picture > svg {
     transform-origin: center bottom;
     animation: breathe 1.6s ease-in-out infinite alternate;
@@ -121,7 +121,7 @@
   20%, 60% { transform: translateX(-6%) rotate(-8deg) }
   40%, 80% { transform: translateX(6%) rotate(8deg) }
 }
-@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes heartbeat { 15%, 45% { transform: scale(1.2) } 30%, 60% { transform: scale(1) } }
 @keyframes pop { from { transform: scale(.7) } 70% { transform: scale(1.06) } }
 
 @media (prefers-reduced-motion: reduce) {

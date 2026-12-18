@@ -222,10 +222,10 @@ section h2[aria-current=true] { background: var(--team); color: white }
   background: #ffda4f;
   box-shadow: 0 -1em 1.2em .5em #ffed79;
 }
-.unit[data-power=miss] .power { background: #e4ccff }
+.unit[data-power=miss] .power { background: #ffd5e5 }
 .unit[data-power=miss] .picture::before {
-  background: #b797e8;
-  box-shadow: 0 -1em 1.2em .4em #ecd5ff;
+  background: #ff8fb5;
+  box-shadow: 0 -1em 1.2em .4em #ffd5e5;
 }
 .unit[aria-pressed=true] .picture::before {
   background: var(--gold);

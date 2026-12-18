@@ -34,7 +34,7 @@ export function BattleEffects({ effect }: { effect: Effect }) {
   const { source, style, landed, side, amount, reward, special } = effect
   const missed = special === 'miss'
   const projectile = typeof source === 'string' ? source :
-    special === 'distract' ? 'spiral' :
+    special === 'distract' ? 'heart' :
     source.name === 'tank' ? 'bomb' : side === 'red' ? 'bolt' : 'star'
   const frozen = projectile === 'freezy'
   const blocked = !frozen && amount === 0
@@ -43,7 +43,7 @@ export function BattleEffects({ effect }: { effect: Effect }) {
       <div className={`splash ${frozen || blocked ? 'cold' : ''}`}>
         {Array.from({ length: 9 }, (_, i) => (
           <i key={i} style={{ transform: `rotate(${i * 40}deg)` }}>
-            <Icon name={reward && i % 2 ? 'diamond' : 'star'}/>
+            <Icon name={reward && i % 2 ? 'diamond' : special === 'distract' ? 'heart' : 'star'}/>
           </i>
         ))}
       </div>
