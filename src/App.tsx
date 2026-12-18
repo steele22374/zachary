@@ -122,7 +122,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
     const flight = aim(strike)
     launch(strike.source, strike.special)
     setEffect({ ...flight, phase: 'out' })
-    await wait(flight.cuddle?.runTime ?? 440)
+    await wait(flight.travelTime ?? 440)
     impact(strike.source, strike.amount, strike.reward, strike.special)
     setEffect({ ...flight, phase: 'hit' })
     if (flight.cuddle) {
@@ -131,7 +131,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
       setEffect({ ...flight, phase: 'back' })
     }
     setGame(after)
-    await wait(flight.cuddle?.runTime ?? 650)
+    await wait(flight.travelTime ?? 650)
   }
 
   async function attack(target: number) {
@@ -202,6 +202,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
             const waiting = waitingFor(unit, team.units)
             const reason = waiting ? `Shielded until the defeat of ${waiting} on this team` : ''
             const cuddle = unit.name === effect?.origin && effect.cuddle
+            const throwing = unit.name === effect?.origin && effect.boomerangs
             const striking = unit.name === effect?.origin && effect.phase === 'out' && !cuddle
             const defending = unit.name === effect?.target.name && effect.phase === 'hit' && effect.special !== 'miss' && !effect.cuddle
             const hit = damage(unit, team.turn)
@@ -213,6 +214,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
                 aria-keyshortcuts={shortcut}
                 data-power={power}
                 data-cuddle={cuddle ? effect.phase : undefined}
+                data-throwing={throwing ? true : undefined}
                 style={cuddle ? cuddle.style : undefined}
                 data-motion={striking ? 'attack' : defending ? 'defend' : undefined}
                 aria-pressed={current ? chosen : undefined}
@@ -237,7 +239,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
     const power = special(fighter, game[side].turn)
     if (power === 'miss') prompt = 'Cuddles! This fighter will miss. Attack to break free or pick another.'
     else if (power === 'distract') prompt = 'Pick someone to cuddle! They’ll miss their next attack.'
-    else if (power === 'charge') prompt = `Horn charge! Pick a target for ${damage(fighter, game[side].turn)} damage.`
+    else if (power === 'charge') prompt = `Throw both horns! Pick a target for ${damage(fighter, game[side].turn)} damage.`
     else prompt = `Hit a ${names[other]} fighter without a shield!`
   }
   if (equipped) prompt = `Use ${store[equipped].name} on ${names[other]} or tap the item in your bag to save it!`
@@ -245,7 +247,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
   if (effect) {
     if (effect.phase !== 'out' && effect.reward) prompt = `+${effect.reward} diamond${effect.reward === 1 ? '' : 's'} for ${names[effect.side]}!`
     else if (effect.special === 'distract') prompt = 'Woof! Cuddles!'
-    else if (effect.special === 'charge') prompt = 'Horn charge!'
+    else if (effect.special === 'charge') prompt = 'Boomerang horns!'
     else if (effect.special === 'miss') prompt = 'Too busy cuddling to aim!'
     else if (typeof effect.source === 'string') prompt = store[effect.source].name + '!'
     else prompt = `${names[effect.side]} attacks!`
@@ -297,7 +299,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
           <ol>
             <li>Purple goes first. Tap or press <b>1–5</b> to pick your fighter. The numbers move to the other team. Press <b>1–5</b> again to attack. Press <b>Esc</b> to cancel.</li>
             <li>Minions start with 6 life and deal 2 damage. Mini bosses deal 3 and bosses deal 10.</li>
-            <li>On your turns <b>2, 4, 6…</b> look for a gold badge! The purple dog gives <b>Cuddles</b> when it hits. The other fighter gets so distracted by cuddles that it misses its next attack! Pick the orange minion with horns on Red’s special turn for <b>{hornBonus} extra damage</b>.</li>
+            <li>On your turns <b>2, 4, 6…</b> look for a gold badge! The purple dog gives <b>Cuddles</b> when it hits. The other fighter gets so distracted by cuddles that it misses its next attack! Red’s spiky minion throws both horns like boomerangs for <b>{hornBonus} extra damage</b>.</li>
             <li><Icon name="lock"/> Shielded fighters can't attack or be hit, even with items. Beat all the minions to reach the mini boss. Beat the mini boss to reach the boss.</li>
             <li>Each attack randomly earns 1, 2 or 3 diamonds. Get 5 extra for beating a minion or mini boss and 15 extra for a boss.</li>
             <li>Buy an item with <b>7 8 9 0</b> or tap it in the store. Pick an opponent to use it now or tap the selected item in your bag to save it. You can also press <b>Esc</b>.</li>

@@ -111,6 +111,11 @@ const fighters = {
   </>,
 }
 
+export const horns = [
+  { x: 28, y: 21, path: 'M27 34Q10 29 15 8l28 14Z' },
+  { x: 89, y: 21, path: 'M75 21L102 7q6 21-12 27Z' },
+]
+
 function Mini({ variant }: { variant: 'shades' | 'ninja' | 'horns' }) {
   return <>
     <path d="M48 73l-5 30-11 1m39-30 6 28 11 1M34 63L15 77m72-14 17 12" strokeWidth="6"/>
@@ -124,7 +129,9 @@ function Mini({ variant }: { variant: 'shades' | 'ninja' | 'horns' }) {
       <path d="M39 40l13 5m14 0 14-6M48 48v5m22-5v5"/>
       {variant === 'ninja' ?
         <path fill="#ffcf4e" d="M28 30L14 17l-5 13 13 6-14 5 6 10 13-14 67-9-6-10Z"/> :
-        <path fill="#ffce58" d="M27 34Q10 29 15 8l28 14zm48-13L102 7q6 21-12 27Z"/>}
+        <g className="horns" fill="#ffce58">
+          {horns.map(horn => <path key={horn.x} d={horn.path}/>)}
+        </g>}
     </>}
   </>
 }

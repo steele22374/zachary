@@ -16,10 +16,20 @@
   animation: fly 440ms both;
   filter: drop-shadow(0 0 8px #ffbd29);
 }
-.fx[data-power=charge] .shot {
-  font-size: 1.5em;
-  filter: drop-shadow(0 0 8px #ff5c1b) drop-shadow(0 0 12px #ffda43);
+.fx .boomerang {
+  translate: none;
+  offset-rotate: 0deg;
+  offset-anchor: center;
+  animation: loop-horn var(--duration) linear both;
 }
+.boomerang svg {
+  width: 100%;
+  display: block;
+  animation: whirl var(--duration) linear both, enlarge var(--duration) ease-in-out both;
+}
+@keyframes loop-horn { to { offset-distance: 100% } }
+@keyframes whirl { to { rotate: var(--spin) } }
+@keyframes enlarge { 18%, 82% { scale: 1.8 } }
 .fx[data-power=miss] .shot { animation-name: veer }
 .fx[data-power=miss] .splash { display: none }
 @keyframes veer {
@@ -77,6 +87,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .unit[data-throwing] .horns { visibility: hidden }
   .power svg { animation: wave .45s infinite alternate ease-in-out }
   .unit[data-power=miss] .power svg { animation: heartbeat 1.2s ease-in-out infinite }
   .unit:not(.gone) .picture > svg {
@@ -182,6 +193,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fx > * { animation: none }
-  .fx .shot, .fx .splash { display: none }
+  .fx .shot, .fx .splash, .fx .boomerang { display: none }
   .hit-number { top: -.6em }
 }

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { horns } from './Art'
 import { Icon } from './Icons'
 import type { Fighter, Item, Side, Special } from './game'
 import './effects.css'
@@ -38,13 +39,44 @@ export function aim(strike: Strike) {
       '--hug-facing': facing,
     } as CSSProperties,
   } : null
-  return { ...strike, origin, style, cuddle }
+  const boomerangs = strike.special === 'charge' ? {
+    x: from.x - to.x, y: from.y - to.y, scale: from.width / 120,
+    room: Math.min(to.x, window.innerWidth - from.x),
+  } : null
+  const travelTime = cuddle?.runTime ?? (boomerangs ? 650 : null)
+  return { ...strike, origin, style, cuddle, boomerangs, travelTime }
 }
 
 export type Effect = ReturnType<typeof aim> & { phase: 'out' | 'hit' | 'back' }
 
+function Boomerangs({ flight, duration }: { flight: NonNullable<Effect['boomerangs']>, duration: number }) {
+  const { x, y, scale, room } = flight
+  // Opposite bends give each horn a loop whose halfway point is the hit.
+  const distance = Math.hypot(x, y)
+  const bend = Math.min(.38, room / distance)
+  return horns.map((horn, i) => {
+    const sign = i ? 1 : -1
+    const startX = x + (horn.x - 60) * scale
+    const startY = y + (horn.y - 60) * scale
+    const curveX = -y * bend * sign
+    const curveY = x * bend * sign
+    const path = `M${startX} ${startY} Q${startX / 2 + curveX} ${startY / 2 + curveY} 0 0 ` +
+      `Q${startX / 2 - curveX} ${startY / 2 - curveY} ${startX} ${startY}`
+    const style = {
+      offsetPath: `path("${path}")`, width: 48 * scale, height: 48 * scale,
+      '--duration': `${duration}ms`, '--spin': `${sign * 5}turn`,
+    } as CSSProperties
+    return <div key={horn.x} className="boomerang" style={style}>
+      <svg viewBox="-24 -24 48 48" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path stroke="white" strokeWidth="2.5" d="M-19-3Q-16-20 3-19M19 4Q16 20-3 19"/>
+        <path transform={`translate(${-horn.x} ${-horn.y})`} d={horn.path} fill="#ffce58" stroke="currentColor" strokeWidth="3.8"/>
+      </svg>
+    </div>
+  })
+}
+
 export function BattleEffects({ effect }: { effect: Effect }) {
-  const { source, style, phase, side, amount, reward, special, cuddle } = effect
+  const { source, style, phase, side, amount, reward, special, cuddle, boomerangs, travelTime } = effect
   if (cuddle && phase !== 'hit') return null
   const missed = special === 'miss'
   const projectile = typeof source === 'string' ? source :
@@ -52,7 +84,9 @@ export function BattleEffects({ effect }: { effect: Effect }) {
   const frozen = projectile === 'freezy'
   const blocked = !frozen && amount === 0
   return <div className="fx" data-power={special} style={style} aria-hidden="true">
-    {phase === 'out' ? <div className="shot"><Icon name={projectile}/></div> : <>
+    {boomerangs && travelTime && <Boomerangs flight={boomerangs} duration={travelTime * 2}/>}
+    {phase === 'out' && !boomerangs && <div className="shot"><Icon name={projectile}/></div>}
+    {phase === 'hit' && <>
       <div className={`splash ${frozen || blocked ? 'cold' : ''}`}>
         {Array.from({ length: 9 }, (_, i) => (
           <i key={i} style={{ transform: `rotate(${i * 40}deg)` }}>
