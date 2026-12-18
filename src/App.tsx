@@ -214,7 +214,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
   const hasMinions = game[side].units.some(unit => unit.rank === 'mini' && unit.hp)
   let prompt = `${names[side]}’s turn! Pick a ${hasMinions ? 'minion' : 'fighter'}.`
   if (selected !== null) prompt = `Hit a ${names[other]} fighter without a shield!`
-  if (equipped) prompt = `Use ${store[equipped].name} on ${names[other]} or press Esc to save it!`
+  if (equipped) prompt = `Use ${store[equipped].name} on ${names[other]} or tap the item in your bag to save it!`
   if (canDouble) prompt = `Aim ${double ? '2 Freezies' : '1 Freezy'} at ${names[other]}!`
   if (effect) {
     if (effect.landed && effect.reward) prompt = `+${effect.reward} diamond${effect.reward === 1 ? '' : 's'} for ${names[effect.side]}!`
@@ -270,7 +270,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
             <li>Minions start with 6 life and deal 2 damage. Mini bosses deal 3 and bosses deal 10.</li>
             <li><Icon name="lock"/> Shielded fighters can't attack or be hit, even with items. Beat all the minions to reach the mini boss. Beat the mini boss to reach the boss.</li>
             <li>Each attack randomly earns 1, 2 or 3 diamonds. Get 5 extra for beating a minion or mini boss and 15 extra for a boss.</li>
-            <li>Buy an item with <b>7 8 9 0</b> or tap it in the store. Pick an opponent to use it now or press <b>Esc</b> to save it.</li>
+            <li>Buy an item with <b>7 8 9 0</b> or tap it in the store. Pick an opponent to use it now or tap the selected item in your bag to save it. You can also press <b>Esc</b>.</li>
             <li>Tap a saved item or press <b>F</b> for Freezy, <b>B</b> for Bomb, <b>D</b> for Dynamite or <b>N</b> for Nuke. Then pick a target with <b>1–5</b>.</li>
             <li>Choose one move per turn. Attack with a fighter or use an item. You can still buy and save items before you make your move.</li>
             <li>One Freezy takes {freezyReduction} off the next hit. With two in your bag, select Freezy and tap <b>Use 2</b> or press <b>F</b> again to take off {2 * freezyReduction} in one move!</li>
