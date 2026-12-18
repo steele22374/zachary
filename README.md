@@ -41,6 +41,11 @@ Tap the speaker at the top to mute or unmute the game. The browser generates the
 
 Minions can attack right away. On each team, the mini boss loses its shield once all three minions are out. The boss loses its shield once the mini boss is out. Shielded fighters cannot attack or be targeted by fighters or items.
 
+Each team's special move is ready on its own turns **2, 4, 6** and so on. Look for a gold badge and attack normally with that fighter. Using an item counts as a turn. Buying one does not.
+
+- **Purple dog (1)** deals its usual damage and distracts its target. A dizzy fighter misses its next attack, even a horn charge. It still earns attack diamonds. Picking a different fighter leaves the distraction in place.
+- **Orange horns (5)** on Red charges for 4 damage instead of 2. Each Freezy still takes 2 off the attack.
+
 Each attack has an equal chance to earn 1, 2 or 3 diamonds, including attacks with damaging items. A knockout earns the bonus below.
 
 | Fighter | Life | Damage | Knockout bonus |

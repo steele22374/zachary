@@ -1,4 +1,4 @@
-import type { Fighter, Item } from './game'
+import type { Fighter, Item, Special } from './game'
 
 // Start audio from a tap so the game also works with browser autoplay restrictions.
 let context: AudioContext | undefined
@@ -95,8 +95,19 @@ export function itemSound(item: Item) {
   }
 }
 
-export function launch(source: Fighter | Item) {
+export function launch(source: Fighter | Item, special: Special) {
   if (typeof source === 'string') return itemSound(source)
+  if (special === 'miss') {
+    note(780, 125, .43, 0, .13)
+    return
+  }
+  if (special === 'charge') {
+    for (const hz of [196, 294]) {
+      note(hz, hz * 1.5, .32, 0, .11, 'triangle')
+    }
+    rumble(.4, 2400)
+    return
+  }
   if (source.name === 'dog') {
     for (const delay of [0, .14]) {
       note(325, 740, .055, delay, .1, 'triangle')
@@ -110,7 +121,14 @@ export function launch(source: Fighter | Item) {
   }
 }
 
-export function impact(source: Fighter | Item, amount: number, reward: number) {
+export function impact(source: Fighter | Item, amount: number, reward: number, special: Special) {
+  if (special === 'miss') {
+    collect(reward, .16)
+    return
+  }
+  if (special === 'distract') {
+    for (const delay of [0, .08, .16]) note(580, 1100, .1, delay, .08)
+  }
   if (source === 'freezy') {
     note(1661, 1661, .32)
     note(2217, 2217, .22, .04, .045)

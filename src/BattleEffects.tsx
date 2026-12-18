@@ -1,12 +1,13 @@
 import type { CSSProperties } from 'react'
 import { Icon } from './Icons'
-import type { Fighter, Item, Side } from './game'
+import type { Fighter, Item, Side, Special } from './game'
 import './effects.css'
 
 export type Strike = {
   source: Fighter | Item
   target: Fighter
   side: Side
+  special: Special
   amount: number
   reward: number
 }
@@ -30,12 +31,14 @@ export function aim(strike: Strike) {
 export type Effect = ReturnType<typeof aim>
 
 export function BattleEffects({ effect }: { effect: Effect }) {
-  const { source, style, landed, side, amount, reward } = effect
+  const { source, style, landed, side, amount, reward, special } = effect
+  const missed = special === 'miss'
   const projectile = typeof source === 'string' ? source :
+    special === 'distract' ? 'spiral' :
     source.name === 'tank' ? 'bomb' : side === 'red' ? 'bolt' : 'star'
   const frozen = projectile === 'freezy'
   const blocked = !frozen && amount === 0
-  return <div className="fx" style={style} aria-hidden="true">
+  return <div className="fx" data-power={special} style={style} aria-hidden="true">
     {!landed ? <div className="shot"><Icon name={projectile}/></div> : <>
       <div className={`splash ${frozen || blocked ? 'cold' : ''}`}>
         {Array.from({ length: 9 }, (_, i) => (
@@ -44,8 +47,8 @@ export function BattleEffects({ effect }: { effect: Effect }) {
           </i>
         ))}
       </div>
-      {!frozen && <div className="guard"><Icon name="shield"/></div>}
-      <b className="hit-number">{frozen ? 'Ice!' : blocked ? 'Block!' : `−${amount}`}</b>
+      {!frozen && !missed && <div className="guard"><Icon name="shield"/></div>}
+      <b className="hit-number">{missed ? 'Miss!' : frozen ? 'Ice!' : blocked ? 'Block!' : `−${amount}`}</b>
       {!!reward && <b className="reward">+{reward}<Icon name="diamond"/></b>}
     </>}
   </div>

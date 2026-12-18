@@ -3,8 +3,8 @@ import type { GameControls } from './Hub'
 import { FighterArt } from './Art'
 import { Icon } from './Icons'
 import { aim, BattleEffects, type Effect, type Strike } from './BattleEffects'
-import { buy, damage, freezyReduction, initial, names, opponent, play, store, waitingFor, winner } from './game'
-import type { Fighter, Item, Move, Side } from './game'
+import { buy, damage, freezyReduction, hornBonus, initial, names, opponent, play, special, store, waitingFor, winner } from './game'
+import type { Fighter, Item, Move, Side, Special } from './game'
 import { impact, itemSound, launch } from './sound'
 import '@fontsource-variable/fredoka'
 import '@fontsource/lilita-one/latin.css'
@@ -16,18 +16,24 @@ const storeKeys: Record<Item, string> = { freezy: '7', bomb: '8', dynamite: '9',
 const itemKeys: Record<Item, string> = { freezy: 'F', bomb: 'B', dynamite: 'D', nuke: 'N' }
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
-function Unit({ unit, selected, shortcut }: { unit: Fighter, selected: boolean, shortcut?: string }) {
+const badges = { distract: 'Distract!', charge: 'Charge!', miss: 'Dizzy!' }
+
+function Unit({ unit, selected, shortcut, power, hit }: {
+  unit: Fighter, selected: boolean, shortcut?: string, power: Special, hit: number
+}) {
   return <>
     <span className="stats">
       {shortcut && <kbd>{shortcut}</kbd>}
       <span><Icon name="heart"/>{unit.hp}</span>
-      <span><Icon name="sword"/>{damage(unit)}</span>
+      <span><Icon name="sword"/>{hit}</span>
     </span>
     <span className="picture" data-name={unit.name}>
       <FighterArt name={unit.name}/>
       {!unit.hp && <b className="out">×</b>}
     </span>
-    {selected && <span className="tag">Ready!</span>}
+    {power ? <span className="tag power">
+      <Icon name={power === 'charge' ? 'bolt' : 'spiral'}/>{badges[power]}
+    </span> : selected && <span className="tag">Ready!</span>}
     {unit.freezies > 0 && <span className="ice">
       <Icon name="freezy"/>
       {unit.freezies === 2 && <b>×2</b>}
@@ -114,10 +120,10 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
 
   async function animateHit(strike: Strike, after: typeof game) {
     const flight = aim(strike)
-    launch(strike.source)
+    launch(strike.source, strike.special)
     setEffect(flight)
     await wait(440)
-    impact(strike.source, strike.amount, strike.reward)
+    impact(strike.source, strike.amount, strike.reward, strike.special)
     setEffect({ ...flight, landed: true })
     setGame(after)
     await wait(650)
@@ -138,6 +144,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
     const source = 'fighter' in move ? game[side].units[move.fighter] : move.item
     await animateHit({
       source, target: enemy, side,
+      special: typeof source === 'string' ? null : special(source, game[side].turn),
       amount: after.lastHit,
       reward: after[side].diamonds - game[side].diamonds,
     }, after)
@@ -190,18 +197,22 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
             const waiting = waitingFor(unit, team.units)
             const reason = waiting ? `Shielded until the defeat of ${waiting} on this team` : ''
             const striking = unit.name === effect?.origin && !effect.landed
-            const defending = unit.name === effect?.target.name && effect.landed
+            const defending = unit.name === effect?.target.name && effect.landed && effect.special !== 'miss'
+            const hit = damage(unit, team.turn)
+            const power = unit.distracted || (current && !locked) ? special(unit, team.turn) : null
+            const status = power === 'miss' ? 'Distracted, next attack will miss' : power ? badges[power] : ''
             return (
               <button key={unit.name} className={`unit ${unit.rank} ${unit.hp ? '' : 'gone'}`}
                 ref={button => { if (shortcut) shortcuts.current[shortcut] = button }}
                 aria-keyshortcuts={shortcut}
+                data-power={power}
                 data-motion={striking ? 'attack' : defending ? 'defend' : undefined}
                 aria-pressed={current ? chosen : undefined}
-                aria-label={`${unit.name}, ${unit.title}, ${unit.hp} life, ${damage(unit)} damage${unit.freezies ? ', frozen ×' + unit.freezies : ''}${waiting ? ', ' + reason : ''}`}
-                title={reason || unit.title}
+                aria-label={`${unit.name}, ${unit.title}, ${unit.hp} life, ${hit} damage${unit.freezies ? ', frozen ×' + unit.freezies : ''}${waiting ? ', ' + reason : ''}${status ? ', ' + status : ''}`}
+                title={reason || status || unit.title}
                 disabled={!active || !unit.hp || !!waiting}
                 onClick={() => current ? choose({fighter: i}) : attack(i)}>
-                <Unit unit={unit} selected={chosen} shortcut={shortcut}/>
+                <Unit unit={unit} selected={chosen} shortcut={shortcut} power={power} hit={hit}/>
                 {waiting && <span className="shield"><Icon name="lock"/></span>}
               </button>
             )
@@ -212,12 +223,22 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
   }
 
   const hasMinions = game[side].units.some(unit => unit.rank === 'mini' && unit.hp)
-  let prompt = `${names[side]}’s turn! Pick a ${hasMinions ? 'minion' : 'fighter'}.`
-  if (selected !== null) prompt = `Hit a ${names[other]} fighter without a shield!`
+  let prompt = `${names[side]}’s turn ${game[side].turn}! Pick a ${hasMinions ? 'minion' : 'fighter'}.`
+  if (selected !== null) {
+    const fighter = game[side].units[selected]
+    const power = special(fighter, game[side].turn)
+    if (power === 'miss') prompt = 'Dizzy! This fighter will miss. Pick another or attack to clear it.'
+    else if (power === 'distract') prompt = 'Pick a target! It’ll miss its next attack.'
+    else if (power === 'charge') prompt = `Horn charge! Pick a target for ${damage(fighter, game[side].turn)} damage.`
+    else prompt = `Hit a ${names[other]} fighter without a shield!`
+  }
   if (equipped) prompt = `Use ${store[equipped].name} on ${names[other]} or tap the item in your bag to save it!`
   if (canDouble) prompt = `Aim ${double ? '2 Freezies' : '1 Freezy'} at ${names[other]}!`
   if (effect) {
     if (effect.landed && effect.reward) prompt = `+${effect.reward} diamond${effect.reward === 1 ? '' : 's'} for ${names[effect.side]}!`
+    else if (effect.special === 'distract') prompt = 'Woof! Distract!'
+    else if (effect.special === 'charge') prompt = 'Horn charge!'
+    else if (effect.special === 'miss') prompt = 'Too dizzy to aim!'
     else if (typeof effect.source === 'string') prompt = store[effect.source].name + '!'
     else prompt = `${names[effect.side]} attacks!`
   }
@@ -268,6 +289,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
           <ol>
             <li>Purple goes first. Tap or press <b>1–5</b> to pick your fighter. The numbers move to the other team. Press <b>1–5</b> again to attack. Press <b>Esc</b> to cancel.</li>
             <li>Minions start with 6 life and deal 2 damage. Mini bosses deal 3 and bosses deal 10.</li>
+            <li>On your turns <b>2, 4, 6…</b> look for a gold badge! Pick the purple dog to hit and distract a fighter. A dizzy fighter misses its next attack. Pick the orange minion with horns on Red’s special turn for <b>{hornBonus} extra damage</b>.</li>
             <li><Icon name="lock"/> Shielded fighters can't attack or be hit, even with items. Beat all the minions to reach the mini boss. Beat the mini boss to reach the boss.</li>
             <li>Each attack randomly earns 1, 2 or 3 diamonds. Get 5 extra for beating a minion or mini boss and 15 extra for a boss.</li>
             <li>Buy an item with <b>7 8 9 0</b> or tap it in the store. Pick an opponent to use it now or tap the selected item in your bag to save it. You can also press <b>Esc</b>.</li>

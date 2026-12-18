@@ -17,7 +17,7 @@ export const store = {
 export type Item = keyof typeof store
 
 function fighter(name: Character, rank: keyof typeof ranks) {
-  return { name, rank, ...ranks[rank], hp: ranks[rank].life, freezies: 0 }
+  return { name, rank, ...ranks[rank], hp: ranks[rank].life, freezies: 0, distracted: false }
 }
 
 export type Side = 'purple' | 'red'
@@ -25,7 +25,7 @@ export const names = { purple: 'Purple', red: 'Red' }
 export const opponent = (side: Side) => side === 'purple' ? 'red' : 'purple'
 
 function team(units: ReturnType<typeof fighter>[]) {
-  return { units, diamonds: 0, inventory: { freezy: 0, bomb: 0, dynamite: 0, nuke: 0 } }
+  return { units, turn: 1, diamonds: 0, inventory: { freezy: 0, bomb: 0, dynamite: 0, nuke: 0 } }
 }
 
 export type Fighter = ReturnType<typeof fighter>
@@ -45,8 +45,23 @@ export const initial: Game = {
   ]),
 }
 
-export function damage(unit: Fighter) {
-  return Math.max(0, unit.damage - freezyReduction * unit.freezies)
+export type Special = 'distract' | 'charge' | 'miss' | null
+export const hornBonus = 2
+
+export function special(unit: Fighter, turn: number): Special {
+  if (!unit.hp) return null
+  if (unit.distracted) return 'miss'
+  if (turn % 2 === 0) {
+    if (unit.name === 'dog') return 'distract'
+    if (unit.name === 'horns') return 'charge'
+  }
+  return null
+}
+
+export function damage(unit: Fighter, turn: number) {
+  if (unit.distracted) return 0
+  const bonus = special(unit, turn) === 'charge' ? hornBonus : 0
+  return Math.max(0, unit.damage + bonus - freezyReduction * unit.freezies)
 }
 
 export function waitingFor(unit: Fighter, team: Fighter[]) {
@@ -84,10 +99,11 @@ export function play(game: Game, move: Move, target: number, random = Math.rando
   const enemy = game[other].units[target]
   if (!enemy?.hp || waitingFor(enemy, game[other].units) || winner(game)) return game
 
-  const updated = { ...player }
+  const updated = { ...player, turn: player.turn + 1 }
   const freeze = 'item' in move && move.item === 'freezy'
   const quantity = freeze && 'double' in move && move.double ? 2 : 1
   let hit: number
+  let distracted = enemy.distracted
   if ('item' in move) {
     const count = player.inventory[move.item]
     if (count < quantity || (freeze && enemy.freezies + quantity > 2)) return game
@@ -96,15 +112,16 @@ export function play(game: Game, move: Move, target: number, random = Math.rando
   } else {
     const unit = player.units[move.fighter]
     if (!unit?.hp || waitingFor(unit, player.units)) return game
-    hit = damage(unit)
+    hit = damage(unit, player.turn)
+    if (special(unit, player.turn) === 'distract') distracted = true
     updated.units = player.units.slice()
-    updated.units[move.fighter] = { ...unit, freezies: 0 }
+    updated.units[move.fighter] = { ...unit, freezies: 0, distracted: false }
   }
 
   const hp = Math.max(0, enemy.hp - hit)
   const units = game[other].units.slice()
   const freezies = enemy.freezies + (freeze ? quantity : 0)
-  units[target] = { ...enemy, hp, freezies: hp > 0 ? freezies : 0 }
+  units[target] = { ...enemy, hp, freezies: hp > 0 ? freezies : 0, distracted: hp > 0 && distracted }
   // Freezy is a setup move. Even a fully blocked fighter attack earns diamonds.
   const attackReward = freeze ? 0 : 1 + Math.floor(random() * 3)
   updated.diamonds += attackReward + (hp === 0 ? enemy.reward : 0)

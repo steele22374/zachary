@@ -204,6 +204,29 @@ section h2[aria-current=true] { background: var(--team); color: white }
   font-size: clamp(14px, 2svh, 19px);
   transform: rotate(-5deg);
 }
+.power {
+  display: flex;
+  bottom: -11px;
+  font-size: clamp(13px, min(1.75vw, 2svh), 18px);
+  align-items: center;
+  gap: .18em;
+  white-space: nowrap;
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid;
+  box-shadow: 0 2px var(--ink);
+  font-weight: 700;
+  transform: rotate(-3deg);
+}
+.unit[data-power] .picture::before {
+  background: #ffda4f;
+  box-shadow: 0 -1em 1.2em .5em #ffed79;
+}
+.unit[data-power=miss] .power { background: #e4ccff }
+.unit[data-power=miss] .picture::before {
+  background: #b797e8;
+  box-shadow: 0 -1em 1.2em .4em #ecd5ff;
+}
 .unit[aria-pressed=true] .picture::before {
   background: var(--gold);
   outline: 3px solid var(--ink);
@@ -334,6 +357,7 @@ dialog button, article button { padding: 9px 15px; margin: 4px }
   .stats { flex-direction: column; gap: 0; border-width: 2px; font-size: clamp(15px, 3.6vw, 20px); padding: 2px 5px }
   .stats kbd { position: absolute; right: calc(100% + 7px) }
   .tag { padding: 1px 6px; font-size: 12px; bottom: -9px }
+  .power { padding-inline: 3px; bottom: -12px; font-size: clamp(10px, 3vw, 12px) }
   .ice { font-size: 1.1em; right: -4% }
   .divide strong { padding: 6px 13px; font-size: 17px; border-width: 2px }
   footer { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 0 14px }

@@ -16,6 +16,17 @@
   animation: fly 440ms both;
   filter: drop-shadow(0 0 8px #ffbd29);
 }
+.fx[data-power=charge] .shot {
+  font-size: 1.5em;
+  filter: drop-shadow(0 0 8px #ff5c1b) drop-shadow(0 0 12px #ffda43);
+}
+.fx[data-power=miss] .shot { animation-name: veer }
+.fx[data-power=miss] .splash { display: none }
+@keyframes veer {
+  from { transform: translate(var(--dx), var(--dy)) scale(.3) }
+  55% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5)) rotate(120deg) }
+  to { transform: translate(-1.7em, -1.2em) rotate(360deg) scale(.5); opacity: 0 }
+}
 @keyframes fly {
   0%, 16% { transform: translate(var(--dx), var(--dy)) scale(.25) }
   35% { transform: translate(calc(var(--dx) * .85), calc(var(--dy) * .85)) scale(1.15) rotate(20deg) }
@@ -66,6 +77,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .power svg { animation: wave .45s infinite alternate ease-in-out }
+  .unit[data-power=miss] .power svg { animation: spin 1.4s linear infinite }
   .unit:not(.gone) .picture > svg {
     transform-origin: center bottom;
     animation: breathe 1.6s ease-in-out infinite alternate;
@@ -108,6 +121,7 @@
   20%, 60% { transform: translateX(-6%) rotate(-8deg) }
   40%, 80% { transform: translateX(6%) rotate(8deg) }
 }
+@keyframes spin { to { transform: rotate(360deg) } }
 @keyframes pop { from { transform: scale(.7) } 70% { transform: scale(1.06) } }
 
 @media (prefers-reduced-motion: reduce) {
