@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { initial, play, buy, winner, damage, special, opponent, waitingFor } from '../src/game.ts'
-import type { Game, Side } from '../src/game.ts'
+import { initial, play, buy, winner, damage, special, opponent, waitingFor } from './game.ts'
+import type { Game, Side } from './game.ts'
 
 const funded = { ...initial, purple: { ...initial.purple, diamonds: 30 } }
 
@@ -139,7 +139,7 @@ for (const side of ['purple', 'red'] as const) {
   test(`${side} shields stop fighters and all items without consuming a turn or item`, () => {
     const other = opponent(side)
     const middle = side === 'purple' ? 1 : 3
-    const start = { ...initial, active: other, [other]: { ...initial[other], diamonds: 40 } }
+    const start: Game = { ...initial, active: other, [other]: { ...initial[other], diamonds: 40 } }
     for (const target of [middle, 2]) {
       assert.equal(play(start, { fighter: 0 }, target), start)
       for (const item of ['freezy', 'bomb', 'dynamite', 'nuke'] as const) {

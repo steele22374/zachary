@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { horns } from './Art'
-import { Icon } from './Icons'
+import { Icon } from '../../shared/Icons'
 import type { Fighter, Item, Side, Special } from './game'
 import './effects.css'
 

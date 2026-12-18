@@ -1,0 +1,44 @@
+:root {
+  --ink: #302542;
+  --purple: #7043cc;
+  --red: #cd3545;
+  --gold: #ffdc55;
+  color: var(--ink);
+  font: 550 18px 'Fredoka Variable', sans-serif;
+  background: #100b61;
+}
+
+* { box-sizing: border-box }
+body, h1, h2 { margin: 0 }
+svg { width: 1.25em; vertical-align: middle; flex-shrink: 0; overflow: visible }
+button {
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  border: none;
+  background: none;
+  padding: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled { cursor: default }
+a:focus-visible, button:focus-visible { outline: 4px dashed #337fe7; outline-offset: 4px }
+
+.circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  width: 46px;
+  color: var(--ink);
+  background: #fffefa;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px var(--ink);
+  font-size: 26px;
+  font-weight: 700;
+}
+.circle:hover { background: var(--gold) }
+@media (max-width: 760px) {
+  .circle { height: 44px; width: 44px; font-size: 20px; border-width: 2px }
+}

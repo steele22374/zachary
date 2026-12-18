@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import type { GameControls } from './Hub'
+import type { GameControls } from '../../shared/types'
+import { SoundButton } from '../../shared/SoundButton'
 import { FighterArt } from './Art'
-import { Icon } from './Icons'
+import { Icon } from '../../shared/Icons'
 import { aim, BattleEffects, type Effect, type Strike } from './BattleEffects'
 import { buy, damage, freezyReduction, hornBonus, initial, names, opponent, play, special, store, waitingFor, winner } from './game'
 import type { Fighter, Item, Move, Side, Special } from './game'
 import { impact, itemSound, launch } from './sound'
-import '@fontsource-variable/fredoka'
-import '@fontsource/lilita-one/latin.css'
 import './style.css'
 
 type Dialog = 'help' | 'restart'
@@ -258,10 +257,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
       <header>
         <a href="#hub" className="circle" aria-label="Back to Game Hub"><Icon name="home"/></a>
         <h1>Game <em>One</em><Icon name="bolt"/></h1>
-        <button className="circle" aria-label={muted ? 'Turn sound on' : 'Mute sound'}
-          onClick={toggleSound}>
-          <Icon name={muted ? 'quiet' : 'sound'}/>
-        </button>
+        <SoundButton muted={muted} toggleSound={toggleSound}/>
         <button className="circle" aria-label="How to play" disabled={busy} onClick={() => open('help')}>?</button>
         <button className="circle" aria-label="Restart" disabled={busy} onClick={() => open('restart')}><Icon name="restart"/></button>
       </header>

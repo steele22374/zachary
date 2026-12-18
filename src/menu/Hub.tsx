@@ -1,33 +1,9 @@
-import { Activity, useEffect, useState, type ComponentType } from 'react'
-import GameOne from './App'
-import { FighterArt } from './Art'
-import { Icon } from './Icons'
-import { mute } from './sound'
+import { Activity, useEffect, useState } from 'react'
+import { Icon } from '../shared/Icons'
+import { SoundButton } from '../shared/SoundButton'
+import { mute } from '../shared/audio'
+import { games } from './games'
 import './hub.css'
-
-export type GameControls = { muted: boolean, toggleSound: () => void }
-
-function GameOneCover() {
-  return <span className="battle-cover">
-    <FighterArt name="tank"/>
-    <FighterArt name="captain"/>
-    <FighterArt name="shades"/>
-    <FighterArt name="ghost"/>
-    <strong>VS</strong>
-  </span>
-}
-
-type GameEntry = {
-  id: string
-  title: string
-  players: string
-  Cover: ComponentType
-  Game: ComponentType<GameControls>
-}
-
-const games: GameEntry[] = [
-  { id: 'game-one', title: 'Game One', players: '2 players', Cover: GameOneCover, Game: GameOne },
-]
 
 function currentGame() {
   return games.find(game => game.id === location.hash.slice(1))
@@ -60,9 +36,7 @@ export default function Hub() {
 
   return <>
     {!active && <main className="hub">
-      <button className="circle" aria-label={muted ? 'Turn sound on' : 'Mute sound'} onClick={toggleSound}>
-        <Icon name={muted ? 'quiet' : 'sound'}/>
-      </button>
+      <SoundButton muted={muted} toggleSound={toggleSound}/>
       <h1 className="hub-title">
         <span>Zachary’s</span>{' '}
         <span><Icon name="star"/>Game Hub<Icon name="star"/></span>

@@ -1,5 +1,3 @@
-import type { Item } from './game'
-
 const speaker = <path fill="#ac8eff" d="M4 14h7L22 5v30l-11-9H4Z"/>
 
 const icons = {
@@ -72,7 +70,7 @@ const icons = {
   bolt: <path fill="#ffda42" d="M21 2h13L23 16h10L9 39l7-17H6Z"/>,
 }
 
-export function Icon({ name }: { name: keyof typeof icons | Item }) {
+export function Icon({ name }: { name: keyof typeof icons }) {
   return (
     <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"
       strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">

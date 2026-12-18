@@ -128,34 +128,6 @@
   min-height: max(44px, 14cqw);
 }
 .play svg { width: .7em }
-.battle-cover {
-  position: absolute;
-  inset: 0;
-  background: url('./battlefield.svg') top / 156% 170% no-repeat;
-  color: var(--ink);
-}
-.battle-cover svg {
-  position: absolute;
-  bottom: 10%;
-  width: 33%;
-  left: 8%;
-  filter: drop-shadow(0 1cqw 0 #31441c44);
-}
-.battle-cover svg:nth-child(2) { left: 59% }
-.battle-cover svg:nth-child(3) { width: 21%; left: -1%; bottom: 0 }
-.battle-cover svg:nth-child(4) { width: 21%; left: 79%; bottom: 3% }
-.battle-cover strong {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-10deg);
-  font-size: 13cqw;
-  font-weight: 400;
-  color: #ffdf44;
-  -webkit-text-stroke: .13em var(--ink);
-  paint-order: stroke fill;
-  filter: drop-shadow(0 .06em var(--ink));
-}
 @media (max-width: 680px) and (orientation: portrait) {
   .tile:only-child { width: 100% }
   .hub-title { font-size: 14.5vw }

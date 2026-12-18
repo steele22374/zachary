@@ -14,9 +14,20 @@ Tap a tile to play. The house button returns to the hub. A Game One match stays 
 
 4. Review the changes and open a pull request. Check the test and build results on [GitHub](https://github.com/steele22374/zachary/pulls). Merge into `main` when ready. [GitHub Actions](https://github.com/steele22374/zachary/actions) publishes successful builds automatically. Refresh the hub after deployment.
 
-## How to add a tile
+## Project layout
 
-The hub uses React, TypeScript and Vite. Add a component for the new game and an entry to `games` in [src/Hub.tsx](src/Hub.tsx). Give it a unique URL-safe id, title, player count, cover artwork and game component. Each game can have its own theme. The hub wraps tiles onto new rows as the collection grows.
+The hub uses React, TypeScript and Vite. [src/main.tsx](src/main.tsx) loads the shared styles and starts the hub.
+
+- [src/menu](src/menu) contains the hub, navigation, game list and space backgrounds.
+- [src/games](src/games) has one folder per game. Each game owns its cover, board, rules, artwork, sounds, styles and tests.
+- [src/shared](src/shared) contains reusable icons, the sound button, audio helpers, common styles and TypeScript types.
+
+## How to add a game
+
+1. Create a folder under `src/games` using a unique URL-safe name.
+2. Export a `GameEntry` from its `index.ts` with an id, title, player count, cover and game component. See [Game One](src/games/game-one/index.ts) for an example.
+3. Import the entry in [src/menu/games.ts](src/menu/games.ts) and add it to the `games` array. The hub builds the tile and URL from that entry.
+4. Put tests next to the game code in files ending in `.test.ts`. Run `npm test` and `npm run build`.
 
 Use a link to `#hub` for Home. Use the shared sound controls and keep styles local to the game. Clean up listeners and timers in React effects so they stop while the game is hidden. Keep assets relative for GitHub Pages. Test touch input, including returning to the menu and reopening the game.
 
@@ -62,7 +73,7 @@ Freezies cost 2 diamonds each. Use one to reduce a fighter’s next attack by 2.
 
 With Node.js 24 and npm installed, run `npm ci` once, then `npm run dev`. Open the local URL Vite prints. Press Ctrl+C in the terminal to stop the server.
 
-The battle rules live in `src/game.ts`. Edit `src/Art.tsx` to change the fighters and `src/App.tsx` to change the board.
+Game One lives in [src/games/game-one](src/games/game-one). Edit [game.ts](src/games/game-one/game.ts) for the rules, [Art.tsx](src/games/game-one/Art.tsx) for the fighters and [GameOne.tsx](src/games/game-one/GameOne.tsx) for the board.
 
 ## Check the build
 
