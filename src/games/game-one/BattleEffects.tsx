@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { horns } from './Art'
 import { Icon } from '../../shared/Icons'
+import { ItemIcon } from './ItemIcon'
 import type { Fighter, Item, Side, Special } from './game'
 import './effects.css'
 
@@ -17,7 +18,7 @@ export function aim(strike: Strike) {
   const { source, target } = strike
   const origin = typeof source === 'string' ? `${strike.side}-${source}` : source.name
   function center(name: string) {
-    const element = document.querySelector(`[data-name="${name}"] svg`)!
+    const element = document.querySelector(`.battle [data-name="${name}"] svg`)!
     const rect = element.getBoundingClientRect()
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, width: rect.width }
   }
@@ -79,13 +80,13 @@ export function BattleEffects({ effect }: { effect: Effect }) {
   const { source, style, phase, side, amount, reward, special, cuddle, boomerangs, travelTime } = effect
   if (cuddle && phase !== 'hit') return null
   const missed = special === 'miss'
-  const projectile = typeof source === 'string' ? source :
-    source.name === 'tank' ? 'bomb' : side === 'red' ? 'bolt' : 'star'
-  const frozen = projectile === 'freezy'
+  const projectile = typeof source === 'string' ? <ItemIcon name={source}/> :
+    source.name === 'tank' ? <ItemIcon name="bomb"/> : <Icon name={side === 'red' ? 'bolt' : 'star'}/>
+  const frozen = source === 'freezy'
   const blocked = !frozen && amount === 0
   return <div className="fx" data-power={special} style={style} aria-hidden="true">
     {boomerangs && travelTime && <Boomerangs flight={boomerangs} duration={travelTime * 2}/>}
-    {phase === 'out' && !boomerangs && <div className="shot"><Icon name={projectile}/></div>}
+    {phase === 'out' && !boomerangs && <div className="shot">{projectile}</div>}
     {phase === 'hit' && <>
       <div className={`splash ${frozen || blocked ? 'cold' : ''}`}>
         {Array.from({ length: 9 }, (_, i) => (

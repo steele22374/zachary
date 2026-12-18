@@ -3,6 +3,7 @@ import type { GameControls } from '../../shared/types'
 import { SoundButton } from '../../shared/SoundButton'
 import { FighterArt } from './Art'
 import { Icon } from '../../shared/Icons'
+import { ItemIcon } from './ItemIcon'
 import { aim, BattleEffects, type Effect, type Strike } from './BattleEffects'
 import { buy, damage, freezyReduction, hornBonus, initial, names, opponent, play, special, store, waitingFor, winner } from './game'
 import type { Fighter, Item, Move, Side, Special } from './game'
@@ -34,7 +35,7 @@ function Unit({ unit, selected, shortcut, power, hit }: {
       <Icon name={power === 'charge' ? 'bolt' : 'heart'}/>{badges[power]}
     </span> : selected && <span className="tag">Ready!</span>}
     {unit.freezies > 0 && <span className="ice">
-      <Icon name="freezy"/>
+      <ItemIcon name="freezy"/>
       {unit.freezies === 2 && <b>×2</b>}
     </span>}
   </>
@@ -189,7 +190,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
                 disabled={locked || !current || count === 0}
                 onClick={() => choose({item})}>
                 <kbd>{itemKeys[item]}</kbd>
-                <Icon name={item}/>{count}
+                <ItemIcon name={item}/>{count}
               </button>
             })}
           </div>
@@ -281,7 +282,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
             aria-keyshortcuts={shortcut}
             disabled={locked} onClick={() => purchase(key)}>
             <kbd>{shortcut}</kbd>
-            <Icon name={key}/>
+            <ItemIcon name={key}/>
             <span><b>{item.name}</b><small>{item.effect}</small></span>
             <span className="price"><Icon name="diamond"/>{item.cost}</span>
           </button>

@@ -1,4 +1,6 @@
 .battle {
+  --purple: #7043cc;
+  --red: #cd3545;
   background: #a8d462 url('./battlefield.svg') center / max(100%, min(125svh, 175vw)) 100% no-repeat;
   overflow: clip;
 }
@@ -12,14 +14,14 @@
   user-select: none;
 }
 
-header, footer, .balance, h2, .item, .price, .stats, .stats span, .divide {
+.battle header, .battle footer, .battle .balance, .battle h2, .battle .item, .battle .price, .battle .stats, .battle .stats span, .battle .divide {
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .battle header { gap: 12px; padding: clamp(10px, 2vh, 22px) 0 8px }
-header h1 {
+.battle header h1 {
   margin-right: auto;
   font: 400 clamp(32px, 5.5vh, 56px)/1 'Lilita One', sans-serif;
   letter-spacing: -1px;
@@ -27,38 +29,38 @@ header h1 {
   -webkit-text-stroke: .13em #fffdf0;
   transform: rotate(-3deg);
 }
-header h1 em { font-style: normal; color: var(--purple) }
-header h1 svg { -webkit-text-stroke: 0; width: .8em; transform: rotate(11deg) translateY(-10%) }
+.battle header h1 em { font-style: normal; color: var(--purple) }
+.battle header h1 svg { -webkit-text-stroke: 0; width: .8em; transform: rotate(11deg) translateY(-10%) }
 
-.balance, .divide strong, .item, dialog, article, dialog button, article button {
+.battle .balance, .battle .divide strong, .battle .item, .battle dialog, .battle article, .battle dialog button, .battle article button {
   background: #fffefa;
   border: 3px solid var(--ink);
   border-radius: 16px;
   box-shadow: 0 4px var(--ink);
 }
 
-dialog button:hover, article button:hover { background: var(--gold) }
+.battle dialog button:hover, .battle article button:hover { background: var(--gold) }
 
-.arena {
+.battle .arena {
   flex: 1;
   display: grid;
   grid-template-rows: 1fr auto 1fr;
   align-items: center;
   padding: 0 0 10px;
 }
-section { position: relative; --team: var(--purple); --tint: #e1d1ff }
-.red { --team: var(--red); --tint: #ffd3cc }
-.team-bar, .inventory, .inventory button {
+.battle section { position: relative; --team: var(--purple); --tint: #e1d1ff }
+.battle .red { --team: var(--red); --tint: #ffd3cc }
+.battle .team-bar, .battle .inventory, .battle .inventory button {
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.team-bar {
+.battle .team-bar {
   gap: clamp(4px, 1vw, 14px);
   margin: 6px auto 10px;
   font-size: clamp(14px, 2.2svh, 20px);
 }
-section h2 {
+.battle section h2 {
   color: var(--team);
   background: #fffdf3;
   box-shadow: 0 2px 0 var(--ink);
@@ -67,8 +69,8 @@ section h2 {
   border-radius: 12px;
   text-transform: uppercase;
 }
-section h2[aria-current=true] { background: var(--team); color: white }
-.balance, .inventory {
+.battle section h2[aria-current=true] { background: var(--team); color: white }
+.battle .balance, .battle .inventory {
   font-weight: 650;
   height: 2.2em;
   border: 2px solid var(--ink);
@@ -76,27 +78,27 @@ section h2[aria-current=true] { background: var(--team); color: white }
   box-shadow: 1px 2px var(--ink);
   background: white;
 }
-.balance { padding: 0 .6em; gap: 5px; background: #e2faff }
-.inventory { overflow: hidden }
-.inventory button {
+.battle .balance { padding: 0 .6em; gap: 5px; background: #e2faff }
+.battle .inventory { overflow: hidden }
+.battle .inventory button {
   font-weight: 650;
   height: 100%;
   padding: 0 .65em;
   gap: .25em;
   background: var(--tint);
 }
-.inventory button + button { border-left: 1px solid #30254252 }
-.inventory button:disabled { background: white }
-.inventory button:focus-visible { outline-offset: -4px }
-.inventory button:enabled:hover { background: var(--gold) }
-.lineup {
+.battle .inventory button + button { border-left: 1px solid #30254252 }
+.battle .inventory button:disabled { background: white }
+.battle .inventory button:focus-visible { outline-offset: -4px }
+.battle .inventory button:enabled:hover { background: var(--gold) }
+.battle .lineup {
   --size: min(14vw, 20svh, 195px);
   position: relative;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: end;
 }
-.lineup::before {
+.battle .lineup::before {
   content: '';
   position: absolute;
   width: 106%;
@@ -106,7 +108,7 @@ section h2[aria-current=true] { background: var(--team); color: white }
   background: url('./clearing.svg') center / 100% 100% no-repeat;
   pointer-events: none;
 }
-.unit {
+.battle .unit {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -115,16 +117,16 @@ section h2[aria-current=true] { background: var(--team); color: white }
   --scale: .65;
   isolation: isolate;
 }
-.middle { --scale: .84 }
-.boss { --scale: 1 }
-.picture {
+.battle .middle { --scale: .84 }
+.battle .boss { --scale: 1 }
+.battle .picture {
   display: block;
   position: relative;
   width: calc(var(--size) * var(--scale));
   height: calc(var(--size) * var(--scale));
   margin: 6px 0;
 }
-.picture::before {
+.battle .picture::before {
   position: absolute;
   content: '';
   bottom: -3%;
@@ -136,8 +138,8 @@ section h2[aria-current=true] { background: var(--team); color: white }
   background: #81503f3d;
   transform: rotate(-3deg);
 }
-.picture svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 0 #30254221) }
-.stats {
+.battle .picture svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 0 #30254221) }
+.battle .stats {
   border-radius: 8px 10px 7px 10px;
   background: white;
   border: 2.5px solid var(--ink);
@@ -148,10 +150,10 @@ section h2[aria-current=true] { background: var(--team); color: white }
   transform: rotate(-3deg);
   gap: .42em;
 }
-.unit:nth-child(even) .stats { transform: rotate(3deg) }
-.stats svg { width: 1.05em; margin-right: .12em }
-.stats span + span { font-size: .85em }
-.stats kbd, .item kbd, .inventory kbd {
+.battle .unit:nth-child(even) .stats { transform: rotate(3deg) }
+.battle .stats svg { width: 1.05em; margin-right: .12em }
+.battle .stats span + span { font-size: .85em }
+.battle .stats kbd, .battle .item kbd, .battle .inventory kbd {
   display: grid;
   place-items: center;
   width: 1.4em;
@@ -162,10 +164,10 @@ section h2[aria-current=true] { background: var(--team); color: white }
   font: inherit;
   font-size: .83em;
 }
-.unit:enabled .stats kbd { background: var(--team); color: white }
-.inventory kbd { background: var(--ink); color: white; box-shadow: none }
-.inventory button:disabled kbd { background: #eeeaf5; color: #635b71 }
-.tag {
+.battle .unit:enabled .stats kbd { background: var(--team); color: white }
+.battle .inventory kbd { background: var(--ink); color: white; box-shadow: none }
+.battle .inventory button:disabled kbd { background: #eeeaf5; color: #635b71 }
+.battle .tag {
   position: absolute;
   z-index: 1;
   bottom: -6px;
@@ -177,7 +179,7 @@ section h2[aria-current=true] { background: var(--team); color: white }
   font-size: clamp(14px, 2svh, 19px);
   transform: rotate(-5deg);
 }
-.power {
+.battle .power {
   display: flex;
   bottom: -11px;
   font-size: clamp(13px, min(1.75vw, 2svh), 18px);
@@ -191,21 +193,21 @@ section h2[aria-current=true] { background: var(--team); color: white }
   font-weight: 700;
   transform: rotate(-3deg);
 }
-.unit[data-power] .picture::before {
+.battle .unit[data-power] .picture::before {
   background: #ffda4f;
   box-shadow: 0 -1em 1.2em .5em #ffed79;
 }
-.unit[data-power=miss] .power { background: #ffd5e5 }
-.unit[data-power=miss] .picture::before {
+.battle .unit[data-power=miss] .power { background: #ffd5e5 }
+.battle .unit[data-power=miss] .picture::before {
   background: #ff8fb5;
   box-shadow: 0 -1em 1.2em .4em #ffd5e5;
 }
-.unit[aria-pressed=true] .picture::before {
+.battle .unit[aria-pressed=true] .picture::before {
   background: var(--gold);
   outline: 3px solid var(--ink);
 }
-.ice { position: absolute; right: 8%; bottom: 12%; font-size: 1.7em }
-.ice b {
+.battle .ice { position: absolute; right: 8%; bottom: 12%; font-size: 1.7em }
+.battle .ice b {
   position: absolute;
   bottom: -.5em;
   right: -.15em;
@@ -215,7 +217,7 @@ section h2[aria-current=true] { background: var(--team); color: white }
   padding: 1px 4px;
   font-size: max(12px, .55em);
 }
-.shield {
+.battle .shield {
   position: absolute;
   width: min(105%, calc(var(--size) * var(--scale) * 1.09));
   height: calc(var(--size) * var(--scale) * 1.06);
@@ -225,24 +227,24 @@ section h2[aria-current=true] { background: var(--team); color: white }
   background: radial-gradient(ellipse at 50% 47%, #76edff0a 44%, #52cbff77 68%, #57adff99);
   box-shadow: inset 0 0 0 2px #c8faff;
 }
-.shield svg {
+.battle .shield svg {
   position: absolute;
   left: 4%;
   bottom: -3%;
   width: 31%;
   filter: drop-shadow(0 1px 1px white);
 }
-.unit:has(.ice) .picture svg { filter: hue-rotate(205deg) }
-.gone .picture svg, .gone .stats { opacity: .35; filter: grayscale(.7) }
-.out { position: absolute; inset: 0; display: grid; place-content: center; color: var(--red); font: 500 var(--size)/1 sans-serif }
+.battle .unit:has(.ice) .picture svg { filter: hue-rotate(205deg) }
+.battle .gone .picture svg, .battle .gone .stats { opacity: .35; filter: grayscale(.7) }
+.battle .out { position: absolute; inset: 0; display: grid; place-content: center; color: var(--red); font: 500 var(--size)/1 sans-serif }
 @media (hover: hover) {
-  .unit:enabled:hover .stats, .unit[aria-pressed=true] .stats { background: var(--gold) }
-  .unit:enabled:hover .picture { translate: 0 -4px }
-  .item:enabled:hover { transform: translateY(-3px); background: #fff6ca }
+  .battle .unit:enabled:hover .stats, .battle .unit[aria-pressed=true] .stats { background: var(--gold) }
+  .battle .unit:enabled:hover .picture { translate: 0 -4px }
+  .battle .item:enabled:hover { transform: translateY(-3px); background: #fff6ca }
 }
 
-.divide { position: relative; margin: 14px 0 10px }
-.quantity {
+.battle .divide { position: relative; margin: 14px 0 10px }
+.battle .quantity {
   position: relative;
   margin-left: 6px;
   background: #a2ebff;
@@ -253,15 +255,15 @@ section h2[aria-current=true] { background: var(--team); color: white }
   padding: 7px 12px;
   white-space: nowrap;
 }
-.quantity:hover { background: #d2f7ff }
-.divide::before {
+.battle .quantity:hover { background: #d2f7ff }
+.battle .divide::before {
   content: '';
   position: absolute;
   width: 100vw;
   height: clamp(44px, 9svh, 120px);
   background: url('./river.svg') center / 100% 100% no-repeat;
 }
-.divide strong {
+.battle .divide strong {
   position: relative;
   background: var(--gold);
   padding: 7px 24px;
@@ -270,9 +272,9 @@ section h2[aria-current=true] { background: var(--team); color: white }
   font-weight: 650;
   text-align: center;
 }
-footer { gap: 12px; padding: 8px 0 22px }
-footer h2 { paint-order: stroke fill; -webkit-text-stroke: .24em #fffdf0; font-size: clamp(20px, 2.3vw, 29px); gap: 7px; padding-right: 8px }
-.item {
+.battle footer { gap: 12px; padding: 8px 0 22px }
+.battle footer h2 { paint-order: stroke fill; -webkit-text-stroke: .24em #fffdf0; font-size: clamp(20px, 2.3vw, 29px); gap: 7px; padding-right: 8px }
+.battle .item {
   position: relative;
   flex: 1;
   gap: .55em;
@@ -280,7 +282,7 @@ footer h2 { paint-order: stroke fill; -webkit-text-stroke: .24em #fffdf0; font-s
   text-align: left;
   font-size: clamp(16px, 1.8vw, 22px);
 }
-.item kbd {
+.battle .item kbd {
   position: absolute;
   top: -10px;
   left: 6px;
@@ -290,57 +292,57 @@ footer h2 { paint-order: stroke fill; -webkit-text-stroke: .24em #fffdf0; font-s
   font-size: 15px;
   font-weight: 650;
 }
-.inventory [aria-pressed=true] { background: var(--gold) }
-.item > svg { width: 1.9em }
-.item small { display: block; font-size: .72em; font-weight: 500; white-space: nowrap }
-.price { font-weight: 650; gap: 2px; font-size: .95em }
-.price svg { width: 1.1em }
-.overlay, dialog::backdrop { background: #25163d80; backdrop-filter: blur(3px) }
-.overlay { position: fixed; inset: 0; display: grid; place-items: center; z-index: 10 }
-dialog, article { color: inherit; padding: 24px; text-align: center; width: min(92vw, 460px); line-height: 1.4 }
-dialog { max-height: 90svh; overflow-y: auto }
-dialog h2, article h2 { font-size: 34px; color: var(--purple) }
-dialog ol { padding-left: 20px; text-align: left }
-dialog li { margin-bottom: 10px }
-article > svg { width: 80px }
-dialog button, article button { padding: 9px 15px; margin: 4px }
-.primary { background: var(--gold) }
+.battle .inventory [aria-pressed=true] { background: var(--gold) }
+.battle .item > svg { width: 1.9em }
+.battle .item small { display: block; font-size: .72em; font-weight: 500; white-space: nowrap }
+.battle .price { font-weight: 650; gap: 2px; font-size: .95em }
+.battle .price svg { width: 1.1em }
+.battle .overlay, .battle dialog::backdrop { background: #25163d80; backdrop-filter: blur(3px) }
+.battle .overlay { position: fixed; inset: 0; display: grid; place-items: center; z-index: 10 }
+.battle dialog, .battle article { color: inherit; padding: 24px; text-align: center; width: min(92vw, 460px); line-height: 1.4 }
+.battle dialog { max-height: 90svh; overflow-y: auto }
+.battle dialog h2, .battle article h2 { font-size: 34px; color: var(--purple) }
+.battle dialog ol { padding-left: 20px; text-align: left }
+.battle dialog li { margin-bottom: 10px }
+.battle article > svg { width: 80px }
+.battle dialog button, .battle article button { padding: 9px 15px; margin: 4px }
+.battle .primary { background: var(--gold) }
 
 @media (max-width: 940px) {
-  footer { gap: 7px }
-  .item { gap: 5px; padding: 10px 4px }
-  footer h2 svg { display: none }
-  .stats { font-size: clamp(14px, 2vw, 18px) }
+  .battle footer { gap: 7px }
+  .battle .item { gap: 5px; padding: 10px 4px }
+  .battle footer h2 svg { display: none }
+  .battle .stats { font-size: clamp(14px, 2vw, 18px) }
 }
 @media (max-width: 760px) {
   .battle main { min-height: max(100svh, 570px) }
   .battle header { gap: 7px }
-  header h1 { font-size: clamp(25px, 6.6vw, 36px) }
-  .team-bar { font-size: clamp(12px, 3.6vw, 17px); gap: 5px }
-  .team-bar h2 { padding: 3px 5px; font-size: 1.05em }
-  .inventory button { padding: 0 clamp(3px, 1vw, 8px) }
-  .balance { padding: 0 5px; gap: 2px }
-  .lineup { --size: 18vw }
-  .lineup::before { width: 110%; left: -5% }
-  .unit { --scale: .8 }
-  .boss { --scale: 1 }
-  .middle { --scale: .94 }
-  .stats { flex-direction: column; gap: 0; border-width: 2px; font-size: clamp(15px, 3.6vw, 20px); padding: 2px 5px }
-  .stats kbd { position: absolute; right: calc(100% + 7px) }
-  .tag { padding: 1px 6px; font-size: 12px; bottom: -9px }
-  .power { padding-inline: 3px; bottom: -12px; font-size: clamp(10px, 3vw, 12px) }
-  .ice { font-size: 1.1em; right: -4% }
-  .divide strong { padding: 6px 13px; font-size: 17px; border-width: 2px }
-  footer { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 0 14px }
-  footer h2 { grid-column: 1/-1 }
-  .item { flex-direction: column; text-align: center; font-size: clamp(13px, 3.4vw, 18px); gap: 2px; border-width: 2px; padding: 6px 0 }
-  .price { font-size: 1.15em }
-  .item small { font-size: .8em }
-  .item > svg { width: 2.2em }
+  .battle header h1 { font-size: clamp(25px, 6.6vw, 36px) }
+  .battle .team-bar { font-size: clamp(12px, 3.6vw, 17px); gap: 5px }
+  .battle .team-bar h2 { padding: 3px 5px; font-size: 1.05em }
+  .battle .inventory button { padding: 0 clamp(3px, 1vw, 8px) }
+  .battle .balance { padding: 0 5px; gap: 2px }
+  .battle .lineup { --size: 18vw }
+  .battle .lineup::before { width: 110%; left: -5% }
+  .battle .unit { --scale: .8 }
+  .battle .boss { --scale: 1 }
+  .battle .middle { --scale: .94 }
+  .battle .stats { flex-direction: column; gap: 0; border-width: 2px; font-size: clamp(15px, 3.6vw, 20px); padding: 2px 5px }
+  .battle .stats kbd { position: absolute; right: calc(100% + 7px) }
+  .battle .tag { padding: 1px 6px; font-size: 12px; bottom: -9px }
+  .battle .power { padding-inline: 3px; bottom: -12px; font-size: clamp(10px, 3vw, 12px) }
+  .battle .ice { font-size: 1.1em; right: -4% }
+  .battle .divide strong { padding: 6px 13px; font-size: 17px; border-width: 2px }
+  .battle footer { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 0 14px }
+  .battle footer h2 { grid-column: 1/-1 }
+  .battle .item { flex-direction: column; text-align: center; font-size: clamp(13px, 3.4vw, 18px); gap: 2px; border-width: 2px; padding: 6px 0 }
+  .battle .price { font-size: 1.15em }
+  .battle .item small { font-size: .8em }
+  .battle .item > svg { width: 2.2em }
 }
 @media (max-width: 540px) {
-  .stats kbd, .item kbd, .inventory kbd { display: none }
-  .divide::before { height: 54px }
+  .battle .stats kbd, .battle .item kbd, .battle .inventory kbd { display: none }
+  .battle .divide::before { height: 54px }
 }
 
 @media (max-width: 370px) {
@@ -348,18 +350,18 @@ dialog button, article button { padding: 9px 15px; margin: 4px }
   .battle header h1 { font-size: 21px }
 }
 @media (pointer: coarse) {
-  .stats kbd, .item kbd, .inventory kbd { display: none }
-  .inventory button { min-height: 40px }
-  .inventory { height: auto }
+  .battle .stats kbd, .battle .item kbd, .battle .inventory kbd { display: none }
+  .battle .inventory button { min-height: 40px }
+  .battle .inventory { height: auto }
 }
 
 /* Leave room for Safari's toolbars on smaller landscape iPads. */
 @media (min-width: 761px) and (max-height: 750px) {
   .battle header { padding: 6px 0 4px }
-  .team-bar { margin: 3px auto 5px }
-  .lineup { --size: clamp(88px, 41svh - 160px, 14vw) }
-  .divide { margin: 8px 0 }
-  .arena { padding-bottom: 4px }
-  footer { padding: 6px 0 12px }
-  .item { padding-block: 6px }
+  .battle .team-bar { margin: 3px auto 5px }
+  .battle .lineup { --size: clamp(88px, 41svh - 160px, 14vw) }
+  .battle .divide { margin: 8px 0 }
+  .battle .arena { padding-bottom: 4px }
+  .battle footer { padding: 6px 0 12px }
+  .battle .item { padding-block: 6px }
 }

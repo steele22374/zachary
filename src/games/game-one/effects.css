@@ -1,5 +1,5 @@
 /* Keep effects anchored to the fighter even while the drawing bounces. */
-.fx {
+.battle .fx {
   position: fixed;
   pointer-events: none;
   z-index: 5;
@@ -7,49 +7,49 @@
   width: 0;
   height: 0;
 }
-.fx > * {
+.battle .fx > * {
   position: absolute;
   translate: -50% -50%;
   white-space: nowrap;
 }
-.shot {
-  animation: fly 440ms both;
+.battle .shot {
+  animation: battle-fly 440ms both;
   filter: drop-shadow(0 0 8px #ffbd29);
 }
-.fx .boomerang {
+.battle .fx .boomerang {
   translate: none;
   offset-rotate: 0deg;
   offset-anchor: center;
-  animation: loop-horn var(--duration) linear both;
+  animation: battle-loop-horn var(--duration) linear both;
 }
-.boomerang svg {
+.battle .boomerang svg {
   width: 100%;
   display: block;
-  animation: whirl var(--duration) linear both, enlarge var(--duration) ease-in-out both;
+  animation: battle-whirl var(--duration) linear both, battle-enlarge var(--duration) ease-in-out both;
 }
-@keyframes loop-horn { to { offset-distance: 100% } }
-@keyframes whirl { to { rotate: var(--spin) } }
-@keyframes enlarge { 18%, 82% { scale: 1.8 } }
-.fx[data-power=miss] .shot { animation-name: veer }
-.fx[data-power=miss] .splash { display: none }
-@keyframes veer {
+@keyframes battle-loop-horn { to { offset-distance: 100% } }
+@keyframes battle-whirl { to { rotate: var(--spin) } }
+@keyframes battle-enlarge { 18%, 82% { scale: 1.8 } }
+.battle .fx[data-power=miss] .shot { animation-name: battle-veer }
+.battle .fx[data-power=miss] .splash { display: none }
+@keyframes battle-veer {
   from { transform: translate(var(--dx), var(--dy)) scale(.3) }
   55% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5)) rotate(120deg) }
   to { transform: translate(-1.7em, -1.2em) rotate(360deg) scale(.5); opacity: 0 }
 }
-@keyframes fly {
+@keyframes battle-fly {
   0%, 16% { transform: translate(var(--dx), var(--dy)) scale(.25) }
   35% { transform: translate(calc(var(--dx) * .85), calc(var(--dy) * .85)) scale(1.15) rotate(20deg) }
   100% { transform: rotate(360deg) }
 }
-.splash {
+.battle .splash {
   width: 3em;
   height: 3em;
   background: radial-gradient(closest-side, white 25%, #ffdd45 60%, #ff963000);
-  animation: burst 610ms ease-out both;
+  animation: battle-burst 610ms ease-out both;
 }
-.cold { background: radial-gradient(closest-side, white 25%, #69ebff 60%, transparent) }
-.splash i {
+.battle .cold { background: radial-gradient(closest-side, white 25%, #69ebff 60%, transparent) }
+.battle .splash i {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -58,28 +58,28 @@
   display: flex;
   align-items: end;
 }
-.splash svg { width: .48em }
-.splash i:nth-child(even) { height: 62% }
-@keyframes burst {
+.battle .splash svg { width: .48em }
+.battle .splash i:nth-child(even) { height: 62% }
+@keyframes battle-burst {
   0% { transform: scale(.1) }
   45% { opacity: 1 }
   100% { transform: scale(1.25) rotate(24deg); opacity: 0 }
 }
-.guard { animation: block 610ms both }
-@keyframes block {
+.battle .guard { animation: battle-block 610ms both }
+@keyframes battle-block {
   0% { transform: scale(.1) rotate(20deg) }
   35% { transform: scale(1.65) }
   100% { transform: scale(1.2); opacity: 0 }
 }
-.hit-number, .reward {
+.battle .hit-number, .battle .reward {
   font: 400 1em 'Lilita One', sans-serif;
   color: #fff;
   paint-order: stroke fill;
   -webkit-text-stroke: .14em var(--ink);
-  animation: rise 650ms ease-out both;
+  animation: battle-rise 650ms ease-out both;
 }
-.reward { top: 1.3em; font-size: .8em; color: #68f5ff }
-@keyframes rise {
+.battle .reward { top: 1.3em; font-size: .8em; color: #68f5ff }
+@keyframes battle-rise {
   0% { transform: scale(.25) }
   25% { transform: scale(1.25) translateY(-.4em) }
   80% { opacity: 1 }
@@ -87,112 +87,112 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .unit[data-throwing] .horns { visibility: hidden }
-  .power svg { animation: wave .45s infinite alternate ease-in-out }
-  .unit[data-power=miss] .power svg { animation: heartbeat 1.2s ease-in-out infinite }
-  .unit:not(.gone) .picture > svg {
+  .battle .unit[data-throwing] .horns { visibility: hidden }
+  .battle .power svg { animation: battle-wave .45s infinite alternate ease-in-out }
+  .battle .unit[data-power=miss] .power svg { animation: battle-heartbeat 1.2s ease-in-out infinite }
+  .battle .unit:not(.gone) .picture > svg {
     transform-origin: center bottom;
-    animation: breathe 1.6s ease-in-out infinite alternate;
+    animation: battle-breathe 1.6s ease-in-out infinite alternate;
   }
-  .unit:nth-child(even) .picture > svg { animation-delay: -.9s }
-  .unit:nth-child(3n) .picture > svg { animation-delay: -1.3s }
-  .unit:not(.gone) .picture[data-name=ghost] > svg {
-    animation: hover 1.15s ease-in-out infinite alternate;
+  .battle .unit:nth-child(even) .picture > svg { animation-delay: -.9s }
+  .battle .unit:nth-child(3n) .picture > svg { animation-delay: -1.3s }
+  .battle .unit:not(.gone) .picture[data-name=ghost] > svg {
+    animation: battle-hover 1.15s ease-in-out infinite alternate;
   }
-  .unit:not(.gone) .picture[data-name=boxer] > svg {
-    animation: bounce .65s ease-in-out infinite alternate;
+  .battle .unit:not(.gone) .picture[data-name=boxer] > svg {
+    animation: battle-bounce .65s ease-in-out infinite alternate;
   }
-  .tail { transform-origin: 78px 70px; animation: wag .21s ease-in-out infinite alternate }
-  .pupil { animation: glance 3.5s ease-in-out infinite }
-  .head { animation: nod .45s ease-in-out infinite alternate }
-  .wand { transform-origin: 99px 45px; animation: wave 1.15s infinite alternate ease-in-out }
-  .gone .picture * { animation: none }
-  .unit[aria-pressed=true] .picture { animation: ready .55s infinite alternate ease-in-out }
-  .unit[data-motion=attack] .picture { animation: launch .44s }
-  .unit[data-motion=attack] .cannon { animation: recoil .44s }
-  .unit[data-motion=defend] .picture { animation: shake .45s }
-  article, dialog[open] { animation: pop .3s both }
-  article > svg { animation: wave .65s infinite alternate }
+  .battle .tail { transform-origin: 78px 70px; animation: battle-wag .21s ease-in-out infinite alternate }
+  .battle .pupil { animation: battle-glance 3.5s ease-in-out infinite }
+  .battle .head { animation: battle-nod .45s ease-in-out infinite alternate }
+  .battle .wand { transform-origin: 99px 45px; animation: battle-wave 1.15s infinite alternate ease-in-out }
+  .battle .gone .picture * { animation: none }
+  .battle .unit[aria-pressed=true] .picture { animation: battle-ready .55s infinite alternate ease-in-out }
+  .battle .unit[data-motion=attack] .picture { animation: battle-launch .44s }
+  .battle .unit[data-motion=attack] .cannon { animation: battle-recoil .44s }
+  .battle .unit[data-motion=defend] .picture { animation: battle-shake .45s }
+  .battle article, .battle dialog[open] { animation: battle-pop .3s both }
+  .battle article > svg { animation: battle-wave .65s infinite alternate }
 }
 
-@keyframes breathe { to { transform: scale(1.04, .96) rotate(3deg) } }
-@keyframes hover { to { transform: translateY(-6%) rotate(-4deg) } }
-@keyframes bounce { to { transform: skewX(-5deg) scaleY(.94) } }
-@keyframes wag { from { transform: rotate(-8deg) } to { transform: rotate(10deg) } }
-@keyframes glance { 35%, 60% { transform: translate(-13px, 5px) } }
-@keyframes nod { to { transform: translateY(5px) } }
-@keyframes wave { from { transform: rotate(-12deg) } to { transform: rotate(12deg) } }
-@keyframes ready { to { transform: translateY(-6%) scale(1.06) } }
-@keyframes launch {
+@keyframes battle-breathe { to { transform: scale(1.04, .96) rotate(3deg) } }
+@keyframes battle-hover { to { transform: translateY(-6%) rotate(-4deg) } }
+@keyframes battle-bounce { to { transform: skewX(-5deg) scaleY(.94) } }
+@keyframes battle-wag { from { transform: rotate(-8deg) } to { transform: rotate(10deg) } }
+@keyframes battle-glance { 35%, 60% { transform: translate(-13px, 5px) } }
+@keyframes battle-nod { to { transform: translateY(5px) } }
+@keyframes battle-wave { from { transform: rotate(-12deg) } to { transform: rotate(12deg) } }
+@keyframes battle-ready { to { transform: translateY(-6%) scale(1.06) } }
+@keyframes battle-launch {
   20% { transform: scale(1.12, .8) }
   50% { transform: scale(1.1, 1.18) translateY(-8%) rotate(-8deg) }
 }
-@keyframes recoil { 45% { transform: translateY(12px) } }
-@keyframes shake {
+@keyframes battle-recoil { 45% { transform: translateY(12px) } }
+@keyframes battle-shake {
   20%, 60% { transform: translateX(-6%) rotate(-8deg) }
   40%, 80% { transform: translateX(6%) rotate(8deg) }
 }
-@keyframes heartbeat { 15%, 45% { transform: scale(1.2) } 30%, 60% { transform: scale(1) } }
-@keyframes pop { from { transform: scale(.7) } 70% { transform: scale(1.06) } }
+@keyframes battle-heartbeat { 15%, 45% { transform: scale(1.2) } 30%, 60% { transform: scale(1) } }
+@keyframes battle-pop { from { transform: scale(.7) } 70% { transform: scale(1.06) } }
 
 /* Move the drawing and its shadow, leaving the dog's life counter at home. */
-.hug-paws, .hug-face { display: none }
-.unit[data-cuddle] { z-index: 4; --facing: var(--hug-facing) }
-.unit[data-cuddle] .picture > svg {
+.battle .hug-paws, .battle .hug-face { display: none }
+.battle .unit[data-cuddle] { z-index: 4; --facing: var(--hug-facing) }
+.battle .unit[data-cuddle] .picture > svg {
   animation: none;
   scale: var(--facing) 1;
 }
-.unit[data-cuddle] .dog-five {
+.battle .unit[data-cuddle] .dog-five {
   transform-origin: 64px 36px;
   scale: var(--facing) 1;
 }
-.unit[data-cuddle=hit] .picture { transform: translate(var(--hug-x), var(--hug-y)) }
-.unit[data-cuddle=hit] :is(.front, .dog-face) { display: none }
-.unit[data-cuddle=hit] :is(.hug-paws, .hug-face) { display: inline }
-.fx[data-power=distract] .splash {
+.battle .unit[data-cuddle=hit] .picture { transform: translate(var(--hug-x), var(--hug-y)) }
+.battle .unit[data-cuddle=hit] :is(.front, .dog-face) { display: none }
+.battle .unit[data-cuddle=hit] :is(.hug-paws, .hug-face) { display: inline }
+.battle .fx[data-power=distract] .splash {
   background: radial-gradient(closest-side, transparent 30%, #ff8eba88 67%, transparent);
 }
-.fx[data-power=distract] .hit-number { top: -.75em; font-size: .7em }
-.fx[data-power=distract] .reward { top: 1.75em; font-size: .65em }
+.battle .fx[data-power=distract] .hit-number { top: -.75em; font-size: .7em }
+.battle .fx[data-power=distract] .reward { top: 1.75em; font-size: .65em }
 
 @media (prefers-reduced-motion: no-preference) {
-  .unit[data-cuddle=out] { --facing: -1 }
-  .unit[data-cuddle=back] { --facing: 1 }
-  .unit:is([data-cuddle=out], [data-cuddle=back]) .picture {
-    animation: run-over var(--run-time) ease-in-out both;
+  .battle .unit[data-cuddle=out] { --facing: -1 }
+  .battle .unit[data-cuddle=back] { --facing: 1 }
+  .battle .unit:is([data-cuddle=out], [data-cuddle=back]) .picture {
+    animation: battle-run-over var(--run-time) ease-in-out both;
   }
-  .unit[data-cuddle=back] .picture { animation-direction: reverse }
-  .unit:is([data-cuddle=out], [data-cuddle=back]) .picture > svg {
-    animation: bound .18s ease-in-out infinite alternate;
+  .battle .unit[data-cuddle=back] .picture { animation-direction: reverse }
+  .battle .unit:is([data-cuddle=out], [data-cuddle=back]) .picture > svg {
+    animation: battle-bound .18s ease-in-out infinite alternate;
   }
-  .unit[data-cuddle] .leg {
+  .battle .unit[data-cuddle] .leg {
     transform-box: fill-box;
     transform-origin: center top;
-    animation: stride .14s ease-in-out infinite alternate;
+    animation: battle-stride .14s ease-in-out infinite alternate;
   }
-  .unit[data-cuddle] .alternate { animation-direction: alternate-reverse }
-  .unit[data-cuddle=hit] .leg { animation: none }
-  .unit[data-cuddle=hit] .dog-head {
+  .battle .unit[data-cuddle] .alternate { animation-direction: alternate-reverse }
+  .battle .unit[data-cuddle=hit] .leg { animation: none }
+  .battle .unit[data-cuddle=hit] .dog-head {
     transform-origin: 28px 47px;
-    animation: nuzzle .45s ease-in-out 2;
+    animation: battle-nuzzle .45s ease-in-out 2;
   }
-  .unit[data-cuddle=hit] .hug-paws {
+  .battle .unit[data-cuddle=hit] .hug-paws {
     transform-origin: 28px 78px;
-    animation: squeeze .45s ease-in-out 2;
+    animation: battle-squeeze .45s ease-in-out 2;
   }
-  .unit[data-cuddle] .tail { animation-duration: .11s }
+  .battle .unit[data-cuddle] .tail { animation-duration: .11s }
 }
-@keyframes run-over {
+@keyframes battle-run-over {
   from { transform: translate(0, 0) }
   to { transform: translate(var(--hug-x), var(--hug-y)) }
 }
-@keyframes stride { from { transform: rotate(-36deg) } to { transform: rotate(36deg) } }
-@keyframes bound { from { transform: rotate(4deg) } to { transform: translateY(-11%) rotate(-5deg) } }
-@keyframes nuzzle { 50% { transform: translate(-4px, 3px) rotate(-14deg) } }
-@keyframes squeeze { 50% { transform: rotate(10deg) scaleX(.9) } }
+@keyframes battle-stride { from { transform: rotate(-36deg) } to { transform: rotate(36deg) } }
+@keyframes battle-bound { from { transform: rotate(4deg) } to { transform: translateY(-11%) rotate(-5deg) } }
+@keyframes battle-nuzzle { 50% { transform: translate(-4px, 3px) rotate(-14deg) } }
+@keyframes battle-squeeze { 50% { transform: rotate(10deg) scaleX(.9) } }
 
 @media (prefers-reduced-motion: reduce) {
-  .fx > * { animation: none }
-  .fx .shot, .fx .splash, .fx .boomerang { display: none }
-  .hit-number { top: -.6em }
+  .battle .fx > * { animation: none }
+  .battle .fx .shot, .battle .fx .splash, .battle .fx .boomerang { display: none }
+  .battle .hit-number { top: -.6em }
 }

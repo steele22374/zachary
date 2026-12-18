@@ -1,7 +1,5 @@
 :root {
   --ink: #302542;
-  --purple: #7043cc;
-  --red: #cd3545;
   --gold: #ffdc55;
   color: var(--ink);
   font: 550 18px 'Fredoka Variable', sans-serif;
