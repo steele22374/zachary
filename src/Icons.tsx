@@ -3,6 +3,15 @@ import type { Item } from './game'
 const speaker = <path fill="#ac8eff" d="M4 14h7L22 5v30l-11-9H4Z"/>
 
 const icons = {
+  home: <>
+    <path fill="#a6eaff" d="M5 18v18h10V24h10v12h10V18"/>
+    <path fill="#ffcf42" d="M1 18 20 2l19 16-4 5-15-13L5 23Z"/>
+  </>,
+  players: <g fill="currentColor" stroke="none">
+    <circle cx="12" cy="13" r="7"/><circle cx="29" cy="14" r="6"/>
+    <path d="M0 33a12 12 0 0 1 24 0ZM23 23q14-6 17 10H27q0-6-4-10"/>
+  </g>,
+  play: <path fill="currentColor" strokeWidth="5" d="M8 5Q8 2 11 4L35 19Q37 20 35 22L11 36Q8 38 8 35Z"/>,
   lock: <>
     <path strokeWidth="5" d="M10 19v-6a10 10 0 1 1 20 0v6"/>
     <rect fill="#ffda43" x="4" y="16" width="32" height="21" rx="5"/>

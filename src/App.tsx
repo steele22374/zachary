@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import type { GameControls } from './Hub'
 import { FighterArt } from './Art'
 import { Icon } from './Icons'
 import { aim, BattleEffects, type Effect, type Strike } from './BattleEffects'
 import { buy, damage, freezyReduction, initial, names, opponent, play, store, waitingFor, winner } from './game'
 import type { Fighter, Item, Move, Side } from './game'
-import { impact, itemSound, launch, mute } from './sound'
+import { impact, itemSound, launch } from './sound'
 import '@fontsource-variable/fredoka'
 import '@fontsource/lilita-one/latin.css'
 import './style.css'
@@ -34,8 +35,7 @@ function Unit({ unit, selected, shortcut }: { unit: Fighter, selected: boolean, 
   </>
 }
 
-export default function App() {
-  const [muted, setMuted] = useState(false)
+export default function GameOne({ muted, toggleSound }: GameControls) {
   const [game, setGame] = useState(initial)
   const [move, setMove] = useState<Move | null>(null)
   const [effect, setEffect] = useState<Effect | null>(null)
@@ -223,11 +223,12 @@ export default function App() {
   }
 
   return (
-    <main>
+    <div className="battle"><main>
       <header>
+        <a href="#hub" className="circle" aria-label="Back to Game Hub"><Icon name="home"/></a>
         <h1>Game <em>One</em><Icon name="bolt"/></h1>
         <button className="circle" aria-label={muted ? 'Turn sound on' : 'Mute sound'}
-          onClick={() => { mute(!muted); setMuted(!muted) }}>
+          onClick={toggleSound}>
           <Icon name={muted ? 'quiet' : 'sound'}/>
         </button>
         <button className="circle" aria-label="How to play" disabled={busy} onClick={() => open('help')}>?</button>
@@ -287,9 +288,10 @@ export default function App() {
           <Icon name="star"/>
           <h2>{names[result]} wins!</h2>
           <p><Icon name="diamond"/> {game[result].diamonds} diamonds left</p>
+          <a href="#hub">Game Hub</a>
           <button autoFocus className="primary" onClick={restart}>Play again</button>
         </article>
       </div>}
-    </main>
+    </main></div>
   )
 }
