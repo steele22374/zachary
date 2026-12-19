@@ -1,34 +1,3 @@
-.restaurant {
-  min-height: 100dvh;
-  padding: clamp(16px, 3vw, 36px);
-  display: grid;
-  grid-template-rows: auto 1fr;
-  background: #ffedc4;
-}
-.restaurant header {
-  display: flex;
-  justify-content: space-between;
-}
-.restaurant section {
-  place-self: center;
-  width: min(100%, 540px);
-  margin-block: 24px;
-  text-align: center;
-  background: #fffefa;
-  border: 5px solid var(--ink);
-  border-radius: 32px;
-  overflow: hidden;
-  box-shadow: 0 7px var(--ink);
-}
-.restaurant h1 {
-  margin-top: .35em;
-  font: 400 min(12vw, 66px)/1 'Lilita One', sans-serif;
-}
-.restaurant p {
-  color: #b52e31;
-  font-size: min(7vw, 32px);
-  margin: .25em 0 1em;
-}
 .restaurant-cover {
   container-type: inline-size;
   display: grid;
@@ -38,7 +7,6 @@
   height: 100%;
   background: radial-gradient(circle, #fff6ab, #ffb83e);
 }
-.restaurant section .restaurant-cover { height: auto }
 .restaurant-cover::before {
   content: '';
   position: absolute;
@@ -52,4 +20,217 @@
   line-height: 1;
   transform: rotate(-9deg);
   filter: drop-shadow(0 1.2cqw #913d2840);
+}
+
+.restaurant {
+  --trim: #e54840;
+  --line: 3px solid var(--ink);
+  --display: 'Lilita One', sans-serif;
+  --gap: clamp(10px, 2vmin, 20px);
+  min-height: 100dvh;
+  padding: var(--gap);
+  background: linear-gradient(#81e1ef, #fff4c8 66%, #ffc679 66%);
+  user-select: none;
+  font-size: clamp(16px, 2.4vmin, 22px);
+}
+.restaurant[data-level="2"] { --trim: #12938b }
+.restaurant[data-level="3"] { --trim: #396cd1 }
+.restaurant[data-level="4"] { --trim: #9140bd }
+.restaurant header, .restaurant section {
+  max-width: 920px;
+  margin: auto;
+}
+.restaurant header, .restaurant footer, .restaurant .buttons, .restaurant .pantry {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+}
+.restaurant header { margin-bottom: calc(var(--gap) + 6px) }
+.restaurant h1, .restaurant h2 { font: 400 clamp(22px, 4.6vmin, 44px)/1 var(--display) }
+.restaurant h1 { flex: 1; text-align: center; text-shadow: 0 2px white }
+.restaurant strong, .restaurant button:not(.circle) {
+  border: var(--line);
+  border-radius: 16px;
+  background: #fffdf2;
+  box-shadow: 0 4px var(--ink);
+  padding: .48em .7em;
+  min-height: 44px;
+  font: 400 1em var(--display);
+}
+.restaurant strong { background: #ffdc55; font-size: 1.28em }
+.restaurant button.go { background: #8bea64; box-shadow: inset 0 -5px #54c859, 0 4px var(--ink) }
+.restaurant button:active:enabled { transform: translateY(3px) }
+.restaurant button.go:disabled { background: #ece4d8; color: #726574; box-shadow: 0 3px var(--ink) }
+.restaurant small { display: block; margin-top: .4em }
+.restaurant .sale {
+  width: min(100%, 550px);
+  background: #fffaf0;
+  border: 4px solid;
+  border-radius: 30px;
+  text-align: center;
+  padding: 1em;
+  margin-top: 6vh;
+  box-shadow: 0 8px var(--ink);
+}
+.restaurant .sale p { margin: .7em auto; max-width: 32ch }
+.restaurant .sale button { font-size: 1.35em }
+.restaurant .sale small { margin-top: 1em }
+.restaurant .store {
+  width: min(90%, 34vh, 320px);
+  aspect-ratio: 1.55;
+  margin: .5em auto 1.2em;
+  background: #ffc55b;
+  border: 4px solid;
+  border-radius: 10px;
+  display: flex;
+  align-items: end;
+  justify-content: space-evenly;
+  position: relative;
+  container-type: inline-size;
+}
+.restaurant .awning {
+  background: repeating-linear-gradient(90deg, var(--trim) 0 6.667%, #fff9e1 6.667% 13.333%);
+  border-bottom: var(--line);
+  box-shadow: inset 0 -8px #5f162022, 0 6px #55231325;
+  height: clamp(24px, 5vh, 54px);
+}
+.restaurant .store .awning {
+  position: absolute;
+  inset: -6% -6% auto;
+  height: 33%;
+  border: var(--line);
+  border-radius: 14px;
+}
+.restaurant .window, .restaurant .door {
+  background: #9aeafa;
+  border: var(--line);
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  width: 48%;
+  height: 49%;
+  margin-bottom: 7%;
+  font-size: 23cqw;
+}
+.restaurant .door { width: 26%; height: 62%; margin: 0; background: var(--trim); color: white; border-color: var(--ink); font-size: 14cqw }
+.restaurant .diner {
+  border: 4px solid;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #fff6df;
+  box-shadow: 0 6px var(--ink);
+}
+.restaurant[data-level="1"] .diner { max-width: 720px }
+.restaurant[data-level="2"] .diner { max-width: 790px }
+.restaurant[data-level="3"] .diner { max-width: 860px }
+.restaurant .customer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  background: repeating-linear-gradient(90deg, #fff4 0 3%, transparent 3% 16%), #ace5d8;
+  padding: var(--gap) 0;
+}
+.restaurant .customer > span { font-size: clamp(62px, 12vmin, 120px); line-height: 1 }
+.restaurant .ticket {
+  background: white;
+  text-align: center;
+  border: var(--line);
+  padding: .4em .8em;
+  border-radius: 22px 22px 22px 3px;
+}
+.restaurant .ticket span { display: inline-block; font-size: clamp(24px, 5vmin, 42px); margin: 2px; border-radius: 50% }
+.restaurant .added { background: #a1ff84; outline: 2px solid #288248 }
+.restaurant .counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: var(--gap);
+  padding: var(--gap) 8px;
+  border-block: var(--line);
+  background: repeating-linear-gradient(#ffcd85 0 38px, #f7b669 38px 41px);
+}
+.restaurant .actions { text-align: center }
+.restaurant .actions [role] { margin: .45em 0 }
+.restaurant .buttons { justify-content: center; gap: 8px; margin-bottom: 6px }
+.restaurant .plate {
+  position: relative;
+  width: 34%;
+  display: grid;
+  place-items: center;
+  padding-bottom: 12px;
+}
+.restaurant .plate::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 30%;
+  background: #fffefa;
+  border: var(--line);
+  border-radius: 50%;
+  box-shadow: 0 5px #703c3544;
+}
+.restaurant .burger {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  position: relative;
+  font-size: clamp(10px, 2vmin, 19px);
+}
+.restaurant .burger i {
+  background: #ec9534;
+  width: 9em;
+  height: 1.4em;
+  border: .2em solid #552332;
+  margin-top: -.22em;
+  border-radius: 1em;
+}
+.restaurant .burger .bun {
+  height: 3.2em;
+  border-radius: 5em 5em 1em 1em;
+  background: radial-gradient(ellipse .22em .11em, #fff8ac 95%, transparent) 0 0 / 1.6em 1em, linear-gradient(#ffc955,#ed8730);
+}
+.restaurant .burger .patty { background: #82402a; width: 9.6em; height: 1.9em }
+.restaurant .burger .Cheese { background: #ffdd32; width: 9.8em; height: 1em }
+.restaurant .burger .Tomato { background: #fa443a }
+.restaurant .burger .Lettuce { background: #81d442; width: 10em; border-style: dashed }
+.restaurant .burger .Bacon { background: linear-gradient(#db5043 40%, #ffc597 40% 65%, #db5043 65%) }
+.restaurant .burger .Egg { background: radial-gradient(circle, #ffba24 20%, white 21%) }
+.restaurant .pantry { justify-content: center; padding: var(--gap) 2% calc(var(--gap) + 5px); gap: 2% }
+.restaurant .pantry button {
+  flex: 1;
+  max-width: 150px;
+  padding: .3em 0;
+  font-size: clamp(13px, 2.4vmin, 22px);
+}
+.restaurant .pantry span { display: block; font-size: 1.9em }
+.restaurant .pantry b { display: block; color: #166349; font: inherit; margin-top: .2em }
+.restaurant .pantry button:disabled { background: #e1f8c5 }
+.restaurant footer {
+  background: #382c4c;
+  color: white;
+  justify-content: space-around;
+  text-align: center;
+  padding: var(--gap);
+}
+.restaurant footer div:first-child { color: #ffdd61 }
+.restaurant footer button { color: var(--ink) }
+@media (max-width: 540px) {
+  .restaurant header { gap: 6px }
+  .restaurant strong { padding: .45em }
+  .restaurant footer { font-size: 14px }
+  .restaurant .buttons button { padding-inline: 7px }
+  .restaurant .ticket { padding-inline: .4em }
+  .restaurant .counter { flex-wrap: wrap }
+  .restaurant .pantry button { border-width: 2px; border-radius: 10px }
+}
+@media (orientation: portrait) and (min-height: 720px) {
+  .restaurant header { margin-bottom: 4svh }
+  .restaurant .customer { min-height: 17svh }
+  .restaurant .counter { min-height: 21svh }
+  .restaurant .pantry { min-height: 15svh }
+  .restaurant .pantry span { font-size: 2.4em }
+  .restaurant footer { min-height: 11svh }
+  .restaurant .sale { margin-top: 12svh }
 }
