@@ -1,56 +1,60 @@
-const firstLevel = [
-  { name: 'Panda', face: '🐼', food: 'Bamboo', snack: '🎋' },
-  { name: 'Lion', face: '🦁', food: 'Meat', snack: '🥩' },
-  { name: 'Monkey', face: '🐵', food: 'Banana', snack: '🍌' },
-  { name: 'Giraffe', face: '🦒', food: 'Leaves', snack: '🌿' },
-  { name: 'Penguin', face: '🐧', food: 'Fish', snack: '🐟' },
+import type { Species } from './AnimalFace'
+
+type Animal = { name: Species, food: string, snack: string }
+
+const firstLevel: Animal[] = [
+  { name: 'Panda', food: 'Bamboo', snack: '🎋' },
+  { name: 'Lion', food: 'Meat', snack: '🥩' },
+  { name: 'Monkey', food: 'Banana', snack: '🍌' },
+  { name: 'Giraffe', food: 'Leaves', snack: '🌿' },
+  { name: 'Penguin', food: 'Fish', snack: '🐟' },
 ]
-const secondLevel = [
-  { name: 'Rabbit', face: '🐰', food: 'Carrot', snack: '🥕' },
-  { name: 'Bear', face: '🐻', food: 'Honey', snack: '🍯' },
-  { name: 'Elephant', face: '🐘', food: 'Apple', snack: '🍎' },
-  { name: 'Squirrel', face: '🐿️', food: 'Nut', snack: '🌰' },
-  { name: 'Frog', face: '🐸', food: 'Fly', snack: '🪰' },
+const secondLevel: Animal[] = [
+  { name: 'Rabbit', food: 'Carrot', snack: '🥕' },
+  { name: 'Bear', food: 'Honey', snack: '🍯' },
+  { name: 'Elephant', food: 'Apple', snack: '🍎' },
+  { name: 'Squirrel', food: 'Nut', snack: '🌰' },
+  { name: 'Frog', food: 'Fly', snack: '🪰' },
 ]
 
-const farm = [
-  { name: 'Cow', face: '🐮', food: 'Hay', snack: '🌾' },
-  { name: 'Pig', face: '🐷', food: 'Corn', snack: '🌽' },
-  { name: 'Chicken', face: '🐔', food: 'Worm', snack: '🪱' },
-  { name: 'Horse', face: '🐴', food: 'Apple', snack: '🍎' },
-  { name: 'Sheep', face: '🐑', food: 'Grass', snack: '🌱' },
+const farm: Animal[] = [
+  { name: 'Cow', food: 'Hay', snack: '🌾' },
+  { name: 'Pig', food: 'Corn', snack: '🌽' },
+  { name: 'Chicken', food: 'Worm', snack: '🪱' },
+  { name: 'Horse', food: 'Apple', snack: '🍎' },
+  { name: 'Sheep', food: 'Grass', snack: '🌱' },
 ]
 
-const forest = [
-  { name: 'Deer', face: '🦌', food: 'Pear', snack: '🍐' },
-  { name: 'Fox', face: '🦊', food: 'Berries', snack: '🫐' },
-  { name: 'Owl', face: '🦉', food: 'Mouse', snack: '🐭' },
-  { name: 'Beaver', face: '🦫', food: 'Bark', snack: '🪵' },
-  { name: 'Hedgehog', face: '🦔', food: 'Beetle', snack: '🪲' },
+const forest: Animal[] = [
+  { name: 'Deer', food: 'Pear', snack: '🍐' },
+  { name: 'Fox', food: 'Berries', snack: '🫐' },
+  { name: 'Owl', food: 'Mouse', snack: '🐭' },
+  { name: 'Beaver', food: 'Bark', snack: '🪵' },
+  { name: 'Hedgehog', food: 'Beetle', snack: '🪲' },
 ]
 
-const ocean = [
-  { name: 'Dolphin', face: '🐬', food: 'Fish', snack: '🐟' },
-  { name: 'Seal', face: '🦭', food: 'Squid', snack: '🦑' },
-  { name: 'Otter', face: '🦦', food: 'Crab', snack: '🦀' },
-  { name: 'Whale', face: '🐋', food: 'Krill', snack: '🦐' },
-  { name: 'Octopus', face: '🐙', food: 'Clam', snack: '🐚' },
+const ocean: Animal[] = [
+  { name: 'Dolphin', food: 'Fish', snack: '🐟' },
+  { name: 'Seal', food: 'Squid', snack: '🦑' },
+  { name: 'Otter', food: 'Crab', snack: '🦀' },
+  { name: 'Whale', food: 'Krill', snack: '🦐' },
+  { name: 'Octopus', food: 'Clam', snack: '🐚' },
 ]
 
-const jungle = [
-  { name: 'Parrot', face: '🦜', food: 'Mango', snack: '🥭' },
-  { name: 'Tiger', face: '🐯', food: 'Meat', snack: '🥩' },
-  { name: 'Sloth', face: '🦥', food: 'Leaves', snack: '🌿' },
-  { name: 'Flamingo', face: '🦩', food: 'Shrimp', snack: '🦐' },
-  { name: 'Lizard', face: '🦎', food: 'Cricket', snack: '🦗' },
+const jungle: Animal[] = [
+  { name: 'Parrot', food: 'Mango', snack: '🥭' },
+  { name: 'Tiger', food: 'Meat', snack: '🥩' },
+  { name: 'Sloth', food: 'Leaves', snack: '🌿' },
+  { name: 'Flamingo', food: 'Shrimp', snack: '🦐' },
+  { name: 'Lizard', food: 'Cricket', snack: '🦗' },
 ]
 
-const safari = [
-  { name: 'Zebra', face: '🦓', food: 'Grass', snack: '🌱' },
-  { name: 'Rhino', face: '🦏', food: 'Hay', snack: '🌾' },
-  { name: 'Gorilla', face: '🦍', food: 'Grapes', snack: '🍇' },
-  { name: 'Hippo', face: '🦛', food: 'Melon', snack: '🍉' },
-  { name: 'Camel', face: '🐪', food: 'Cactus', snack: '🌵' },
+const safari: Animal[] = [
+  { name: 'Zebra', food: 'Grass', snack: '🌱' },
+  { name: 'Rhino', food: 'Hay', snack: '🌾' },
+  { name: 'Gorilla', food: 'Grapes', snack: '🍇' },
+  { name: 'Hippo', food: 'Melon', snack: '🍉' },
+  { name: 'Camel', food: 'Cactus', snack: '🌵' },
 ]
 
 export const levels = [firstLevel, secondLevel, farm, forest, ocean, jungle, safari]

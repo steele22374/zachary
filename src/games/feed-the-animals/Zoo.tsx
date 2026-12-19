@@ -1,3 +1,4 @@
+import { AnimalFace } from './AnimalFace'
 import { useEffect, useState } from 'react'
 import { chime, note } from '../../shared/audio'
 import { animalCount, families, levels, finishReaction, newRound, offer } from './game'
@@ -11,7 +12,8 @@ export const zooTitle = 'Feed the Animals at the Zoo'
 export function ZooCover() {
   return (
     <span className="zoo-cover" aria-hidden="true">
-      <span>🐼</span><span>🦁</span><span>🐵</span>
+      {levels[0].slice(0, 3).map((animal, i) =>
+        <span key={animal.name}><AnimalFace name={animal.name} phase={i}/></span>)}
     </span>
   )
 }
@@ -92,16 +94,16 @@ export function Zoo(controls: GameControls) {
           <h2 role="status">You win!</h2>
           <p>You fed all {animalCount} animals across {levels.length} levels!</p>
           <div className="parade" aria-hidden="true">
-            {levels.map(group => <span key={group[0].name}>{group[0].face}</span>)}
+            {levels.map(([animal], i) => <AnimalFace key={animal.name} name={animal.name} phase={i}/>)}
           </div>
           <button className="again" onClick={() => setRound(newRound())}>Play again</button>
         </section>
       ) : <>
         <section className="habitat" aria-label="Zoo animals">
-          {pens.map(family => (
+          {pens.map((family, pen) => (
             <div className="animal" key={family[0].name} data-hungry={family.includes(hungry) || undefined}>
               <Pen/>
-              {family.map(animal => {
+              {family.map((animal, index) => {
                 const active = hungry === animal
                 const full = !waiting.includes(animal)
                 return (
@@ -110,7 +112,9 @@ export function Zoo(controls: GameControls) {
                     <span className="signal" aria-hidden="true">
                       {full ? '❤️' : active && (reaction === 'eat' ? animal.snack : '🍔')}
                     </span>
-                    <span className="face" aria-hidden="true">{animal.face}</span>
+                    <span className="face" aria-hidden="true">
+                      <AnimalFace name={animal.name} phase={pen * family.length + index}/>
+                    </span>
                     <span className="zoo-state">
                       {animal.position} {animal.name} {full ? 'is full' : active ? 'is hungry' : 'is waiting'}
                     </span>
