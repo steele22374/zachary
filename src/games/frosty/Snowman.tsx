@@ -102,20 +102,30 @@ function Arms({ n, color }: { n: number, color: string }) {
   </g>
 }
 
-export function Snowman({ count, outfit, color }: { count: number, outfit: Outfit, color: string }) {
+export function Snowman({ count, outfit, color, stack = balls }: {
+  count: number, outfit: Outfit, color: string, stack?: typeof balls
+}) {
+  const attach = (i: number) =>
+    `translate(200 ${stack[i].y}) scale(${stack[i].r / balls[i].r}) translate(-200 ${-balls[i].y})`
   const n = outfit.Buttons
   return <g stroke={ink} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
-    {count === 3 && <Arms n={outfit.Arms} color={color}/>}
-    {balls.slice(0,count).map(({ y, r }) => <g key={y} transform={`translate(200 ${y})`}><Ball r={r}/></g>)}
+    {count === 3 && <g transform={attach(1)}><Arms n={outfit.Arms} color={color}/></g>}
+    {stack.slice(0,count).map(({ y, r }) => <g key={y} transform={`translate(200 ${y})`}><Ball r={r}/></g>)}
     {count === 3 && <>
-      {n > 0 && [162,191,230,263].map(y => <g key={y} transform={`translate(200 ${y}) scale(.8)`} fill={color}>
+      {n > 0 && [162,191,230,263].map(y => <g key={y} transform={attach(y < 220 ? 1 : 0)}>
+        <g transform={`translate(200 ${y}) scale(.8)`} fill={color}>
         {n === 1 ? <circle r="9" fill={ink}/> : n === 4 ? <>
           <circle r="11"/><path d="M-5 -6L5 6M-5 6L5 -6" stroke="white"/>
         </> : <path d={n === 2 ? heart : n === 3 ? star : 'M0 -12L10 0L0 12L-10 0Z'} fill={n === 3 ? honey : color}/>}
+        </g>
       </g>)}
-      <Wrap n={outfit.Scarf} color={color}/>
-      <Face {...outfit}/>
-      <Hat n={outfit.Hats} color={color}/>
+      <g transform={`translate(200 ${stack[2].y + stack[2].r*.76}) scale(${Math.min(stack[2].r, stack[1].r)/49}) translate(-200 -125)`}>
+        <Wrap n={outfit.Scarf} color={color}/>
+      </g>
+      <g transform={attach(2)}>
+        <Face {...outfit}/>
+        <Hat n={outfit.Hats} color={color}/>
+      </g>
     </>}
   </g>
 }

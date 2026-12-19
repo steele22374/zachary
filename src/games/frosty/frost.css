@@ -100,8 +100,20 @@
 }
 @media (prefers-reduced-motion: reduce) { .frost-village i { animation: none } }
 @media (prefers-reduced-motion: no-preference) {
-  .frost-stage > svg:not(:active) .frost-rolling { transition: transform .32s ease-out }
-  .frost-stage > svg:not(:active) .frost-shadow { transition: cx .32s ease-out }
   .frost-spark { animation: snow-spark 1s infinite alternate }
 }
 @keyframes snow-spark { to { transform: translateY(-10px); opacity: .55 } }
+.frost-build .frost-go:disabled { opacity: .55 }
+.frost-build progress.frost-heavy { accent-color: #ec4562 }
+.frost-fall {
+  transform: translate(var(--dx), var(--dy));
+  animation: frost-tumble 1s both;
+}
+@keyframes frost-tumble {
+  0% { transform: translate(0,0) }
+  22% { transform: translate(7px,-5px) }
+  68% { transform: translate(var(--dx),var(--dy)) rotate(120deg) }
+  82% { transform: translate(var(--dx),calc(var(--dy) - 18px)) rotate(140deg) }
+  100% { transform: translate(var(--dx),var(--dy)) rotate(160deg) }
+}
+@media (prefers-reduced-motion: reduce) { .frost-fall { animation: none } }
