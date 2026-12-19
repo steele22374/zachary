@@ -9,9 +9,23 @@ function overHungryPen(x: number, y: number) {
   return Boolean(document.elementFromPoint(x, y)?.closest('.zoo .animal[data-hungry]'))
 }
 
+function foodPosition(event: PointerEvent<HTMLButtonElement>) {
+  const size = Math.min(72, Math.max(36, Math.min(innerWidth, innerHeight) * 0.08))
+  const { clientX: x, clientY: y } = event
+  if (event.pointerType !== 'touch') return { x, y, size, over: overHungryPen(x, y) }
+
+  // The icon is anchored at its bottom edge. Keep it visible near the top.
+  const bottom = Math.max(size + 4, y - 26)
+  return {
+    x, y: bottom, size,
+    // Accept aiming with either the lifted snack or the fingertip.
+    over: overHungryPen(x, bottom - size / 2) || overHungryPen(x, y),
+  }
+}
+
 export function FoodTray({ choices, disabled, feed }: Props) {
   const gesture = useRef<Gesture | null>(null)
-  const [preview, setPreview] = useState<{ x: number, y: number, snack: string, over: boolean } | null>(null)
+  const [preview, setPreview] = useState<{ x: number, y: number, size: number, snack: string, over: boolean } | null>(null)
 
   function start(event: PointerEvent<HTMLButtonElement>) {
     if (disabled || !event.isPrimary || event.button !== 0) return
@@ -26,7 +40,7 @@ export function FoodTray({ choices, disabled, feed }: Props) {
     // Small finger movements are still taps.
     if (!press.dragging && Math.hypot(x - press.x, y - press.y) < 9) return
     press.dragging = true
-    setPreview({ x, y, snack, over: overHungryPen(x, y) })
+    setPreview({ ...foodPosition(event), snack })
   }
 
   function finish(event: PointerEvent<HTMLButtonElement>, food?: string) {
@@ -37,7 +51,7 @@ export function FoodTray({ choices, disabled, feed }: Props) {
     if (!food) return
     const { clientX: x, clientY: y } = event
     const dragged = press.dragging || Math.hypot(x - press.x, y - press.y) >= 9
-    if (!dragged || overHungryPen(x, y)) feed(food)
+    if (!dragged || foodPosition(event).over) feed(food)
   }
 
   return (
@@ -56,7 +70,7 @@ export function FoodTray({ choices, disabled, feed }: Props) {
           <span aria-hidden="true">{snack}</span>{food}
         </button>)}
       {preview && <span className="carried-food" aria-hidden="true"
-        style={{ left: preview.x, top: preview.y }}>{preview.snack}</span>}
+        style={{ left: preview.x, top: preview.y, fontSize: preview.size }}>{preview.snack}</span>}
     </div>
   )
 }
