@@ -156,18 +156,33 @@
 .egg-action:active { transform: translateY(3px) }
 .egg-back { padding: .8em; text-decoration: underline }
 .egg-bunny { width: min(26vmin, 150px) }
+.easter:has(.egg-night) .egg-garden {
+  background: linear-gradient(#100f41, #453480 33%, #c581bd 60%, #163c58 61%);
+}
+.easter:has(.egg-night) .egg-garden > :not(.egg-sun) {
+  filter: brightness(.48) hue-rotate(92deg) saturate(.78);
+}
+.easter:has(.egg-night) .egg-cloud { opacity: .38 }
+.easter:has(.egg-night) .egg-sun {
+  background: transparent;
+  border: 0;
+  box-shadow: inset 4vmin -2vmin #fff7bc;
+  filter: drop-shadow(0 0 2vmin #ffe493);
+}
 .egg-night {
   position: absolute;
   inset: 0;
-  background: black;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: .4em;
+  pointer-events: none;
   color: #fff5c0;
+  text-shadow: 0 3px 4px #170f39;
   font: 400 8vmin 'Lilita One', sans-serif;
 }
-.egg-night small { font-size: 5vmin; color: white }
+.egg-night span { position: absolute; inset: 29% 0 auto }
+.egg-night small { display: block; font-size: 5vmin; color: white }
+.egg-night .egg-bunny { position: absolute; bottom: 14%; left: 50%; translate: -50% }
+.egg-stars i { position: absolute; font: 2vmin sans-serif; animation: egg-twinkle 1s infinite alternate }
+.egg-stars i:nth-child(3n) { font-size: 3.5vmin }
+@keyframes egg-twinkle { to { opacity: .25; scale: .65 } }
 .egg-exit {
   position: absolute;
   top: 34%;
@@ -202,7 +217,7 @@
 }
 .egg-patch button, .egg-patch b {
   position: absolute;
-  bottom: 17%;
+  bottom: 12%;
   left: 50%;
   translate: -50% 0;
   width: max(44px, min(52cqw, 60cqh, 96px));
@@ -211,12 +226,20 @@
   align-items: end;
   justify-content: center;
   animation: egg-pop .52s backwards;
+  animation-delay: inherit;
 }
-.egg-patch button svg { width: 100%; max-height: 100%; animation: egg-peek 1.65s ease-in-out infinite alternate }
+.egg-patch button svg {
+  width: min(40cqw, 46cqh, 74px);
+  max-height: 100%;
+  filter: saturate(.8);
+  transition: opacity .3s, transform .3s;
+}
+.egg-patch:nth-child(odd) button svg { rotate: -9deg }
+.egg-patch:nth-child(even) button svg { rotate: 7deg }
+.egg-patch button:disabled svg { opacity: .3; transform: scale(.85) }
 .egg-patch b { font: 400 6vmin 'Lilita One', sans-serif; color: #942662; text-shadow: 0 2px white; animation: egg-score .8s forwards }
 @keyframes egg-score { to { transform: translateY(-80%); opacity: 0 } }
 @keyframes egg-pop { from { transform: scale(.1) translateY(80%); opacity: 0 } 70% { transform: translateY(-10%) } }
-@keyframes egg-peek { from { transform: translateY(18%) rotate(-8deg) } to { transform: rotate(8deg) } }
 @media (orientation: portrait) {
   .egg-field { grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(4,1fr); height: 71dvh }
 }

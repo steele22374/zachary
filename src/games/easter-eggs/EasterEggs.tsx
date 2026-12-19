@@ -18,10 +18,21 @@ export function EasterCover({ showCredit = false } = {}) {
   )
 }
 
-function Egg({ color, pattern }: Design) {
+const silhouettes = {
+  egg: 'M40 3C16 3 3 45 3 64C3 111 77 111 77 64C77 45 64 3 40 3Z',
+  mushroom: 'M3 53C3 35 20 9 40 9S77 35 77 53C77 68 3 68 3 53Z',
+  tulip: 'M40 75Q0 74 6 10L26 28L40 5L54 28L74 10Q80 74 40 75Z',
+  butterfly: 'M40 41C-18 -24 6 61 17 55C-2 88 30 95 40 69C50 95 82 88 63 55C74 61 98 -24 40 41Z',
+}
+const decoys = ['mushroom', 'tulip', 'butterfly'] as const
+
+function Egg({ color, pattern, kind = 'egg' }: Design & { kind?: keyof typeof silhouettes }) {
   const id = useId()
-  const shape = 'M40 3C16 3 3 45 3 64C3 111 77 111 77 64C77 45 64 3 40 3Z'
+  const shape = silhouettes[kind]
   return <svg viewBox="0 0 80 104" aria-hidden="true">
+    {kind === 'mushroom' && <path d="M31 48L23 88Q40 101 57 88L49 48Z" fill="#fff3ce" stroke="#502955" strokeWidth="4"/>}
+    {kind === 'tulip' && <path d="M37 101Q15 88 12 71Q32 74 37 89V59H44V89Q52 73 71 72Q59 97 37 101" fill="#257747"/>}
+    {kind === 'butterfly' && <path d="M29 8Q40 11 40 43Q40 11 51 8" stroke="#502955" strokeWidth="4" fill="none"/>}
     <defs>
       <clipPath id={id}><path d={shape}/></clipPath>
     </defs>
@@ -43,7 +54,19 @@ function Egg({ color, pattern }: Design) {
       <ellipse cx="24" cy="30" rx="6" ry="14" transform="rotate(30 24 30)" fill="white" opacity=".55"/>
     </g>
     <path d={shape} stroke="#502955" fill="none" strokeWidth="4"/>
+    {kind === 'butterfly' && <ellipse cx="40" cy="51" rx="5" ry="23" fill="#502955"/>}
   </svg>
+}
+
+function Decoy({ design, variant }: { design: Design, variant: number }) {
+  const [checked, setChecked] = useState(false)
+  const kind = decoys[variant % decoys.length]
+  return <button aria-label={kind} disabled={checked} onClick={() => {
+    setChecked(true)
+    note(370, 220, .15)
+  }}>
+    <Egg {...design} kind={kind}/>
+  </button>
 }
 
 type Phase = 'paint' | 'hide' | 'hunt' | 'won'
@@ -116,16 +139,23 @@ export function EasterEggs(controls: GameControls) {
       <button className="egg-action" onClick={hide}>Hide my eggs!</button>
     </section>}
     {phase === 'hide' && <div className="egg-night" role="status">
-      <Bunny/>Shhh…<small>The bunny is hiding your eggs!</small>
+      <div className="egg-stars" aria-hidden="true">
+        {Array.from({ length: 32 }, (_, i) => <i key={i} style={{
+          left: (i * 37 % 99) + '%', top: (i * 23 % 59) + '%', animationDelay: -i * .3 + 's',
+        }}>✦</i>)}
+      </div>
+      <span>Shhh…<small>The bunny is hiding your eggs!</small></span>
+      <Bunny/>
     </div>}
     {phase === 'hunt' && <>
       <h1>Find the eggs!</h1>
       <div className="egg-field">
         {patches.map(p => {
           const i = spots.indexOf(p)
-          return <div className="egg-patch" key={p}>
+          return <div className="egg-patch" key={p} style={{ animationDelay: (p * 7 % 12) * .09 + 's' }}>
+            {i < 0 && <Decoy design={eggs[(p + spots[0]) % eggs.length]} variant={p + spots[p % eggs.length]}/>}
             {i >= 0 && (found.includes(i) ? <b>+10</b> :
-              <button aria-label={`Find egg ${i+1}`} style={{ animationDelay: `${.3 + i*.25}s` }}
+              <button aria-label={`Find egg ${i+1}`}
                 onClick={() => collect(i)}><Egg {...eggs[i]}/></button>)}
             <Flowers variant={p}/>
           </div>
