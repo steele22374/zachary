@@ -12,7 +12,7 @@
     linear-gradient(#68d8ef, #fff7bc);
 }
 .zoo-cover span {
-  font-size: 24cqw;
+  font-size: 14cqw;
   line-height: 1;
   transform: translateY(12%) rotate(-12deg);
   filter: drop-shadow(0 1cqw #14442655);
@@ -87,16 +87,18 @@
   height: 100%;
 }
 .zoo .animal .front-fence { top: 6% }
-.zoo .pen span {
+.zoo .member {
   position: absolute;
-  top: 38%;
-  left: 24%;
-  transform: translate(-50%, -50%);
-  font-size: 27cqw;
+  inset: 0;
+  display: grid;
+  justify-items: center;
 }
-.zoo .pen span:last-child {
-  left: 76%;
-  transform: translate(-50%, -50%) scaleX(-1);
+.zoo .left { right: 58% }
+.zoo .right { left: 58% }
+.zoo .member:not(.front) .face { top: 27%; font-size: 27cqw }
+.zoo .right .face { scale: -1 1 }
+.zoo .member[data-reaction] .face {
+  filter: drop-shadow(0 0 3px white) drop-shadow(0 0 3px #ffbd00);
 }
 .zoo .face {
   position: absolute;
@@ -116,18 +118,19 @@
   box-shadow: 0 3px #9e572f;
 }
 .zoo .zoo-state { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden }
-.zoo [data-reaction] .sign { background: #ffdb3e }
+.zoo [data-hungry] .sign { background: #ffdb3e }
 .zoo .signal {
   position: absolute;
   top: 0;
   z-index: 1;
-  font-size: 24cqw;
+  font-size: 14cqw;
   display: grid;
   place-items: center;
   height: 1.55em;
 }
 .zoo [data-reaction] .signal {
-  width: 1.8em;
+  font-size: 20cqw;
+  width: 1.65em;
   background: white;
   border-radius: 50%;
   box-shadow: 0 0 0 3px var(--ink);
@@ -171,7 +174,7 @@
   40%, 80% { transform: translateX(8%) rotate(15deg) }
 }
 @keyframes zoo-bite {
-  to { transform: translateY(145%) scale(.18); opacity: 0 }
+  to { transform: translateY(128%) scale(.18); opacity: 0 }
 }
 @keyframes zoo-chew {
   50% { transform: scale(1.08, .85) }

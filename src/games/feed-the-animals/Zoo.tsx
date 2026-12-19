@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { chime, note } from '../../shared/audio'
-import { levels, finishReaction, newRound, offer } from './game'
+import { families, levels, finishReaction, newRound, offer } from './game'
 import { Icon } from '../../shared/Icons'
 import { SoundButton } from '../../shared/SoundButton'
 import type { GameControls } from '../../shared/types'
@@ -16,7 +16,7 @@ export function ZooCover() {
   )
 }
 
-function Pen({ face }: { face: string }) {
+function Pen() {
   return (
     <div className="pen" aria-hidden="true">
       <svg viewBox="0 0 120 140" preserveAspectRatio="none" stroke="#683b28" strokeWidth="2" strokeLinejoin="round">
@@ -33,7 +33,6 @@ function Pen({ face }: { face: string }) {
           <ellipse cx="60" cy="102" rx="33" ry="7"/>
         </g>
       </svg>
-      <span>{face}</span><span>{face}</span>
     </div>
   )
 }
@@ -53,7 +52,8 @@ function FrontFence() {
 export function Zoo(controls: GameControls) {
   const [round, setRound] = useState(() => newRound())
   const { level, waiting, reaction, tray } = round
-  const animals = levels[level]
+  const pens = families[level]
+  const total = pens.flat().length
   const hungry = waiting[0]
 
   useEffect(() => {
@@ -71,13 +71,13 @@ export function Zoo(controls: GameControls) {
   }
 
   function message() {
-    if (!hungry) return 'You fed all 10 animals!'
+    if (!hungry) return 'You fed all 30 animals!'
     if (reaction === 'shake') return 'No thanks! Try another food.'
     if (reaction === 'eat' && waiting.length === 1 && level + 1 < levels.length) {
-      return 'Five new friends coming!'
+      return 'Next level!'
     }
     if (reaction === 'eat') return 'Yum! Thank you!'
-    return 'What does the ' + hungry.name.toLowerCase() + ' eat?'
+    return 'Feed the ' + (hungry.position === 'front' ? '' : 'little ') + hungry.name.toLowerCase() + '!'
   }
 
   return (
@@ -88,28 +88,33 @@ export function Zoo(controls: GameControls) {
         <SoundButton {...controls}/>
       </header>
       <section className="habitat" aria-label="Zoo animals">
-        {animals.map(animal => {
-          const active = hungry === animal
-          const full = !waiting.includes(animal)
-          return (
-            <div className="animal" key={animal.name} data-reaction={active ? reaction : undefined}>
-              <Pen face={animal.face}/>
-              <span className="signal" aria-hidden="true">
-                {full ? '❤️' : active && (reaction === 'eat' ? animal.snack : '🍔')}
-              </span>
-              <span className="face" aria-hidden="true">{animal.face}</span>
-              <FrontFence/>
-              <span className="sign">
-                {animal.name}
-                <span className="zoo-state">{full ? ' is full' : active ? ' is hungry' : ' is waiting'}</span>
-              </span>
-            </div>
-          )
-        })}
+        {pens.map(family => (
+          <div className="animal" key={family[0].name} data-hungry={family.includes(hungry) || undefined}>
+            <Pen/>
+            {family.map(animal => {
+              const active = hungry === animal
+              const full = !waiting.includes(animal)
+              return (
+                <span className={`member ${animal.position}`} key={animal.position}
+                  data-reaction={active ? reaction : undefined}>
+                  <span className="signal" aria-hidden="true">
+                    {full ? '❤️' : active && (reaction === 'eat' ? animal.snack : '🍔')}
+                  </span>
+                  <span className="face" aria-hidden="true">{animal.face}</span>
+                  <span className="zoo-state">
+                    {animal.position} {animal.name} {full ? 'is full' : active ? 'is hungry' : 'is waiting'}
+                  </span>
+                </span>
+              )
+            })}
+            <FrontFence/>
+            <span className="sign">{family[0].name}</span>
+          </div>
+        ))}
       </section>
       <section className="tray">
         <h2 role="status">
-          <span className="level">Level {level + 1}</span>{' '}{message()}
+          <span className="level">Level {level + 1} · {total - waiting.length}/{total}</span>{' '}{message()}
         </h2>
         {hungry ? <div className="foods">
           {tray.map(({ food, snack }) =>
