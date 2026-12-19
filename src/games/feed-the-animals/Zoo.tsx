@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { chime, note } from '../../shared/audio'
-import { animals, finishReaction, newRound, offer } from './game'
+import { levels, finishReaction, newRound, offer } from './game'
 import { Icon } from '../../shared/Icons'
 import { SoundButton } from '../../shared/SoundButton'
 import type { GameControls } from '../../shared/types'
@@ -17,15 +17,16 @@ export function ZooCover() {
 }
 
 export function Zoo(controls: GameControls) {
-  const [round, setRound] = useState(newRound)
-  const { waiting, reaction, tray } = round
+  const [round, setRound] = useState(() => newRound())
+  const { level, waiting, reaction, tray } = round
+  const animals = levels[level]
   const hungry = waiting[0]
 
   useEffect(() => {
     if (reaction === 'idle') return
-    const timer = window.setTimeout(() => setRound(finishReaction), reaction === 'eat' ? 850 : 650)
+    const timer = window.setTimeout(() => setRound(finishReaction(round)), reaction === 'eat' ? 850 : 650)
     return () => window.clearTimeout(timer)
-  }, [reaction])
+  }, [reaction, round])
 
   function feed(food: string) {
     const next = offer(round, food)
@@ -36,14 +37,17 @@ export function Zoo(controls: GameControls) {
   }
 
   function message() {
-    if (!hungry) return 'All five animals are full!'
+    if (!hungry) return 'You fed all 10 animals!'
     if (reaction === 'shake') return 'No thanks! Try another food.'
+    if (reaction === 'eat' && waiting.length === 1 && level + 1 < levels.length) {
+      return 'Five new friends coming!'
+    }
     if (reaction === 'eat') return 'Yum! Thank you!'
     return 'What does the ' + hungry.name.toLowerCase() + ' eat?'
   }
 
   return (
-    <main className="zoo">
+    <main className="zoo" data-level={level + 1}>
       <header>
         <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
         <h1>{zooTitle}</h1>
@@ -68,7 +72,9 @@ export function Zoo(controls: GameControls) {
         })}
       </section>
       <section className="tray">
-        <h2 role="status">{message()}</h2>
+        <h2 role="status">
+          <span className="level">Level {level + 1}</span>{' '}{message()}
+        </h2>
         {hungry ? <div className="foods">
           {tray.map(({ food, snack }) =>
             <button key={food} disabled={reaction !== 'idle'} onClick={() => feed(food)}>
