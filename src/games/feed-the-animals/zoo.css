@@ -1,0 +1,54 @@
+.zoo-cover {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  aspect-ratio: 2.12;
+  background:
+    radial-gradient(circle at 77% 23%, #ffe36b 0 8%, transparent 8.5%),
+    radial-gradient(ellipse at 10% 105%, #77c958 0 44%, transparent 44.5%),
+    radial-gradient(ellipse at 90% 95%, #50af68 0 40%, transparent 40.5%),
+    linear-gradient(#68d8ef, #fff7bc);
+}
+.zoo-cover span {
+  font-size: 24cqw;
+  line-height: 1;
+  transform: translateY(12%) rotate(-12deg);
+  filter: drop-shadow(0 1cqw #14442655);
+}
+.zoo-cover span:nth-child(2) { font-size: 32cqw; transform: none }
+.zoo-cover span:last-child { transform: translateY(12%) rotate(12deg) }
+.zoo-cover::after {
+  content: '';
+  position: absolute;
+  inset: 82% 0 0;
+  background: repeating-linear-gradient(90deg, #f6af5d 0 11%, #ad5c34 11% 12%);
+  border-top: 1cqw solid #67352c;
+  box-shadow: inset 0 1cqw #ffd783;
+}
+.zoo {
+  padding: clamp(16px, 3vw, 36px);
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: radial-gradient(ellipse at bottom, #bced78, #359979);
+}
+.zoo header { display: flex; justify-content: space-between }
+.zoo section {
+  place-self: center;
+  width: min(100%, 520px);
+  margin-block: 24px;
+  border: 5px solid;
+  border-radius: 32px;
+  overflow: hidden;
+  text-align: center;
+  background: #fff9df;
+  box-shadow: 0 7px var(--ink);
+}
+.zoo h1 {
+  margin: .5em .3em 0;
+  font: 400 min(9vw, 54px)/1 'Lilita One', sans-serif;
+  text-wrap: balance;
+}
+.zoo p { color: #14694f; font-size: min(6vw, 30px); margin: .6em 0 1.2em }
