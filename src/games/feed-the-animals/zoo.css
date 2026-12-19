@@ -318,7 +318,6 @@
   position: fixed;
   pointer-events: none;
   z-index: 5;
-  font-size: clamp(36px, 8vmin, 72px);
   line-height: 1;
   transform: translate(-50%, -100%);
   filter: drop-shadow(0 3px 2px #39275666);
