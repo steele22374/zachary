@@ -1,3 +1,4 @@
+import { FoodTray } from './FoodTray'
 import type { Waste } from './game'
 import { ZooAnimal } from './AnimalFace'
 import { useEffect, useState } from 'react'
@@ -149,12 +150,7 @@ export function Zoo(controls: GameControls) {
           <h2 role="status">
             <span className="level">Level {level + 1} · {total - waiting.length}/{total}</span>{' '}{message()}
           </h2>
-          <div className="foods">
-            {tray.map(({ food, snack }) =>
-              <button key={food} disabled={reaction !== 'idle'} onClick={() => feed(food)}>
-                <span aria-hidden="true">{snack}</span>{food}
-              </button>)}
-          </div>
+          <FoodTray choices={tray} disabled={reaction !== 'idle'} feed={feed}/>
         </section>
       </>}
     </main>
