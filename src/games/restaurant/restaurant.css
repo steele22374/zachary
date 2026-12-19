@@ -255,3 +255,26 @@
   .restaurant .ticket span { font-size: 21px }
   .restaurant .pantry button { letter-spacing: -.2px }
 }
+
+.restaurant .seats {
+  padding: 8px;
+  text-align: center;
+  background: #fff6df;
+}
+.restaurant .seats > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin: 6px 0 4px;
+}
+.restaurant .seats button:not(.circle) {
+  min-width: 46px;
+  padding: 3px 5px;
+  font-size: 14px;
+  border-width: 2px;
+  border-radius: 12px;
+  box-shadow: 0 2px var(--ink);
+}
+.restaurant .seats button:not(.circle)[aria-pressed="true"] { background: var(--gold) }
+.restaurant .seats span { display: block; font-size: 23px }

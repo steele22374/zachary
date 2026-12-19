@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { useEffect, useState } from 'react'
 import { chime, note } from '../../shared/audio'
-import { cost, order, play, price, ready, shops, start, toppings } from './game'
+import { order, play, price, remainingCost, restore, shops, start, toppings, upgradeReserve } from './game'
 import type { Action, State } from './game'
 import { Icon } from '../../shared/Icons'
 import { SoundButton } from '../../shared/SoundButton'
@@ -17,15 +17,11 @@ export function RestaurantCover() {
 }
 
 const key = 'zachary.restaurant.v1'
-const friends = ['🐼', '🦊', '🐨', '🐯', '🐰', '🐸', '🐵', '🐻']
+const friends = ['🐼', '🦊', '🐨', '🐯', '🐰', '🐸', '🐵', '🐻', '🐶', '🐱', '🐷', '🐹', '🐮', '🦁', '🐧', '🐥', '🐺', '🦄', '🐲']
 
 function load(): State {
   try {
-    const data = JSON.parse(localStorage.getItem(key) ?? 'null')
-    if (data && Number.isInteger(data.level) && shops[data.level - 1] &&
-        Number.isSafeInteger(data.cash) && data.cash >= 0 &&
-        Number.isSafeInteger(data.sold) && data.sold >= 0 && Array.isArray(data.stack) &&
-        data.stack.every((id: number) => Number.isInteger(id) && id >= 0 && id <= data.level)) return data
+    return restore(JSON.parse(localStorage.getItem(key) ?? 'null'))
   } catch { /* Storage may be unavailable in private browsing. */ }
   return start
 }
@@ -42,12 +38,15 @@ function Burger({ stack }: { stack: number[] }) {
 export function Restaurant(controls: GameControls) {
   const [state, setState] = useState(load)
   const [receipt, setReceipt] = useState('')
-  const { cash, level, sold, stack } = state
+  const { cash, level, sold, customers, active } = state
+  const ticket = customers[active]
+  const stack = ticket?.stack ?? []
   const next = shops[level]
-  const request = order(state)
-  const complete = ready(state)
+  const request = ticket ? order(ticket) : []
+  const needed = ticket ? remainingCost(ticket) : 0
+  const complete = needed === 0
   const total = price(level, [...new Set([...request, ...stack])])
-  const reserve = next ? cost(order({ ...state, level: level + 1 })) : 0
+  const reserve = upgradeReserve(state)
 
   useEffect(() => {
     try { localStorage.setItem(key, JSON.stringify(state)) } catch { /* Play in memory. */ }
@@ -58,7 +57,7 @@ export function Restaurant(controls: GameControls) {
     if (result === state) return
     if (action === 'serve' || action === 'upgrade') chime(action === 'serve' ? 1 : 2)
     else note(300, action === 'undo' ? 160 : 520 + stack.length * 90, .12)
-    setReceipt(action === 'serve' ? '+$' + total + ' earned!' : '')
+    setReceipt(action === 'upgrade' && level ? 'New customer seated!' : action === 'serve' ? '+$' + total + ' earned!' : '')
     setState(result)
   }
 
@@ -81,10 +80,23 @@ export function Restaurant(controls: GameControls) {
         <small>${cash - next.cost} left for toppings</small>
       </section> : <section className="diner" style={level > 4 ? { '--trim': `hsl(${level * 47} 68% 44%)` } as CSSProperties : undefined}>
         <div className="awning" aria-hidden="true"/>
-        <div className="customer" key={sold}>
-          <span aria-hidden="true">{friends[sold % friends.length]}</span>
+        {level > 1 && <nav className="seats" aria-label="Customers">
+          <b>{level} customers</b>
+          <div>
+            {customers.map((guest, i) => {
+              const status = remainingCost(guest) === 0 ? 'Ready' : guest.stack.length ? 'Started' : 'New'
+              return <button key={guest.number} aria-pressed={active === i}
+                aria-label={`Order ${guest.number}, ${status}`} onClick={() => act({ select: i })}>
+                <span>{friends[(guest.number - 1) % friends.length]}</span>
+                {status === 'Ready' ? '✓' : status === 'Started' ? '•' : '#'}{guest.number}
+              </button>
+            })}
+          </div>
+        </nav>}
+        <div className="customer" key={ticket.number}>
+          <span aria-hidden="true">{friends[(ticket.number - 1) % friends.length]}</span>
           <div className="ticket">
-            <b>Order #{sold + 1} · ${total}</b>
+            <b>Order #{ticket.number} · ${total}</b>
             <div>{request.map(id =>
               <span key={id} aria-label={toppings[id].name} className={stack.includes(id) ? 'added' : ''}>
                 {toppings[id].icon}
@@ -95,7 +107,7 @@ export function Restaurant(controls: GameControls) {
           <div className="plate"><Burger stack={stack}/></div>
           <div className="actions">
             <h2>Ordering table</h2>
-            <div role="status">{receipt || (stack.length === level + 1 ? 'Mega burger!' : complete ? 'Extras earn $5 each!' : 'Tap a topping to add it.')}</div>
+            <div role="status">{needed > cash ? 'Try another order first.' : receipt || (stack.length === level + 1 ? 'Mega burger!' : complete ? 'Extras earn $5 each!' : 'Tap a topping to add it.')}</div>
             <div className="buttons">
               <button disabled={!stack.length} onClick={() => act('undo')}>Undo</button>
               <button className="go" disabled={!complete} onClick={() => act('serve')}>Serve · ${total}</button>
@@ -112,8 +124,8 @@ export function Restaurant(controls: GameControls) {
         <footer>
           <div><b>{sold}&nbsp;served</b><br/>★ Level {level}</div>
           {next ? <>
-            <div><b>{next.name}</b><br/>Unlock {toppings[level + 1].icon}
-              <small>{stack.length ? 'Finish your burger first' : 'Keep $' + reserve + ' for toppings'}</small>
+            <div><b>{next.name}</b><br/>+1 customer · {toppings[level + 1].icon}
+              <small>Keep ${reserve} for toppings</small>
             </div>
             <button className="go" disabled={play(state, 'upgrade') === state}
               onClick={() => act('upgrade')}>Upgrade · ${next.cost}</button>
