@@ -305,3 +305,26 @@
   .zoo .victory p { margin: .3em auto }
   .zoo .parade { font-size: 7svh }
 }
+
+.zoo .foods button {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.zoo .foods button:active { cursor: grabbing }
+.zoo .foods button:disabled { cursor: default }
+.zoo .foods .carried-food {
+  position: fixed;
+  pointer-events: none;
+  z-index: 5;
+  font-size: clamp(36px, 8vmin, 72px);
+  line-height: 1;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 3px 2px #39275666);
+}
+.zoo:has(.foods[data-over]) .animal[data-hungry] {
+  background: #fff89f99;
+  border-radius: 20%;
+  box-shadow: 0 0 0 3px #ffe238;
+}
