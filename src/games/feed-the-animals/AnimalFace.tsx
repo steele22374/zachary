@@ -5,7 +5,7 @@ const cream = '#fff1cc'
 const pink = '#f39392'
 const gold = '#ffb536'
 const coat = {
-  Panda: '#fffaf1', Lion: '#ffbf42', Monkey: '#ae6139', Giraffe: '#ffcf54', Penguin: '#384361',
+  Panda: '#fffaf1', Lion: '#ffbf42', Monkey: '#854326', Giraffe: '#ffcf54', Penguin: '#384361',
   Rabbit: '#fff9f4', Bear: '#b96e43', Elephant: '#a2b4d9', Squirrel: '#e17a36', Frog: '#84d84b',
   Cow: '#fffaf0', Pig: '#ffa9bc', Chicken: '#fff7dd', Horse: '#c17742', Sheep: '#66506a',
   Deer: '#db9053', Fox: '#ff7831', Owl: '#b7744c', Beaver: '#ad653b', Hedgehog: '#ffdaac',
@@ -23,6 +23,14 @@ function Pair({ children }: { children: ReactNode }) {
 function Crown({ name }: { name: Species }) {
   const fur = coat[name]
   switch (name) {
+    case 'Monkey':
+      return <>
+        <Pair>
+          <circle cx="10" cy="55" r="17" fill={fur}/>
+          <circle cx="10" cy="55" r="10" fill="#ffad8c" stroke="none"/>
+        </Pair>
+        <path fill={fur} d="M35 27Q28 19 30 10Q38 17 45 16Q41 10 47 4Q50 12 58 14Q66 17 66 27"/>
+      </>
     case 'Lion':
     case 'Hedgehog':
     case 'Sheep':
@@ -91,9 +99,10 @@ function Markings({ name }: { name: Species }) {
       return <Pair><ellipse fill={ink} cx="31" cy="54" rx="14" ry="16" transform="rotate(34 31 54)"/></Pair>
     case 'Cow':
       return <path fill="#504058" d="M12 53Q13 27 40 24Q54 39 37 56Q25 68 12 53Z"/>
+    case 'Monkey':
+      return <path fill="#ffdfa9" d="M50 41C33 21 8 45 23 63C14 87 86 87 77 63C92 45 67 21 50 41Z"/>
     case 'Penguin':
     case 'Sloth':
-    case 'Monkey':
     case 'Gorilla':
     case 'Parrot':
       return <>
@@ -133,6 +142,11 @@ function Markings({ name }: { name: Species }) {
 
 function Snout({ name }: { name: Species }) {
   switch (name) {
+    case 'Monkey':
+      return <>
+        <Pair><ellipse cx="46" cy="61" rx="1.8" ry="2.4" fill={ink} stroke="none"/></Pair>
+        <path d="M37 68Q50 81 63 68" fill="none" strokeWidth="3.5"/>
+      </>
     case 'Chicken':
     case 'Owl':
     case 'Penguin':
@@ -179,6 +193,8 @@ function Snout({ name }: { name: Species }) {
   }
 }
 
+const monkeyTail = 'M66 116C103 145 151 111 132 83C118 63 91 79 99 96C104 107 120 103 116 93'
+
 function Body({ name }: { name: Species }) {
   const fur = coat[name]
   const winged = ['Penguin', 'Chicken', 'Owl', 'Parrot', 'Flamingo'].includes(name)
@@ -210,7 +226,11 @@ function Body({ name }: { name: Species }) {
   return <g fill={limbs}>
     {['Squirrel', 'Fox', 'Beaver', 'Otter', 'Lizard'].includes(name) &&
       <path d="M61 117Q81 109 75 91C67 63 102 53 96 93Q94 125 62 127Z"/>}
-    {['Tiger', 'Lion', 'Monkey', 'Pig'].includes(name) && <>
+    {name === 'Monkey' && <g className="monkey-tail" fill="none">
+      <path d={monkeyTail} strokeWidth="13"/>
+      <path d={monkeyTail} stroke={fur} strokeWidth="6"/>
+    </g>}
+    {['Tiger', 'Lion', 'Pig'].includes(name) && <>
       <path d="M67 117Q96 120 89 93" fill="none" strokeWidth="9"/>
       <path d="M67 117Q96 120 89 93" fill="none" stroke={fur} strokeWidth="4"/>
       {name === 'Lion' && <ellipse cx="89" cy="91" rx="6" ry="8" fill="#da5928"/>}
