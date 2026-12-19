@@ -12,7 +12,7 @@
     linear-gradient(#68d8ef, #fff7bc);
 }
 .zoo-cover span {
-  font-size: 14cqw;
+  font-size: 24cqw;
   line-height: 1;
   transform: translateY(12%) rotate(-12deg);
   filter: drop-shadow(0 1cqw #14442655);
@@ -80,7 +80,7 @@
 }
 .zoo .animal:nth-child(2), .zoo .animal:nth-child(4) { --ground: #fadc84 }
 .zoo .animal:last-child { --ground: #8ddfed }
-.zoo .pen, .zoo .animal svg {
+.zoo .pen, .zoo .pen svg, .zoo .front-fence {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -95,15 +95,15 @@
 }
 .zoo .left { right: 58% }
 .zoo .right { left: 58% }
-.zoo .member:not(.front) .face { top: 27%; font-size: 27cqw }
+.zoo .member:not(.front) .face { top: 23%; font-size: 32cqw }
 .zoo .right .face { scale: -1 1 }
 .zoo .member[data-reaction] .face {
   filter: drop-shadow(0 0 3px white) drop-shadow(0 0 3px #ffbd00);
 }
 .zoo .face {
   position: absolute;
-  top: 33%;
-  font-size: 49cqw;
+  top: 29%;
+  font-size: 53cqw;
   transform-origin: 50% 80%;
   filter: drop-shadow(0 .045em #54352742);
 }
@@ -161,6 +161,7 @@
 .zoo .tray .again { padding: .7em 2em; background: #92ea60; font-size: 24px }
 @media (orientation: portrait) {
   .zoo .habitat { row-gap: 2svh }
+  .zoo .front .face { top: 34% }
   .zoo .animal { width: min(32.7%, 23svh); aspect-ratio: 5 / 7 }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -223,4 +224,29 @@
   text-shadow: 0 .07em var(--ink);
 }
 .zoo .victory p { margin: .6em auto; font-size: clamp(16px, 3vmin, 24px) }
-.zoo .parade { font-size: min(9vw, 8svh, 56px); margin-bottom: .45em }
+.zoo .parade { display: flex; justify-content: center; font-size: min(10vw, 8svh, 56px); margin-bottom: .45em }
+
+.zoo-portrait {
+  display: block;
+  width: 1em;
+  height: 1em;
+  transform-origin: 50% 85%;
+}
+.zoo-eyes { transform-origin: 50% 53% }
+@media (prefers-reduced-motion: no-preference) {
+  .zoo-portrait { animation: zoo-peek 6.3s ease-in-out var(--delay) infinite }
+  .zoo-eyes { animation: zoo-blink 4.7s ease-in-out var(--delay) infinite }
+  .zoo .member:is([data-reaction="shake"], [data-reaction="eat"]) .zoo-portrait {
+    animation: none;
+  }
+}
+@keyframes zoo-peek {
+  0%, 35%, 70%, 100% { transform: none }
+  18% { transform: translateY(-3%) rotate(3deg) }
+  52% { transform: translateY(-2%) rotate(-4deg) }
+  85% { transform: translateY(-3%) }
+}
+@keyframes zoo-blink {
+  0%, 44%, 49%, 100% { transform: scaleY(1) }
+  46.5% { transform: scaleY(.08) }
+}
