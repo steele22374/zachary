@@ -42,9 +42,9 @@ export default function Hub() {
         <span><Icon name="star"/>Game Hub<Icon name="star"/></span>
       </h1>
       <nav className="games" aria-label="Choose a game">
-        {games.map(({ id, title, players, Cover }) =>
-          <a className="tile" key={id} href={'#' + id}>
-            <span className="cover" aria-hidden="true"><Cover/></span>
+        {games.map(({ id, title, players, creator, Cover }) =>
+          <a className="tile" key={id} href={'#' + id} aria-label={`${title} by ${creator}, ${players}, Play`}>
+            <span className="cover" aria-hidden="true"><Cover/><span className="creator-badge">by {creator}</span></span>
             <span className="tile-info">
               <span className="tile-title">{title}</span>
               <span className="players"><Icon name="players"/>{players}</span>

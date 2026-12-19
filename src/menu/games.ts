@@ -1,5 +1,6 @@
 import { gameOne } from '../games/game-one'
 import { restaurant } from '../games/restaurant'
 import { zoo } from '../games/feed-the-animals'
+import { easterEggs } from '../games/easter-eggs'
 
-export const games = [gameOne, restaurant, zoo]
+export const games = [gameOne, restaurant, zoo, easterEggs]

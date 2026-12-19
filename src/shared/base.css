@@ -40,3 +40,18 @@ a:focus-visible, button:focus-visible { outline: 4px dashed #337fe7; outline-off
 @media (max-width: 760px) {
   .circle { height: 44px; width: 44px; font-size: 20px; border-width: 2px }
 }
+
+.creator-badge {
+  position: absolute;
+  z-index: 2;
+  top: 10%;
+  right: 4%;
+  transform: rotate(7deg);
+  padding: .3em .65em;
+  color: #502044;
+  background: #ffe257;
+  border: .65cqw solid currentColor;
+  border-radius: 2em;
+  box-shadow: 0 .9cqw currentColor;
+  font: 400 5.2cqw/1 'Lilita One', sans-serif;
+}
