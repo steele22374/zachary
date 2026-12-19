@@ -26,3 +26,9 @@
   paint-order: stroke fill;
   filter: drop-shadow(0 .06em var(--ink));
 }
+
+.battle-cover + .creator-badge {
+  top: 6%;
+  right: 50%;
+  transform: translateX(50%) rotate(-4deg);
+}
