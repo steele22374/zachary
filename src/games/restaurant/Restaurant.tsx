@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { chime, note } from '../../shared/audio'
-import { order, play, price, remainingCost, restore, shops, start, toppings, upgradeReserve } from './game'
+import { angryAt, patience, tick, order, play, price, remainingCost, restore, shops, start, toppings, upgradeReserve } from './game'
 import type { Action, State } from './game'
 import { Icon } from '../../shared/Icons'
 import { SoundButton } from '../../shared/SoundButton'
@@ -41,6 +41,8 @@ export function Restaurant(controls: GameControls) {
   const { cash, level, sold, customers, active } = state
   const ticket = customers[active]
   const stack = ticket?.stack ?? []
+  const departures = useRef(state.left)
+  const angry = ticket?.seconds <= angryAt
   const next = shops[level]
   const request = ticket ? order(ticket) : []
   const needed = ticket ? remainingCost(ticket) : 0
@@ -51,6 +53,24 @@ export function Restaurant(controls: GameControls) {
   useEffect(() => {
     try { localStorage.setItem(key, JSON.stringify(state)) } catch { /* Play in memory. */ }
   }, [state])
+
+  // React Activity cleans up this interval while the hub or another game is open.
+  useEffect(() => {
+    if (!level) return
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setState(tick)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [level])
+
+  useEffect(() => {
+    const count = state.left - departures.current
+    departures.current = state.left
+    if (count > 0) {
+      setReceipt(count === 1 ? 'A customer left!' : count + ' customers left!')
+      note(320, 120, .3)
+    }
+  }, [state.left])
 
   function act(action: Action) {
     const result = play(state, action)
@@ -85,22 +105,28 @@ export function Restaurant(controls: GameControls) {
           <div>
             {customers.map((guest, i) => {
               const status = remainingCost(guest) === 0 ? 'Ready' : guest.stack.length ? 'Started' : 'New'
-              return <button key={guest.number} aria-pressed={active === i}
-                aria-label={`Order ${guest.number}, ${status}`} onClick={() => act({ select: i })}>
-                <span>{friends[(guest.number - 1) % friends.length]}</span>
+              const impatient = guest.seconds <= angryAt
+              return <button key={guest.number} data-angry={impatient} aria-pressed={active === i}
+                aria-label={`Order ${guest.number}, ${status}, ${guest.seconds} seconds left`} onClick={() => act({ select: i })}>
+                <span>{impatient ? '😡' : friends[(guest.number - 1) % friends.length]}</span>
                 {status === 'Ready' ? '✓' : status === 'Started' ? '•' : '#'}{guest.number}
+                <progress aria-label="Patience" max={patience(guest.menu)} value={guest.seconds}/>
               </button>
             })}
           </div>
         </nav>}
-        <div className="customer" key={ticket.number}>
-          <span aria-hidden="true">{friends[(ticket.number - 1) % friends.length]}</span>
+        <div className="customer" data-angry={angry} key={ticket.number}>
+          <span aria-hidden="true">{angry ? '😡' : friends[(ticket.number - 1) % friends.length]}</span>
           <div className="ticket">
             <b>Order #{ticket.number} · ${total}</b>
             <div>{request.map(id =>
               <span key={id} aria-label={toppings[id].name} className={stack.includes(id) ? 'added' : ''}>
                 {toppings[id].icon}
               </span>)}</div>
+            <div className="patience">
+              <progress aria-label="Patience" max={patience(ticket.menu)} value={ticket.seconds}/>
+              {angry ? 'Leaving in ' : ''}{ticket.seconds}s
+            </div>
           </div>
         </div>
         <div className="counter">

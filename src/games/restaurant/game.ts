@@ -43,17 +43,23 @@ export const shops = [
   { name: 'Lobster Land', cost: 2050 },
 ]
 
-export type Customer = { number: number, menu: number, stack: number[] }
-export type State = { cash: number, level: number, sold: number, customers: Customer[], active: number }
-export const start: State = { cash: 200, level: 0, sold: 0, customers: [], active: 0 }
+export type Customer = { number: number, menu: number, stack: number[], seconds: number }
+export type State = { cash: number, level: number, sold: number, left: number, customers: Customer[], active: number }
+export const start: State = { cash: 200, level: 0, sold: 0, left: 0, customers: [], active: 0 }
 export type Action = 'upgrade' | 'serve' | 'undo' | number | { select: number }
 
+export const angryAt = 15
+
+export function patience(menu: number) {
+  return 60 + (menu - 1) * 12
+}
+
 function customer(number: number, menu: number, stack: number[] = []): Customer {
-  return { number, menu, stack }
+  return { number, menu, stack, seconds: patience(menu) }
 }
 
 // An order keeps the menu from when its customer arrived, even after an upgrade.
-export function order({ menu, number }: Customer) {
+export function order({ menu, number }: Pick<Customer, 'menu' | 'number'>) {
   const available = menu + 1
   const index = number - 1
   const size = 1 + index % Math.min(available, 5)
@@ -73,15 +79,15 @@ export function remainingCost(ticket: Customer) {
   return cost(order(ticket).filter(id => !ticket.stack.includes(id)))
 }
 
-export function upgradeReserve({ level, customers, sold }: State) {
+export function upgradeReserve({ level, customers, sold, left }: State) {
   if (!shops[level]) return 0
-  const newcomer = customer(sold + level + 1, level + 1)
+  const newcomer = customer(sold + left + level + 1, level + 1)
   return Math.max(remainingCost(newcomer), ...customers.map(remainingCost))
 }
 
 export function play(state: State, action: Action): State {
   const { cash, level, customers, active, sold } = state
-  const arrival = sold + level + 1
+  const arrival = sold + state.left + level + 1
   if (action === 'upgrade') {
     const next = shops[level]
     if (!next || cash < next.cost + upgradeReserve(state)) return state
@@ -114,6 +120,19 @@ export function play(state: State, action: Action): State {
   return { ...state, cash: remaining, customers: updated }
 }
 
+export function tick(state: State): State {
+  if (!state.level) return state
+  let { cash, left } = state
+  const customers = state.customers.map(guest => {
+    if (guest.seconds > 1) return { ...guest, seconds: guest.seconds - 1 }
+    // Return purchased ingredients without counting a sale or paying a profit.
+    cash += cost(guest.stack)
+    left++
+    return customer(state.sold + state.level + left, state.level)
+  })
+  return { ...state, cash, left, customers }
+}
+
 function validStack(stack: unknown, level: number) {
   return Array.isArray(stack) && new Set(stack).size === stack.length &&
     stack.every(id => Number.isInteger(id) && id >= 0 && id <= level)
@@ -121,17 +140,21 @@ function validStack(stack: unknown, level: number) {
 
 export function restore(data: unknown): State {
   if (!data || typeof data !== 'object') return start
-  const { cash, sold, level, active, customers, stack } = data as State & { stack?: number[] }
-  if (!Number.isInteger(level) || !shops[level - 1] || !Number.isSafeInteger(cash) || cash < 0 ||
+  const { cash, sold, level, active, customers, stack, left = 0 } = data as State & { stack?: number[] }
+  if (!Number.isSafeInteger(left) || left < 0 || !Number.isInteger(level) || !shops[level - 1] || !Number.isSafeInteger(cash) || cash < 0 ||
       !Number.isSafeInteger(sold) || sold < 0) return start
   // Original saves have one burger. Keep it at the first seat and fill the others.
   if (!customers && validStack(stack, level)) {
-    return { cash, sold, level, active: 0, customers: Array.from({ length: level },
-      (_, i) => customer(sold + i + 1, level, i === 0 ? stack : [])) }
+    return { cash, sold, level, left: 0, active: 0, customers: Array.from({ length: level },
+      (_, i) => ({ ...customer(sold + i + 1, level, i === 0 ? stack : []), seconds: patience(i + 1) })) }
   }
   if (!Array.isArray(customers) || customers.length !== level || !Number.isInteger(active) ||
       !customers[active] || new Set(customers.map(c => c?.number)).size !== level ||
-      !customers.every(c => c && Number.isSafeInteger(c.number) && c.number > 0 && c.number <= sold + level &&
+      !customers.every(c => c && Number.isSafeInteger(c.number) && c.number > 0 && c.number <= sold + level + left &&
         Number.isInteger(c.menu) && c.menu > 0 && c.menu <= level && validStack(c.stack, level))) return start
-  return { cash, sold, level, active, customers }
+  return { cash, sold, level, active, left, customers: customers.map((guest, i) => ({
+    ...guest,
+    seconds: Number.isInteger(guest.seconds) && guest.seconds > 0 && guest.seconds <= patience(guest.menu)
+      ? guest.seconds : patience(Math.min(i + 1, guest.menu)),
+  })) }
 }
