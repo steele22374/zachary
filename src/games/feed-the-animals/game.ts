@@ -13,11 +13,53 @@ const secondLevel = [
   { name: 'Frog', face: '🐸', food: 'Fly', snack: '🪰' },
 ]
 
-export const levels = [firstLevel, secondLevel]
+const farm = [
+  { name: 'Cow', face: '🐮', food: 'Hay', snack: '🌾' },
+  { name: 'Pig', face: '🐷', food: 'Corn', snack: '🌽' },
+  { name: 'Chicken', face: '🐔', food: 'Worm', snack: '🪱' },
+  { name: 'Horse', face: '🐴', food: 'Apple', snack: '🍎' },
+  { name: 'Sheep', face: '🐑', food: 'Grass', snack: '🌱' },
+]
+
+const forest = [
+  { name: 'Deer', face: '🦌', food: 'Pear', snack: '🍐' },
+  { name: 'Fox', face: '🦊', food: 'Berries', snack: '🫐' },
+  { name: 'Owl', face: '🦉', food: 'Mouse', snack: '🐭' },
+  { name: 'Beaver', face: '🦫', food: 'Bark', snack: '🪵' },
+  { name: 'Hedgehog', face: '🦔', food: 'Beetle', snack: '🪲' },
+]
+
+const ocean = [
+  { name: 'Dolphin', face: '🐬', food: 'Fish', snack: '🐟' },
+  { name: 'Seal', face: '🦭', food: 'Squid', snack: '🦑' },
+  { name: 'Otter', face: '🦦', food: 'Crab', snack: '🦀' },
+  { name: 'Whale', face: '🐋', food: 'Krill', snack: '🦐' },
+  { name: 'Octopus', face: '🐙', food: 'Clam', snack: '🐚' },
+]
+
+const jungle = [
+  { name: 'Parrot', face: '🦜', food: 'Mango', snack: '🥭' },
+  { name: 'Tiger', face: '🐯', food: 'Meat', snack: '🥩' },
+  { name: 'Sloth', face: '🦥', food: 'Leaves', snack: '🌿' },
+  { name: 'Flamingo', face: '🦩', food: 'Shrimp', snack: '🦐' },
+  { name: 'Lizard', face: '🦎', food: 'Cricket', snack: '🦗' },
+]
+
+const safari = [
+  { name: 'Zebra', face: '🦓', food: 'Grass', snack: '🌱' },
+  { name: 'Rhino', face: '🦏', food: 'Hay', snack: '🌾' },
+  { name: 'Gorilla', face: '🦍', food: 'Grapes', snack: '🍇' },
+  { name: 'Hippo', face: '🦛', food: 'Melon', snack: '🍉' },
+  { name: 'Camel', face: '🐪', food: 'Cactus', snack: '🌵' },
+]
+
+export const levels = [firstLevel, secondLevel, farm, forest, ocean, jungle, safari]
 
 export const positions = ['left', 'right', 'front'] as const
 export const families = levels.map(level => level.map(species =>
   positions.map(position => ({ ...species, position }))))
+
+export const animalCount = levels.flat().length * positions.length
 
 function shuffled<T>(animals: T[]) {
   const list = [...animals]

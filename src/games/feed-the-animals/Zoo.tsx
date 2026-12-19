@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { chime, note } from '../../shared/audio'
-import { families, levels, finishReaction, newRound, offer } from './game'
+import { animalCount, families, levels, finishReaction, newRound, offer } from './game'
 import { Icon } from '../../shared/Icons'
 import { SoundButton } from '../../shared/SoundButton'
 import type { GameControls } from '../../shared/types'
@@ -71,7 +71,6 @@ export function Zoo(controls: GameControls) {
   }
 
   function message() {
-    if (!hungry) return 'You fed all 30 animals!'
     if (reaction === 'shake') return 'No thanks! Try another food.'
     if (reaction === 'eat' && waiting.length === 1 && level + 1 < levels.length) {
       return 'Next level!'
@@ -87,42 +86,54 @@ export function Zoo(controls: GameControls) {
         <h1>{zooTitle}</h1>
         <SoundButton {...controls}/>
       </header>
-      <section className="habitat" aria-label="Zoo animals">
-        {pens.map(family => (
-          <div className="animal" key={family[0].name} data-hungry={family.includes(hungry) || undefined}>
-            <Pen/>
-            {family.map(animal => {
-              const active = hungry === animal
-              const full = !waiting.includes(animal)
-              return (
-                <span className={`member ${animal.position}`} key={animal.position}
-                  data-reaction={active ? reaction : undefined}>
-                  <span className="signal" aria-hidden="true">
-                    {full ? '❤️' : active && (reaction === 'eat' ? animal.snack : '🍔')}
-                  </span>
-                  <span className="face" aria-hidden="true">{animal.face}</span>
-                  <span className="zoo-state">
-                    {animal.position} {animal.name} {full ? 'is full' : active ? 'is hungry' : 'is waiting'}
-                  </span>
-                </span>
-              )
-            })}
-            <FrontFence/>
-            <span className="sign">{family[0].name}</span>
+      {!hungry ? (
+        <section className="tray victory" aria-label="Zoo complete">
+          <div className="trophy" aria-hidden="true">🏆</div>
+          <h2 role="status">You win!</h2>
+          <p>You fed all {animalCount} animals across {levels.length} levels!</p>
+          <div className="parade" aria-hidden="true">
+            {levels.map(group => <span key={group[0].name}>{group[0].face}</span>)}
           </div>
-        ))}
-      </section>
-      <section className="tray">
-        <h2 role="status">
-          <span className="level">Level {level + 1} · {total - waiting.length}/{total}</span>{' '}{message()}
-        </h2>
-        {hungry ? <div className="foods">
-          {tray.map(({ food, snack }) =>
-            <button key={food} disabled={reaction !== 'idle'} onClick={() => feed(food)}>
-              <span aria-hidden="true">{snack}</span>{food}
-            </button>)}
-        </div> : <button className="again" onClick={() => setRound(newRound())}>Play again</button>}
-      </section>
+          <button className="again" onClick={() => setRound(newRound())}>Play again</button>
+        </section>
+      ) : <>
+        <section className="habitat" aria-label="Zoo animals">
+          {pens.map(family => (
+            <div className="animal" key={family[0].name} data-hungry={family.includes(hungry) || undefined}>
+              <Pen/>
+              {family.map(animal => {
+                const active = hungry === animal
+                const full = !waiting.includes(animal)
+                return (
+                  <span className={`member ${animal.position}`} key={animal.position}
+                    data-reaction={active ? reaction : undefined}>
+                    <span className="signal" aria-hidden="true">
+                      {full ? '❤️' : active && (reaction === 'eat' ? animal.snack : '🍔')}
+                    </span>
+                    <span className="face" aria-hidden="true">{animal.face}</span>
+                    <span className="zoo-state">
+                      {animal.position} {animal.name} {full ? 'is full' : active ? 'is hungry' : 'is waiting'}
+                    </span>
+                  </span>
+                )
+              })}
+              <FrontFence/>
+              <span className="sign">{family[0].name}</span>
+            </div>
+          ))}
+        </section>
+        <section className="tray">
+          <h2 role="status">
+            <span className="level">Level {level + 1} · {total - waiting.length}/{total}</span>{' '}{message()}
+          </h2>
+          <div className="foods">
+            {tray.map(({ food, snack }) =>
+              <button key={food} disabled={reaction !== 'idle'} onClick={() => feed(food)}>
+                <span aria-hidden="true">{snack}</span>{food}
+              </button>)}
+          </div>
+        </section>
+      </>}
     </main>
   )
 }
