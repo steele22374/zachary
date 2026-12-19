@@ -81,6 +81,14 @@ export function Restaurant(controls: GameControls) {
     setState(result)
   }
 
+  function hint() {
+    if (active !== 0) return `Serve #${customers[0].number} first.`
+    if (needed > cash) return customers.some(guest => guest.stack.length) ? 'Undo extra toppings.' : 'Waiting for a cheaper order.'
+    if (receipt) return receipt
+    if (stack.length === level + 1) return 'Mega burger!'
+    return complete ? 'Extras earn $5 each!' : 'Tap a topping to add it.'
+  }
+
   return (
     <main className="restaurant" data-level={level}>
       <header>
@@ -101,13 +109,13 @@ export function Restaurant(controls: GameControls) {
       </section> : <section className="diner" style={level > 4 ? { '--trim': `hsl(${level * 47} 68% 44%)` } as CSSProperties : undefined}>
         <div className="awning" aria-hidden="true"/>
         {level > 1 && <nav className="seats" aria-label="Customers">
-          <b>{level} customers</b>
+          <b>{level} customers · Serve #{customers[0].number} first</b>
           <div>
             {customers.map((guest, i) => {
               const status = remainingCost(guest) === 0 ? 'Ready' : guest.stack.length ? 'Started' : 'New'
               const impatient = guest.seconds <= angryAt
               return <button key={guest.number} data-angry={impatient} aria-pressed={active === i}
-                aria-label={`Order ${guest.number}, ${status}, ${guest.seconds} seconds left`} onClick={() => act({ select: i })}>
+                aria-label={`Order ${guest.number}, ${i === 0 ? 'first in line, ' : ''}${status}, ${guest.seconds} seconds left`} onClick={() => act({ select: i })}>
                 <span>{impatient ? '😡' : friends[(guest.number - 1) % friends.length]}</span>
                 {status === 'Ready' ? '✓' : status === 'Started' ? '•' : '#'}{guest.number}
                 <progress aria-label="Patience" max={patience(guest.menu)} value={guest.seconds}/>
@@ -133,10 +141,10 @@ export function Restaurant(controls: GameControls) {
           <div className="plate"><Burger stack={stack}/></div>
           <div className="actions">
             <h2>Ordering table</h2>
-            <div role="status">{needed > cash ? 'Try another order first.' : receipt || (stack.length === level + 1 ? 'Mega burger!' : complete ? 'Extras earn $5 each!' : 'Tap a topping to add it.')}</div>
+            <div role="status">{hint()}</div>
             <div className="buttons">
               <button disabled={!stack.length} onClick={() => act('undo')}>Undo</button>
-              <button className="go" disabled={!complete} onClick={() => act('serve')}>Serve · ${total}</button>
+              <button className="go" disabled={active !== 0 || !complete} onClick={() => act('serve')}>Serve · ${total}</button>
             </div>
           </div>
         </div>
