@@ -278,3 +278,23 @@
 }
 .restaurant .seats button:not(.circle)[aria-pressed="true"] { background: var(--gold) }
 .restaurant .seats span { display: block; font-size: 23px }
+
+.restaurant progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  accent-color: #188448;
+  margin-top: 3px;
+}
+.restaurant .patience {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: .85em;
+  font-variant-numeric: tabular-nums;
+}
+.restaurant .patience progress { flex: 1; width: 0; margin: 0 }
+.restaurant [data-angry="true"] progress { accent-color: #c72126 }
+.restaurant [data-angry="true"] .ticket { background: #ffe0d4; border-color: #a22b22 }
+.restaurant [data-angry="true"] .patience { color: #9b251c; font-weight: 700 }
