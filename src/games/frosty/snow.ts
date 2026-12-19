@@ -24,6 +24,38 @@ export function surprise(): Outfit {
   return outfit
 }
 
-export function roll(progress: number, distance: number) {
-  return Math.min(1, progress + Math.abs(distance) / 400)
+export const limit = 65
+export const fresh = { x: 110, r: 19, angle: 0 }
+
+// Each pixel of travel adds snow, but pushing a larger ball takes more effort.
+// Integrating the drag cost keeps growth independent of pointer event frequency.
+export function roll(ball: typeof fresh, dx: number) {
+  if (!dx || ball.r >= limit) return ball
+  const size = ball.r - fresh.r
+  const nextSize = Math.sqrt((size + 15) ** 2 + 3 * Math.abs(dx)) - 15
+  const direction = Math.sign(dx)
+  const space = direction > 0 ? 400 - ball.x - ball.r : ball.x - ball.r
+  const growth = Math.max(0, Math.min(nextSize - size, limit - ball.r, space / 11))
+  const travel = direction * growth * 10
+  return {
+    x: ball.x + travel,
+    r: ball.r + growth,
+    angle: ball.angle + travel / (ball.r + growth / 2) * 180 / Math.PI,
+  }
+}
+
+// The base supports the combined weight of the two upper snowballs.
+// A slightly larger ball above a smaller one can still balance.
+export function topHeavy([base, middle, head]: number[]) {
+  return middle ** 3 + head ** 3 > 4 * base ** 3
+}
+
+export function layout(radii: number[]) {
+  let top = 345
+  return radii.map((r, i) => {
+    const overlap = i ? .6 * Math.min(r, radii[i-1]) : 0
+    const y = top - r + overlap
+    top = y - r
+    return { y, r, name: balls[i].name }
+  })
 }

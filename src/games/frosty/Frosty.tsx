@@ -1,11 +1,11 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Icon } from '../../shared/Icons'
 import { SoundButton } from '../../shared/SoundButton'
 import { chime, note } from '../../shared/audio'
 import type { GameControls } from '../../shared/types'
 import { Ball, Snowman } from './Snowman'
 import { Village } from './Village'
-import { balls, categories, colors, plain, roll, surprise, wardrobe, type Category } from './snow'
+import { balls, categories, colors, fresh, layout, limit, plain, roll, surprise, topHeavy, wardrobe, type Category } from './snow'
 import './frost.css'
 
 export function Cover() {
@@ -21,39 +21,41 @@ const crops = {
   Hats: '130 0 140 110', Eyes: '156 52 88 66', Nose: '176 72 48 36',
   Smile: '174 85 52 39', Scarf: '138 104 124 93', Buttons: '167 146 66 50', Arms: '220 0 155 177',
 }
-type Motion = { id: number, x: number, y: number, moved: boolean, stacking: boolean }
+type Motion = { id: number, x: number, y: number, mode?: 'push' | 'lift' }
 
 export function Frosty(controls: GameControls) {
-  const [count, setCount] = useState(0)
-  const [progress, setProgress] = useState(0)
-  const [x, setX] = useState(110)
-  const [lift, setLift] = useState<number>()
+  const [radii, setRadii] = useState<number[]>([])
+  const [ball, setBall] = useState(fresh)
+  const [lift, setLift] = useState<{ x: number, y: number }>()
   const [category, choose] = useState<Category>('Hats')
   const [outfit, dress] = useState(plain)
   const [color, paint] = useState<string>(colors.Mint)
   const [done, finish] = useState(false)
   const drag = useRef<Motion | null>(null)
+  const count = radii.length
   const building = count < balls.length
-  const target = balls[count]
-  const ready = progress === 1
-  const r = building ? 19 + (target.r - 19)*progress : 0
-  const title = done ? 'Snow much fun!' : !building ? 'Dress up Frosty!' :
-    ready ? 'Stack the snowball!' : 'Roll a snowball!'
+  const fallen = !building && topHeavy(radii)
+  const { x, r, angle } = ball
+  const stuck = r >= limit
+  const ready = r > fresh.r + .5 && !stuck
+  const pile = layout(radii)
+  const target = building ? layout([...radii, r])[count] : undefined
+  const title = fallen ? 'Oh no! Timber!' : done ? 'Snow much fun!' : !building ? 'Dress up Frosty!' :
+    stuck ? 'Too heavy!' : 'Roll a snowball!'
+  const top = building || fallen ? 0 : Math.min(pile[2].y - pile[2].r*1.9, pile[1].y - pile[1].r*2.8) - 6
+  const width = building || fallen ? 400 : Math.max(250, pile[1].r*5.9, 355-top)
 
   function stack() {
-    chime(count === 2 ? 2 : 1)
-    setCount(count + 1)
-    setProgress(0)
-    setX(count % 2 ? 110 : 290)
+    if (!ready || !building) return
+    const next = [...radii, r]
+    if (next.length === 3 && topHeavy(next)) {
+      note(520, 90, .7)
+      note(140, 48, .3, .72)
+    } else chime(count === 2 ? 2 : 1)
+    setRadii(next)
+    setBall({ ...fresh, x: count % 2 ? 110 : 290 })
     setLift(undefined)
     drag.current = null
-  }
-
-  function tap() {
-    if (ready) return stack()
-    setX(x < 200 ? 290 : 110)
-    setProgress(roll(progress,100))
-    note(330 + progress*550, 740, .18)
   }
 
   function point(e: PointerEvent<SVGSVGElement>) {
@@ -61,10 +63,10 @@ export function Frosty(controls: GameControls) {
   }
 
   function start(e: PointerEvent<SVGSVGElement>) {
-    if (!building || !e.isPrimary || e.button !== 0) return
+    if (!building || stuck || !e.isPrimary || e.button !== 0) return
     const p = point(e)
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { id: e.pointerId, x: p.x, y: p.y, moved: false, stacking: ready }
+    drag.current = { id: e.pointerId, x: p.x, y: p.y }
   }
 
   function move(e: PointerEvent<SVGSVGElement>) {
@@ -72,12 +74,14 @@ export function Frosty(controls: GameControls) {
     if (!d || d.id !== e.pointerId) return
     const p = point(e)
     const dx = p.x - d.x
-    if (!d.moved && Math.hypot(dx,p.y-d.y) < 5) return
-    d.moved = true
+    if (!d.mode) {
+      if (Math.hypot(dx, p.y-d.y) < 6) return
+      d.mode = ready && d.y-p.y > Math.abs(dx) ? 'lift' : 'push'
+    }
     d.x = p.x
-    setX(Math.max(target.r, Math.min(400-target.r, p.x)))
-    if (d.stacking) setLift(Math.min(420-r, Math.max(r,p.y)))
-    else setProgress(v => roll(v,dx))
+    if (d.mode === 'lift') {
+      setLift({ x: Math.max(r, Math.min(400-r, p.x)), y: Math.min(485-r, Math.max(r,p.y)) })
+    } else setBall(previous => roll(previous, dx))
   }
 
   function release(e: PointerEvent<SVGSVGElement>) {
@@ -85,23 +89,20 @@ export function Frosty(controls: GameControls) {
     if (d?.id !== e.pointerId) return
     drag.current = null
     setLift(undefined)
-    if (e.type !== 'pointerup') return
-    if (!d.moved) tap()
-    else if (d.stacking) {
-      const p = point(e)
-      if (Math.hypot(p.x-200,p.y-target.y) < target.r+45) stack()
-    }
+    if (e.type !== 'pointerup' || d.mode !== 'lift' || !target) return
+    const p = point(e)
+    if (Math.hypot(p.x-200,p.y-target.y) < r+45) stack()
   }
 
   function reset() {
     finish(false)
     dress(plain)
     choose('Hats')
-    setCount(0)
-    setX(110)
+    setRadii([])
+    setBall(fresh)
   }
 
-  return <main className="frost" data-mode={building ? 'build' : done ? 'done' : 'dress'}>
+  return <main className="frost" data-mode={building || fallen ? 'build' : done ? 'done' : 'dress'}>
     <Village/>
     <header>
       <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
@@ -109,31 +110,38 @@ export function Frosty(controls: GameControls) {
       <SoundButton {...controls}/>
     </header>
     <div className="frost-stage">
-      <svg viewBox={building ? '0 0 400 430' : '30 0 340 330'} aria-label={building ? 'Snowball rolling field' : 'Your snowman'}
+      <svg preserveAspectRatio="xMidYMax meet" viewBox={building || fallen ? '0 0 400 495' : `${200-width/2} ${top} ${width} ${358-top}`} aria-label={building ? 'Snowball rolling field' : 'Your snowman'}
         onPointerDown={start} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
-        <ellipse cx="200" cy="308" rx="95" ry="15" fill="#6997d8" opacity=".32"/>
-        <Snowman count={count} outfit={outfit} color={color}/>
+        {!fallen && <ellipse cx="200" cy="341" rx={1.2*(radii[0] ?? r)} ry="15" fill="#6997d8" opacity=".32"/>}
+        {fallen ? pile.map(({y,r},i) => <g key={i} transform={`translate(200 ${y})`}>
+          <g className="frost-fall" style={{ '--dx': [0,-125,125][i]+'px', '--dy': (475-r-y)+'px',
+            animationDelay: i*.09+'s' } as CSSProperties}><Ball r={r}/></g>
+        </g>) : <Snowman count={count} stack={pile} outfit={outfit} color={color}/>}
         {done && [54,97,290,340,90,300].map((x,i) =>
           <text key={x} className="frost-spark" style={{animationDelay: i*.17+'s'}} x={x} y={[120,72,34,188,242,284][i]}
             fontSize="29" textAnchor="middle" fill={i%2 ? '#ff5482' : '#ffe04b'} stroke="#503463">{i%2 ? '♥' : '✦'}</text>)}
 
-        {building && <>
-          {balls.slice(count+1).reverse().map(b =>
-            <circle key={b.name} cx="200" cy={b.y} r={b.r} fill="#ffffff45" stroke="white" strokeWidth="3" strokeDasharray="7 7"/>)}
-          <circle cx="200" cy={target.y} r={target.r} fill="#ffffff85" stroke={ready ? '#008472' : '#56549a'} strokeWidth="4" strokeDasharray="8 6"/>
-          <text x="200" y={target.y+11} textAnchor="middle" fill="#494477" fontSize="34">{ready ? '＋' : count+1}</text>
-          <ellipse className="frost-shadow" cx={x} cy="417" rx={r*1.1} ry="9" fill="#95b9ec" opacity=".55"/>
-          <g key={count} className="frost-rolling" style={{transform: `translate(${x}px, ${lift ?? 420-r}px) rotate(${x*1.65}deg)`}} strokeLinecap="round">
+        {target && <>
+          <circle cx="200" cy={target.y} r={r} fill="#ffffff85" stroke={ready ? '#008472' : '#56549a'} strokeWidth="3" strokeDasharray="8 6"/>
+          <text x="200" y={target.y+8} textAnchor="middle" fill="#494477" fontSize="24">{ready ? '＋' : count+1}</text>
+          <path d="M52 470H348M65 460L52 470L65 480M335 460L348 470L335 480" stroke="#8badda" strokeWidth="4" fill="none" strokeLinecap="round"/>
+          <ellipse cx={x} cy="482" rx={r*1.1} ry="9" fill="#95b9ec" opacity=".55"/>
+          <g transform={`translate(${lift?.x ?? x} ${lift?.y ?? 485-r}) rotate(${angle})`} strokeLinecap="round">
             <Ball r={r}/>
             <text textAnchor="middle" y={r*.32} fontSize={r} fill="#77b7ea">❄</text>
           </g>
         </>}
       </svg>
     </div>
-    {building ? <section className="frost-tools frost-build">
-      <strong aria-live="polite">Ball {count+1} of 3 · {ready ? 'Drag to the + or tap Stack' : 'Slide side to side or tap Roll'}</strong>
-      <progress value={progress} max="1" aria-label="Snowball size"/>
-      <button className="frost-go" onClick={tap}>{ready ? 'Stack' : 'Roll'} {target.name}</button>
+    {fallen ? <section className="frost-tools frost-build">
+      <strong role="status">The base was too small! Try a bigger one.</strong>
+      <button className="frost-go" onClick={reset}>Start over</button>
+    </section> : target ? <section className="frost-tools frost-build">
+      <strong aria-live="polite">Ball {count+1} of 3 · {stuck ? 'This one won’t budge!' :
+        !ready ? 'Swipe side to side to roll' : r > 58 ? 'Almost too heavy!' : 'Keep rolling or stack it'}</strong>
+      <progress className={r > 58 ? "frost-heavy" : ""} value={r-fresh.r} max={limit-fresh.r} aria-label="Snowball weight"/>
+      {stuck ? <button className="frost-go" onClick={() => setBall(fresh)}>New snowball</button> :
+        <button className="frost-go" disabled={!ready} onClick={stack}>Stack {target.name}</button>}
     </section> : done ? <section className="frost-tools frost-finish">
       <button onClick={() => finish(false)}>Keep decorating</button>
       <button className="frost-go" onClick={reset}>Build again</button>
