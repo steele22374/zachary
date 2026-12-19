@@ -12,12 +12,12 @@
     linear-gradient(#68d8ef, #fff7bc);
 }
 .zoo-cover span {
-  font-size: 24cqw;
+  font-size: 20cqw;
   line-height: 1;
   transform: translateY(12%) rotate(-12deg);
   filter: drop-shadow(0 1cqw #14442655);
 }
-.zoo-cover span:nth-child(2) { font-size: 32cqw; transform: none }
+.zoo-cover span:nth-child(2) { font-size: 26cqw; transform: translateY(6%) }
 .zoo-cover span:last-child { transform: translateY(12%) rotate(12deg) }
 .zoo-cover::after {
   content: '';
@@ -68,9 +68,9 @@
   padding: var(--gap) 0;
   row-gap: var(--gap);
 }
-.zoo .animal {
+.zoo .animal, .zoo .junk {
   --ground: #b8e877;
-  width: min(19.5%, 30svh);
+  width: min(16.5%, 30svh);
   aspect-ratio: 6 / 7;
   display: grid;
   place-items: center;
@@ -79,7 +79,7 @@
   line-height: 1;
 }
 .zoo .animal:nth-child(2), .zoo .animal:nth-child(4) { --ground: #fadc84 }
-.zoo .animal:last-child { --ground: #8ddfed }
+.zoo .animal:nth-child(5) { --ground: #8ddfed }
 .zoo .pen, .zoo .pen svg, .zoo .front-fence {
   position: absolute;
   inset: 0;
@@ -95,15 +95,15 @@
 }
 .zoo .left { right: 58% }
 .zoo .right { left: 58% }
-.zoo .member:not(.front) .face { top: 23%; font-size: 32cqw }
-.zoo .right .face { scale: -1 1 }
-.zoo .member[data-reaction] .face {
+.zoo .member:not(.front) .figure { top: 23%; font-size: 27cqw }
+.zoo .right .figure { scale: -1 1 }
+.zoo .member[data-reaction] .figure {
   filter: drop-shadow(0 0 3px white) drop-shadow(0 0 3px #ffbd00);
 }
-.zoo .face {
+.zoo .figure {
   position: absolute;
-  top: 29%;
-  font-size: 53cqw;
+  top: 24%;
+  font-size: 42cqw;
   transform-origin: 50% 80%;
   filter: drop-shadow(0 .045em #54352742);
 }
@@ -161,12 +161,13 @@
 .zoo .tray .again { padding: .7em 2em; background: #92ea60; font-size: 24px }
 @media (orientation: portrait) {
   .zoo .habitat { row-gap: 2svh }
-  .zoo .front .face { top: 34% }
-  .zoo .animal { width: min(32.7%, 23svh); aspect-ratio: 5 / 7 }
+  .zoo .front .figure { top: 26%; font-size: 48cqw }
+  .zoo .member:not(.front) .figure { font-size: 30cqw }
+  .zoo .animal, .zoo .junk { width: min(32.7%, 23svh); aspect-ratio: 5 / 7 }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .zoo [data-reaction="shake"] .face { animation: zoo-no .55s ease-in-out }
-  .zoo [data-reaction="eat"] .face { animation: zoo-chew .24s .3s 2 }
+  .zoo [data-reaction="shake"] .zoo-head { animation: zoo-no .55s ease-in-out }
+  .zoo [data-reaction="eat"] .zoo-head { animation: zoo-chew .24s .3s 2 }
   .zoo [data-reaction="eat"] .signal { animation: zoo-bite .45s forwards; z-index: 1 }
 }
 @keyframes zoo-no {
@@ -229,16 +230,14 @@
 .zoo-portrait {
   display: block;
   width: 1em;
-  height: 1em;
-  transform-origin: 50% 85%;
+  height: 1.42em;
 }
-.zoo-eyes { transform-origin: 50% 53% }
+.zoo-head { transform-origin: 50px 78px }
+.zoo-eyes { transform-origin: 50px 53px }
 @media (prefers-reduced-motion: no-preference) {
-  .zoo-portrait { animation: zoo-peek 6.3s ease-in-out var(--delay) infinite }
+  .zoo-head { animation: zoo-peek 6.3s ease-in-out var(--delay) infinite }
   .zoo-eyes { animation: zoo-blink 4.7s ease-in-out var(--delay) infinite }
-  .zoo .member:is([data-reaction="shake"], [data-reaction="eat"]) .zoo-portrait {
-    animation: none;
-  }
+
 }
 @keyframes zoo-peek {
   0%, 35%, 70%, 100% { transform: none }
@@ -249,4 +248,60 @@
 @keyframes zoo-blink {
   0%, 44%, 49%, 100% { transform: scaleY(1) }
   46.5% { transform: scaleY(.08) }
+}
+
+.zoo .bin {
+  position: absolute;
+  bottom: 7%;
+  width: 78%;
+  padding: 9cqw 0 4cqw;
+  background: linear-gradient(90deg, #446675 10%, #557d8a 10% 90%, #446675 90%);
+  border: 2cqw solid var(--ink);
+  border-radius: 0 0 12cqw 12cqw;
+  color: white;
+  font: 400 14cqw/1 'Lilita One', sans-serif;
+  text-align: center;
+  box-shadow: 0 4cqw #23532855;
+}
+.zoo .bin::before {
+  content: '';
+  position: absolute;
+  inset: -5cqw -6cqw auto;
+  height: 9cqw;
+  border: 2cqw solid var(--ink);
+  border-radius: 4cqw;
+  background: #9bd1ce;
+}
+.zoo .bin strong {
+  display: block;
+  margin-top: 2cqw;
+  color: #ffeb84;
+  font-size: 21cqw;
+  font-weight: 400;
+}
+.zoo .scraps {
+  position: absolute;
+  bottom: calc(7% + 57cqw);
+  width: 76%;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  font-size: 22cqw;
+}
+.zoo .scraps span { width: 33.333%; line-height: .73; text-align: center }
+.zoo .scraps span:nth-child(odd) { rotate: -14deg }
+.zoo .scraps span:nth-child(even) { rotate: 12deg }
+@media (prefers-reduced-motion: no-preference) {
+  .zoo .scraps span:last-child { animation: toss-scrap .38s ease-out }
+}
+@keyframes toss-scrap {
+  from { transform: translate(-40%, -65%) rotate(-45deg); opacity: 0 }
+  70% { transform: translateY(12%) }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .zoo .victory { padding: 2svh }
+  .zoo .trophy { font-size: 11svh }
+  .zoo .victory h2 { font-size: 10svh }
+  .zoo .victory p { margin: .3em auto }
+  .zoo .parade { font-size: 7svh }
 }

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { animalCount, families, levels, finishReaction, newRound, offer } from './game.ts'
+import { animalCount, families, levels, finishReaction, newRound, offer, pileCapacity } from './game.ts'
 
 test('wrong food is refused and the same animal can try again', () => {
   const round = newRound()
   const refused = offer(round, round.tray.find(item => item.food !== round.waiting[0].food)!.food)
   assert.equal(refused.reaction, 'shake')
-  assert.deepEqual(finishReaction(refused), round)
+  assert.equal(refused.waste.count, 1)
+  assert.equal(offer(refused, round.waiting[0].food), refused)
+  assert.deepEqual(finishReaction(refused).waiting, round.waiting)
   assert.equal(offer(finishReaction(refused), round.waiting[0].food).reaction, 'eat')
 })
 
@@ -51,6 +53,24 @@ test('a wrong final meal cannot win level seven', () => {
   }
   assert.equal(round.waiting.length, 1)
   const wrong = round.tray.find(item => item.food !== round.waiting[0].food)!
-  assert.deepEqual(finishReaction(offer(round, wrong.food)), round)
+  round = finishReaction(offer(round, wrong.food))
+  assert.equal(round.waiting.length, 1)
+  assert.equal(round.waste.count, 1)
   assert.equal(finishReaction(offer(round, round.waiting[0].food)).waiting.length, 0)
+})
+
+test('junk pile counts repeated mistakes, carries across levels and clears on replay', () => {
+  let round = newRound()
+  const wrong = round.tray.filter(item => item.food !== round.waiting[0].food)
+  for (let i = 0; i < pileCapacity + 2; i++) {
+    const choice = wrong[i % wrong.length]
+    round = finishReaction(offer(round, choice.food))
+    assert.equal(round.waste.recent.at(-1), choice.snack)
+    assert.equal(round.waste.count, i + 1)
+  }
+  assert.equal(round.waste.recent.length, pileCapacity)
+  for (const animal of round.waiting) round = finishReaction(offer(round, animal.food))
+  assert.equal(round.level, 1)
+  assert.equal(round.waste.count, pileCapacity + 2)
+  assert.deepEqual(newRound().waste, { count: 0, recent: [] })
 })

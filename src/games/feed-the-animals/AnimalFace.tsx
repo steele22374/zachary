@@ -75,8 +75,6 @@ function Crown({ name }: { name: Species }) {
       return <Pair><circle cx="29" cy="31" r="18" fill={fur}/></Pair>
     case 'Lizard':
       return <path d="M25 36 30 16 39 23 50 5 61 23 70 16 75 36Z" fill="#3d9771"/>
-    case 'Octopus':
-      return <Pair><path d="M38 70Q18 91 7 72Q-3 90 23 92Q43 99 47 79Z" fill={fur}/></Pair>
     case 'Penguin':
     case 'Seal':
     case 'Sloth':
@@ -181,27 +179,89 @@ function Snout({ name }: { name: Species }) {
   }
 }
 
-export function AnimalFace({ name, phase = 0 }: { name: Species, phase?: number }) {
+function Body({ name }: { name: Species }) {
+  const fur = coat[name]
+  const winged = ['Penguin', 'Chicken', 'Owl', 'Parrot', 'Flamingo'].includes(name)
+  const hoofed = ['Giraffe', 'Cow', 'Pig', 'Horse', 'Sheep', 'Deer', 'Zebra', 'Rhino', 'Hippo', 'Camel'].includes(name)
+  const flippers = ['Dolphin', 'Whale', 'Seal'].includes(name)
+  const limbs = name === 'Panda' ? ink : name === 'Sheep' ? '#fffaf0' : fur
+
+  if (name === 'Octopus') {
+    return <g fill={fur}>
+      <Pair>
+        <path d="M29 69C12 87 25 109 6 98C-3 118 30 127 40 97Z"/>
+        <path d="M33 79Q36 123 13 115C10 140 43 136 47 112Z"/>
+        <path d="M47 81Q54 122 34 127C49 153 64 115 59 81Z"/>
+      </Pair>
+      <path d="M34 76Q18 108 50 112Q82 108 66 76" stroke="none"/>
+      <Pair><circle cx="26" cy="123" r="3" fill={cream} stroke="none"/></Pair>
+    </g>
+  }
+
+  if (flippers) {
+    return <g fill={fur}>
+      <path d="M57 106Q78 117 78 103Q69 95 76 85Q84 87 87 96Q92 91 99 92Q98 107 87 108Q84 136 48 135Z"/>
+      <path d="M30 69Q4 132 48 135Q79 134 67 83Z"/>
+      <path fill={cream} stroke="none" d="M33 84Q17 125 47 132Q65 119 54 84Z"/>
+      <Pair><path d="M25 85Q2 94 5 117Q19 113 29 98"/></Pair>
+    </g>
+  }
+
+  return <g fill={limbs}>
+    {['Squirrel', 'Fox', 'Beaver', 'Otter', 'Lizard'].includes(name) &&
+      <path d="M61 117Q81 109 75 91C67 63 102 53 96 93Q94 125 62 127Z"/>}
+    {['Tiger', 'Lion', 'Monkey', 'Pig'].includes(name) && <>
+      <path d="M67 117Q96 120 89 93" fill="none" strokeWidth="9"/>
+      <path d="M67 117Q96 120 89 93" fill="none" stroke={fur} strokeWidth="4"/>
+      {name === 'Lion' && <ellipse cx="89" cy="91" rx="6" ry="8" fill="#da5928"/>}
+    </>}
+    {winged && <Pair>
+      <path d="M36 112V133" strokeWidth="5"/>
+      <path d="M43 136Q23 140 20 134Q27 126 40 130Z" fill={gold}/>
+    </Pair>}
+    <path d="M32 73C10 96 14 129 50 129S90 96 68 73Z" fill={name === 'Sheep' ? limbs : fur}/>
+    <ellipse cx="50" cy="105" rx="18" ry="19" fill={cream} stroke="none"/>
+    {name === 'Giraffe' && <Pair><circle cx="33" cy="99" r="6" fill="#b5692d" stroke="none"/></Pair>}
+    {(name === 'Tiger' || name === 'Zebra') && <Pair><path fill={ink} stroke="none" d="M20 94 39 99 19 102ZM21 108 38 110 23 115Z"/></Pair>}
+    {winged ? <Pair>
+      <path d="M25 80Q7 92 13 116Q33 111 32 91" fill={name === 'Parrot' ? '#35bd95' : fur}/>
+    </Pair> : <Pair>
+      <path d="M26 81Q6 97 20 109Q34 113 34 92"/>
+      {hoofed ? <>
+        <rect x="23" y="107" width="19" height="29" rx="7"/>
+        <path d="M23 128H42V133Q42 139 32 138Q23 139 23 133Z" fill={ink}/>
+      </> : <>
+        <ellipse cx="29" cy="125" rx="13" ry="12"/>
+        <ellipse cx="29" cy="126" rx="6" ry="5" stroke="none" fill={name === 'Frog' || name === 'Lizard' ? '#cfef85' : pink}/>
+      </>}
+    </Pair>}
+  </g>
+}
+
+export function ZooAnimal({ name, phase = 0 }: { name: Species, phase?: number }) {
   const dark = ['Panda', 'Cow', 'Sheep'].includes(name)
   return (
-    <svg className="zoo-portrait" aria-hidden="true" viewBox="0 0 100 100"
+    <svg className="zoo-portrait" aria-hidden="true" viewBox="0 0 100 142"
       style={{ '--delay': `-${phase * 1.37}s` } as CSSProperties}
       stroke={ink} strokeWidth="3.6" strokeLinejoin="round" strokeLinecap="round">
-      <Crown name={name}/>
-      <g transform={name === 'Lion' ? 'translate(9 9) scale(.82)' : undefined}>
-        <path fill={coat[name]} d="M11 57C11 36 26 22 50 22S89 36 89 57Q89 87 50 87T11 57Z"/>
-        <g stroke="none">
-          <path fill="#662453" opacity=".14" d="M13 57Q21 79 50 79T87 57Q87 85 50 85T13 57Z"/>
-          <Markings name={name}/>
-          <Pair><ellipse cx="24" cy="65" rx="6" ry="3.6" fill="#ff7882" opacity=".65"/></Pair>
-          <g className="zoo-eyes">
-            <Pair>
-              <ellipse cx="33" cy="53" rx="7" ry="8.5" fill="#24182e" stroke={dark ? 'white' : 'none'} strokeWidth="1.6"/>
-              <circle cx="31" cy="50" r="2.6" fill="white"/>
-            </Pair>
+      <g className="zoo-body"><Body name={name}/></g>
+      <g className="zoo-head">
+        <Crown name={name}/>
+        <g transform={name === 'Lion' ? 'translate(9 9) scale(.82)' : undefined}>
+          <path fill={coat[name]} d="M11 57C11 36 26 22 50 22S89 36 89 57Q89 87 50 87T11 57Z"/>
+          <g stroke="none">
+            <path fill="#662453" opacity=".14" d="M13 57Q21 79 50 79T87 57Q87 85 50 85T13 57Z"/>
+            <Markings name={name}/>
+            <Pair><ellipse cx="24" cy="65" rx="6" ry="3.6" fill="#ff7882" opacity=".65"/></Pair>
+            <g className="zoo-eyes">
+              <Pair>
+                <ellipse cx="33" cy="53" rx="7" ry="8.5" fill="#24182e" stroke={dark ? 'white' : 'none'} strokeWidth="1.6"/>
+                <circle cx="31" cy="50" r="2.6" fill="white"/>
+              </Pair>
+            </g>
           </g>
+          <Snout name={name}/>
         </g>
-        <Snout name={name}/>
       </g>
     </svg>
   )
