@@ -76,13 +76,18 @@ test('upgrade adds one seat without losing a partially made burger', () => {
   let working = second
   for (const id of order(second.customers[1])) working = play(working, id)
   assert.deepEqual(restore(JSON.parse(JSON.stringify(working))), working)
-  const served = play(working, 'serve')
+  assert.equal(remainingCost(working.customers[1]), 0)
+  assert.equal(play(working, 'serve'), working)
+  assert.equal(play(working, { select: 2 }), working)
+  const first = play(working, { select: 0 })
+  assert.deepEqual(first.customers[0], old.customers[0])
+  assert.equal(play(first, 'undo').cash, first.cash + 5)
+  const served = play(play(first, 1), 'serve')
   assert.equal(served.active, 0)
-  assert.deepEqual(served.customers[0], old.customers[0])
+  assert.deepEqual(served.customers[0], working.customers[1])
   assert.equal(served.customers[1].number, 4)
   assert.equal(served.sold, 2)
-  assert.equal(play(served, 'undo').cash, served.cash + 5)
-  assert.equal(play(served, { select: 2 }), served)
+  assert.equal(play(served, 'serve').sold, 3)
 })
 
 test('an existing level 19 save gets all seats and keeps its original ticket', () => {
@@ -103,10 +108,10 @@ test('a customer gets angry, leaves and refunds only their own ingredients', () 
   assert.equal(state.left, 1)
   assert.equal(state.sold, 3)
   assert.equal(state.cash, 99)
-  assert.equal(state.customers[0].number, 6)
-  assert.equal(state.customers[0].seconds, patience(2))
-  assert.deepEqual(state.customers[1].stack, [0])
-  assert.equal(state.active, 1)
+  assert.equal(state.customers[1].number, 6)
+  assert.equal(state.customers[1].seconds, patience(2))
+  assert.deepEqual(state.customers[0].stack, [0])
+  assert.equal(state.active, 0)
   assert.deepEqual(restore(state), state)
   assert.equal(play(state, 'upgrade'), state)
 })
@@ -128,4 +133,25 @@ test('simultaneous departures and upgrades never reuse ticket numbers', () => {
   const upgraded = play(tick(state), 'upgrade')
   assert.deepEqual(upgraded.customers.map(c => c.number), [3, 4, 5])
   assert.equal(upgraded.left, 2)
+})
+
+test('fixed-seat saves restore in ticket order and keep the selected burger', () => {
+  const state = restore({ level: 3, cash: 99, sold: 4, active: 0, customers: [
+    { number: 7, menu: 3, seconds: 40, stack: [1] },
+    { number: 3, menu: 3, seconds: 1, stack: [] },
+    { number: 6, menu: 3, seconds: 20, stack: [] },
+  ] })
+  assert.deepEqual(state.customers.map(c => c.number), [3, 6, 7])
+  assert.equal(state.active, 2)
+  const next = tick(play(state, { select: 0 }))
+  assert.deepEqual(next.customers.map(c => c.number), [6, 7, 8])
+  assert.equal(next.active, 0)
+  assert.deepEqual(next.customers[1].stack, [1])
+})
+
+test('preparing ahead cannot spend the first customer’s topping money', () => {
+  const state = play(restore({ level: 2, cash: 5, sold: 0, stack: [] }), { select: 1 })
+  assert.equal(play(state, 1), state)
+  const first = play(state, { select: 0 })
+  assert.equal(play(play(first, 0), 'serve').sold, 1)
 })

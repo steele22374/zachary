@@ -102,9 +102,10 @@ export function play(state: State, action: Action): State {
   const { stack } = ticket
   const updated = customers.slice()
   if (action === 'serve') {
-    if (remainingCost(ticket)) return state
-    updated[active] = customer(arrival, level)
-    return { ...state, sold: sold + 1, customers: updated, active: (active + 1) % level,
+    if (active !== 0 || remainingCost(ticket)) return state
+    updated.shift()
+    updated.push(customer(arrival, level))
+    return { ...state, sold: sold + 1, customers: updated, active: 0,
       cash: cash + price(level, stack) }
   }
   if (action === 'undo') {
@@ -115,22 +116,30 @@ export function play(state: State, action: Action): State {
   if (!Number.isInteger(action) || action < 0 || action > level || stack.includes(action)) return state
   const remaining = cash - toppings[action].cost
   updated[active] = { ...ticket, stack: [...stack, action] }
-  // Never spend the money needed to finish this customer's order.
-  if (remaining < remainingCost(updated[active])) return state
+  // Preparing a later burger must leave enough cash to serve the front of the line.
+  if (remaining < Math.max(remainingCost(updated[0]), remainingCost(updated[active]))) return state
   return { ...state, cash: remaining, customers: updated }
 }
 
 export function tick(state: State): State {
   if (!state.level) return state
   let { cash, left } = state
-  const customers = state.customers.map(guest => {
-    if (guest.seconds > 1) return { ...guest, seconds: guest.seconds - 1 }
-    // Return purchased ingredients without counting a sale or paying a profit.
-    cash += cost(guest.stack)
-    left++
-    return customer(state.sold + state.level + left, state.level)
-  })
-  return { ...state, cash, left, customers }
+  const customers: Customer[] = []
+  let active = 0
+  for (const [index, guest] of state.customers.entries()) {
+    if (guest.seconds > 1) {
+      if (index === state.active) active = customers.length
+      customers.push({ ...guest, seconds: guest.seconds - 1 })
+    } else {
+      cash += cost(guest.stack)
+      left++
+    }
+  }
+  // Keep everyone still waiting ahead of the replacements.
+  while (customers.length < state.level) {
+    customers.push(customer(state.sold + left + customers.length + 1, state.level))
+  }
+  return { ...state, cash, left, customers, active }
 }
 
 function validStack(stack: unknown, level: number) {
@@ -152,9 +161,12 @@ export function restore(data: unknown): State {
       !customers[active] || new Set(customers.map(c => c?.number)).size !== level ||
       !customers.every(c => c && Number.isSafeInteger(c.number) && c.number > 0 && c.number <= sold + level + left &&
         Number.isInteger(c.menu) && c.menu > 0 && c.menu <= level && validStack(c.stack, level))) return start
-  return { cash, sold, level, active, left, customers: customers.map((guest, i) => ({
+  // Older saves used fixed seats, so restore arrival order by ticket number.
+  const queue = customers.map((guest, i) => ({
     ...guest,
     seconds: Number.isInteger(guest.seconds) && guest.seconds > 0 && guest.seconds <= patience(guest.menu)
       ? guest.seconds : patience(Math.min(i + 1, guest.menu)),
-  })) }
+  })).sort((a, b) => a.number - b.number)
+  const selected = queue.findIndex(guest => guest.number === customers[active].number)
+  return { cash, sold, level, active: selected, left, customers: queue }
 }
