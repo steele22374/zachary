@@ -15,7 +15,11 @@ const secondLevel = [
 
 export const levels = [firstLevel, secondLevel]
 
-function shuffled(animals: typeof firstLevel) {
+export const positions = ['left', 'right', 'front'] as const
+export const families = levels.map(level => level.map(species =>
+  positions.map(position => ({ ...species, position }))))
+
+function shuffled<T>(animals: T[]) {
   const list = [...animals]
   for (let i = list.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
@@ -30,7 +34,7 @@ export function newRound(level = 0) {
   const animals = levels[level]
   return {
     level,
-    waiting: shuffled(animals),
+    waiting: shuffled(families[level].flat()),
     tray: shuffled(animals),
     reaction: 'idle' as 'idle' | 'shake' | 'eat',
   }
