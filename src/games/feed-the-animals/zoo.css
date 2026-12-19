@@ -159,3 +159,23 @@
 @keyframes zoo-chew {
   50% { transform: scale(1.08, .85) }
 }
+
+.zoo .level {
+  display: inline-block;
+  padding: .22em .55em;
+  background: var(--gold);
+  border: 2px solid var(--ink);
+  border-radius: 1em;
+  font-size: .8em;
+  vertical-align: middle;
+}
+.zoo[data-level="2"] {
+  background:
+    radial-gradient(circle at 18% 22%, #ffe778 0 6vmin, #fff5b566 6vmin 8vmin, transparent 8.1vmin),
+    radial-gradient(ellipse at 78% 100%, #82ce8c 0 47%, transparent 47.2%),
+    radial-gradient(ellipse at 5% 95%, #45a58a 0 52%, transparent 52.2%),
+    linear-gradient(#c6b3ff, #ffdfab 70%);
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  .zoo .habitat { padding-block: 4px }
+}
