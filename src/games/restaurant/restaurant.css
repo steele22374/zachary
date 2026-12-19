@@ -1,0 +1,55 @@
+.restaurant {
+  min-height: 100dvh;
+  padding: clamp(16px, 3vw, 36px);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: #ffedc4;
+}
+.restaurant header {
+  display: flex;
+  justify-content: space-between;
+}
+.restaurant section {
+  place-self: center;
+  width: min(100%, 540px);
+  margin-block: 24px;
+  text-align: center;
+  background: #fffefa;
+  border: 5px solid var(--ink);
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow: 0 7px var(--ink);
+}
+.restaurant h1 {
+  margin-top: .35em;
+  font: 400 min(12vw, 66px)/1 'Lilita One', sans-serif;
+}
+.restaurant p {
+  color: #b52e31;
+  font-size: min(7vw, 32px);
+  margin: .25em 0 1em;
+}
+.restaurant-cover {
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 2.12;
+  height: 100%;
+  background: radial-gradient(circle, #fff6ab, #ffb83e);
+}
+.restaurant section .restaurant-cover { height: auto }
+.restaurant-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 78%;
+  background: repeating-linear-gradient(90deg, #ea4747 0 10%, #fff8de 10% 20%);
+  box-shadow: 0 1.4cqw #8f361d40;
+}
+.restaurant-cover span {
+  padding-top: 8cqw;
+  font-size: 29cqw;
+  line-height: 1;
+  transform: rotate(-9deg);
+  filter: drop-shadow(0 1.2cqw #913d2840);
+}
