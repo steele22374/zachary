@@ -179,20 +179,61 @@
 }
 .egg-night span { position: absolute; inset: 29% 0 auto }
 .egg-night small { display: block; font-size: 5vmin; color: white }
-.egg-night .egg-bunny { position: absolute; bottom: 14%; left: 50%; translate: -50% }
+
 .egg-stars i { position: absolute; font: 2vmin sans-serif; animation: egg-twinkle 1s infinite alternate }
 .egg-stars i:nth-child(3n) { font-size: 3.5vmin }
 @keyframes egg-twinkle { to { opacity: .25; scale: .65 } }
-.egg-exit {
+/* Each 480ms hop ends at one of the five flower patches. */
+.egg-run, .egg-stash { position: absolute; translate: -50% 0; line-height: 0 }
+.egg-run { left: 50%; bottom: 16%; animation: egg-route 4s linear forwards, egg-forward 1.4s 2.6s forwards }
+.egg-run .egg-bunny { width: min(21vmin, 136px); animation: egg-hop .48s 6, egg-hop .32s 3.36s 2 }
+.egg-run i {
+  z-index: 1;
   position: absolute;
-  top: 34%;
-  left: 40%;
-  pointer-events: none;
-  animation: egg-away 2.3s linear forwards;
+  right: -15%;
+  top: 5%;
+  font: 8vmin/1 sans-serif;
+  color: #ff8db5;
+  opacity: 0;
+  animation: egg-heart .64s 2.76s;
 }
-.egg-exit svg, .egg-night svg { animation: egg-hop .46s infinite }
+.egg-stash { width: min(18vw, 24vmin, 145px) }
+.egg-stash > svg:last-child { width: 100%; filter: brightness(.75) }
+.egg-stash > svg:first-child {
+  position: absolute;
+  left: 30%;
+  bottom: 25%;
+  width: 40%;
+  opacity: 0;
+  animation: egg-tuck .52s ease-out;
+  animation-delay: inherit;
+}
+.bunny-glance, .bunny-wink { opacity: 0 }
+.egg-run .bunny-profile { animation: egg-blink .8s 2.6s }
+.egg-run .bunny-glance { animation: egg-look .8s 2.6s }
+.egg-run .bunny-eye { animation: egg-blink .25s 2.92s }
+.egg-run .bunny-wink { animation: egg-look .25s 2.92s }
+@keyframes egg-blink { 0%,100% { opacity: 0 } }
+@keyframes egg-look { 0%,100% { opacity: 1 } }
+@keyframes egg-forward { from, to { z-index: 1 } }
+@keyframes egg-heart { 20%,65% { opacity: 1 } to { translate: 0 -8vmin; scale: 1.3 } }
+@keyframes egg-tuck {
+  from { opacity: 1; transform: translateY(-70%) rotate(-18deg) }
+  55% { opacity: 1; transform: translateY(-15%) rotate(12deg) }
+  to { opacity: 0; transform: translateY(40%) scale(.45) }
+}
+@keyframes egg-route {
+  0% { left: -10%; bottom: 7% }
+  12% { left: 12%; bottom: 19% }
+  24% { left: 31%; bottom: 7% }
+  36% { left: 50%; bottom: 19% }
+  48% { left: 69%; bottom: 7% }
+  60% { left: 88%; bottom: 19% }
+  72%,84% { left: 72%; bottom: 9% }
+  100% { left: 115%; bottom: 12% }
+}
 .egg-ears { transform-origin: 65% 32%; animation: egg-flop .46s infinite }
-@keyframes egg-away { to { transform: translateX(68vw) } }
+
 @keyframes egg-hop {
   0%,100% { transform: translateY(0) scale(1.05,.93); animation-timing-function: ease-out }
   50% { transform: translateY(-9vmin) rotate(-8deg); animation-timing-function: ease-in }
@@ -203,8 +244,13 @@
   height: 62dvh;
   margin-top: auto;
   display: grid;
-  grid-template-columns: repeat(4,1fr);
-  grid-template-rows: repeat(3,1fr);
+  grid-template-columns: repeat(var(--long),1fr);
+  grid-template-rows: repeat(var(--short),1fr);
+}
+@media (max-width: 540px) {
+  .easter header { gap: 5px }
+  .easter output { min-width: auto; padding: .28em .4em; font-size: 16px }
+  .easter .egg-stats { font-size: clamp(12px, 3.7vw, 17px); padding: .45em .35em; white-space: nowrap }
 }
 .egg-patch { position: relative; container-type: size }
 .egg-patch > svg {
@@ -241,7 +287,7 @@
 @keyframes egg-score { to { transform: translateY(-80%); opacity: 0 } }
 @keyframes egg-pop { from { transform: scale(.1) translateY(80%); opacity: 0 } 70% { transform: translateY(-10%) } }
 @media (orientation: portrait) {
-  .egg-field { grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(4,1fr); height: 71dvh }
+  .egg-field { grid-template-columns: repeat(var(--short),1fr); grid-template-rows: repeat(var(--long),1fr); height: 71dvh }
 }
 @media (max-height: 650px) and (orientation: landscape) {
   .egg-studio { width: min(88vw, 144dvh); display: grid; grid-template-columns: 1fr 1fr; gap: 1.4cqw 4cqw; padding: 2dvh }
@@ -257,7 +303,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .easter * { animation: none !important; transition: none !important }
-  .egg-exit, .egg-patch b { display: none }
+  .egg-patch b { display: none }
 }
 
 /* Bring the horizon above the first row of hiding places. */
