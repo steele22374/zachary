@@ -328,3 +328,6 @@
   border-radius: 20%;
   box-shadow: 0 0 0 3px #ffe238;
 }
+
+/* Keep the little monkeys' curls outside the larger monkey's silhouette. */
+.zoo .member:not(.front) .monkey-tail { transform: translate(85px, 0) scale(-0.78, 1) }
