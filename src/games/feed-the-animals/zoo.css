@@ -37,9 +37,9 @@
   padding: var(--gap) var(--gap) calc(var(--gap) + 6px);
   background:
     radial-gradient(circle at 82% 22%, #ffe87c 0 6vmin, #fff8bd66 6vmin 8vmin, transparent 8.1vmin),
-    radial-gradient(ellipse at 22% 100%, #98d853 0 47%, transparent 47.2%),
+    radial-gradient(ellipse at 22% 100%, var(--hill, #98d853) 0 47%, transparent 47.2%),
     radial-gradient(ellipse at 95% 95%, #58bd75 0 52%, transparent 52.2%),
-    linear-gradient(#6ed7f6, #fffac6 70%);
+    linear-gradient(var(--sky, #6ed7f6), #fffac6 70%);
   user-select: none;
 }
 .zoo header {
@@ -199,3 +199,28 @@
 @media (max-height: 440px) and (orientation: landscape) {
   .zoo .habitat { padding-block: 4px }
 }
+
+.zoo[data-level="3"] { --sky: #ffb373; --hill: #b5d54c }
+.zoo[data-level="4"] { --sky: #98d5ca; --hill: #47b976 }
+.zoo[data-level="5"] { --sky: #82dafe; --hill: #28bdd6; --far-hill: #4698ef }
+.zoo[data-level="6"] { --sky: #ffd381; --hill: #2aba8d }
+.zoo[data-level="7"] { --sky: #ff9b91; --hill: #efba59; --far-hill: #d38b45 }
+.zoo[data-level="5"] .animal { --ground: #8ddfed }
+.zoo .victory {
+  align-self: center;
+  width: min(100%, 580px);
+  border-color: #53341f;
+  padding: clamp(12px, 4vmin, 40px);
+  background: radial-gradient(ellipse at top, #fff, #fff1b3);
+}
+.zoo .trophy { font-size: min(24vw, 16svh); line-height: 1.2 }
+.zoo .victory h2 {
+  margin: .1em 0;
+  color: #ffce32;
+  font-size: min(16vw, 12svh, 90px);
+  paint-order: stroke fill;
+  -webkit-text-stroke: .09em var(--ink);
+  text-shadow: 0 .07em var(--ink);
+}
+.zoo .victory p { margin: .6em auto; font-size: clamp(16px, 3vmin, 24px) }
+.zoo .parade { font-size: min(9vw, 8svh, 56px); margin-bottom: .45em }
