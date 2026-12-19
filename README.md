@@ -1,4 +1,4 @@
-# Zachary’s Game Hub
+# Zachary and Becca’s Game Hub
 
 [Play the games](https://steele22374.github.io/zachary/) in a browser. On iPad, open that link in Safari, tap **Share**, then **Add to Home Screen**. Look under **View More** if needed. Turn on **Open as Web App** if offered and tap **Add**.
 

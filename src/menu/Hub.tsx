@@ -31,14 +31,14 @@ export default function Hub() {
   }, [])
 
   useEffect(() => {
-    document.title = active ? active.title + ' · Zachary’s Game Hub' : 'Zachary’s Game Hub'
+    document.title = active ? active.title + ' · Zachary and Becca’s Game Hub' : 'Zachary and Becca’s Game Hub'
   }, [active])
 
   return <>
     {!active && <main className="hub">
       <SoundButton muted={muted} toggleSound={toggleSound}/>
       <h1 className="hub-title">
-        <span>Zachary’s</span>{' '}
+        <span>Zachary and Becca’s</span>{' '}
         <span><Icon name="star"/>Game Hub<Icon name="star"/></span>
       </h1>
       <nav className="games" aria-label="Choose a game">

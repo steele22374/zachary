@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   gap: clamp(30px, 6svh, 72px);
-  padding: 44px 4vw 70px;
+  padding: 88px 4vw 70px;
   isolation: isolate;
   user-select: none;
   color: var(--navy);
@@ -48,8 +48,8 @@
   -webkit-text-stroke: .115em var(--navy);
   text-shadow: 0 .045em #bccaff;
 }
-.hub .hub-title span:first-child { font-size: .81em }
-.hub .hub-title span:last-child { color: #ffdf47; text-shadow: 0 .049em #ff941d }
+.hub .hub-title span:first-child { font-size: .62em }
+.hub .hub-title span:last-child { width: fit-content; margin: auto; color: #ffdf47; text-shadow: 0 .049em #ff941d }
 .hub .hub-title svg {
   width: .54em;
   color: var(--navy);
@@ -136,7 +136,7 @@
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .hub { padding-block: 22px 30px; gap: 6svh }
-  .hub .hub-title { font-size: 10svh }
+  .hub .hub-title { font-size: min(5vw, 10svh); margin-right: 55px }
   .hub .hub-title span { display: inline; font-size: 1em }
   .hub .hub-title svg { display: none }
   .hub .tile:only-child { width: min(60vw, 83svh) }
