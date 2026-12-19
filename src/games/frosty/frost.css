@@ -1,0 +1,107 @@
+.frost, .frost-cover {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(#4855b9, #998be5 32%, #ffcfdb 62%, #dff5ff 64%);
+}
+.frost-cover { aspect-ratio: 2.12 }
+.frost-cover > svg { display: block; width: 84%; margin: 0 auto }
+.frost-village { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none }
+.frost-village svg { width: 100%; height: 100% }
+.frost-village i {
+  position: absolute;
+  color: white;
+  opacity: .86;
+  font-style: normal;
+  animation: flurry 6s infinite linear;
+}
+@keyframes flurry { from { transform: translate(-10px,-10vh) } to { transform: translate(15px,12vh) rotate(90deg) } }
+.frost {
+  height: 100dvh;
+  min-height: 500px;
+  padding: 12px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 10px;
+  color: #302b59;
+  user-select: none;
+  -webkit-user-select: none;
+  text-align: center;
+}
+.frost header { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px }
+.frost h1 {
+  font: 400 clamp(22px, 6vmin, 54px)/1 'Lilita One', sans-serif;
+  color: white;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .14em #302b59;
+  text-shadow: 0 .1em #302b59;
+}
+.frost .circle { flex-shrink: 0 }
+.frost-stage { width: 100%; position: relative; min-height: 0 }
+.frost-stage > svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.frost[data-mode=build] .frost-stage > svg { touch-action: none; cursor: grab }
+.frost-tools {
+  width: min(100%,580px);
+  background: #fffcf8;
+  border: 3px solid;
+  border-radius: 24px;
+  box-shadow: 0 5px, inset 0 -6px #deddfa;
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  padding: 12px 12px 17px;
+}
+.frost-tools button {
+  background: #e3edff;
+  border-radius: 14px;
+  min-height: 42px;
+  font-weight: 650;
+  border: 2px solid transparent;
+}
+.frost-tools button:active { transform: translateY(2px) }
+.frost-tools button[aria-pressed=true] { border-color: #302b59; background: #ffe389 }
+.frost-tools .frost-go {
+  background: #64edcb;
+  border: 3px solid;
+  font: 400 clamp(20px, 3vmin, 27px)/1 'Lilita One', sans-serif;
+  box-shadow: 0 3px, inset 0 -4px #28c8bb;
+  padding: .36em .5em;
+}
+.frost-build { max-width: 460px; justify-items: center; font-size: clamp(14px, 4.1vw, 20px) }
+.frost-build progress { accent-color: #8062df; width: 84%; height: 15px }
+.frost-build .frost-go { min-width: 64% }
+.frost-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px }
+.frost-tabs button { flex: 1 0 auto; font-size: clamp(14px, 3.5vw, 17px); padding: 0 8px; min-height: 35px }
+.frost-choices, .frost-colors, .frost-actions, .frost-finish { display: grid; grid-template-columns: repeat(6,1fr); gap: 5px }
+.frost-choices button { min-width: 0; padding: 2px; overflow: hidden }
+.frost-choices svg { width: 100%; height: clamp(40px, 7vh, 72px); overflow: hidden }
+.frost-colors button { width: 100%; max-width: 44px; aspect-ratio: 1; min-height: 0; border-radius: 50%; justify-self: center; font-size: 22px; box-shadow: inset 0 -4px #302b5926 }
+.frost-colors button[aria-pressed=true] { outline: 2px solid #302b59; outline-offset: 1px }
+.frost-actions, .frost-finish { grid-template-columns: 1fr 1fr; gap: 8px; font-size: clamp(15px, 3.7vw, 20px) }
+@media (orientation: portrait) {
+  .frost .frost-village svg { height: 56%; position: absolute; left: 0; bottom: 22% }
+  .frost .frost-village { background: linear-gradient(transparent 65%, #e3f2ff 66%) }
+}
+@media (max-height: 690px) {
+  .frost-tools { gap: 6px; padding: 7px 8px 12px }
+  .frost-tabs button { min-height: 31px }
+  .frost { padding: 8px; gap: 6px }
+}
+@media (orientation: landscape) and (max-height: 790px) {
+  .frost { min-height: 320px; grid-template-columns: 1fr 44%; grid-template-rows: auto 1fr }
+  .frost header { grid-column: 1 / -1 }
+  .frost-tools { align-self: center }
+  .frost-tabs button { font-size: 14px; padding: 0 5px }
+  .frost-build { font-size: 15px }
+  .frost-colors button { max-width: 36px }
+  .frost-actions, .frost-finish { font-size: 15px }
+}
+@media (prefers-reduced-motion: reduce) { .frost-village i { animation: none } }
+@media (prefers-reduced-motion: no-preference) {
+  .frost-stage > svg:not(:active) .frost-rolling { transition: transform .32s ease-out }
+  .frost-stage > svg:not(:active) .frost-shadow { transition: cx .32s ease-out }
+  .frost-spark { animation: snow-spark 1s infinite alternate }
+}
+@keyframes snow-spark { to { transform: translateY(-10px); opacity: .55 } }

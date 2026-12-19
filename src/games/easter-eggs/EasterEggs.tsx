@@ -93,7 +93,12 @@ export function EasterEggs(controls: GameControls) {
     if (phase === 'hunt' && complete) {
       const timer = setTimeout(() => {
         if (level === gardens.length) setPhase('won')
-        else hide(level + 1)
+        else {
+          setFound([])
+          setLevel(level + 1)
+          select(0)
+          setPhase('paint')
+        }
       }, 900)
       return () => clearTimeout(timer)
     }
@@ -123,7 +128,7 @@ export function EasterEggs(controls: GameControls) {
     <Garden/>
     <header>
       <output aria-label="Points">⭐ {score}</output>
-      {phase !== 'paint' && <strong className="egg-stats">Level {level}/{gardens.length} · Misses {misses}</strong>}
+      {(phase !== 'paint' || level > 1) && <strong className="egg-stats">Level {level}/{gardens.length} · Misses {misses}</strong>}
       <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
       <SoundButton {...controls}/>
     </header>
@@ -146,7 +151,7 @@ export function EasterEggs(controls: GameControls) {
         {patterns.map(pattern => <button key={pattern} aria-label={pattern} aria-pressed={current.pattern === pattern}
           onClick={() => decorate({ pattern })}><Egg color={current.color} pattern={pattern}/></button>)}
       </div>
-      <button className="egg-action" onClick={() => hide(1)}>Hide my eggs!</button>
+      <button className="egg-action" onClick={() => hide(level)}>{level === 1 ? 'Hide my eggs!' : `Start level ${level}!`}</button>
     </section>}
     {phase === 'hide' && <div className="egg-night" role="status">
       <div className="egg-stars" aria-hidden="true">
