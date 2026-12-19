@@ -69,47 +69,64 @@
   row-gap: var(--gap);
 }
 .zoo .animal {
-  width: 20%;
+  --ground: #b8e877;
+  width: min(19.5%, 30svh);
+  aspect-ratio: 6 / 7;
   display: grid;
-  justify-items: center;
+  place-items: center;
   position: relative;
-  font-size: min(14vw, 18svh, 164px);
+  container-type: inline-size;
   line-height: 1;
 }
-.zoo .animal::before {
-  content: '';
+.zoo .animal:nth-child(2), .zoo .animal:nth-child(4) { --ground: #fadc84 }
+.zoo .animal:last-child { --ground: #8ddfed }
+.zoo .pen, .zoo .animal svg {
   position: absolute;
-  bottom: 3%;
+  inset: 0;
   width: 100%;
-  height: 25%;
-  background: radial-gradient(ellipse, #23532866, transparent 70%);
+  height: 100%;
+}
+.zoo .animal .front-fence { top: 6% }
+.zoo .pen span {
+  position: absolute;
+  top: 38%;
+  left: 24%;
+  transform: translate(-50%, -50%);
+  font-size: 27cqw;
+}
+.zoo .pen span:last-child {
+  left: 76%;
+  transform: translate(-50%, -50%) scaleX(-1);
 }
 .zoo .face {
-  position: relative;
+  position: absolute;
+  top: 33%;
+  font-size: 49cqw;
   transform-origin: 50% 80%;
   filter: drop-shadow(0 .045em #54352742);
 }
 .zoo .sign {
-  position: relative;
-  font: 400 clamp(15px, 2.8vmin, 30px)/1 var(--display);
+  position: absolute;
+  top: 78%;
+  font: 400 clamp(12px, 12cqw, 28px)/1 var(--display);
   background: #ffe1a0;
-  padding: .3em .55em;
-  border: 3px solid #5d3727;
+  padding: .3em .45em;
+  border: 2px solid #5d3727;
   border-radius: .5em;
-  box-shadow: 0 4px #9e572f;
-  margin-top: -.15em;
+  box-shadow: 0 3px #9e572f;
 }
 .zoo .zoo-state { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden }
 .zoo [data-reaction] .sign { background: #ffdb3e }
 .zoo .signal {
-  font-size: .4em;
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  font-size: 24cqw;
   display: grid;
   place-items: center;
   height: 1.55em;
-  margin-bottom: .18em;
 }
 .zoo [data-reaction] .signal {
-  position: relative;
   width: 1.8em;
   background: white;
   border-radius: 50%;
@@ -140,8 +157,8 @@
 .zoo .tray button:active { transform: translateY(3px); background: #ffde73 }
 .zoo .tray .again { padding: .7em 2em; background: #92ea60; font-size: 24px }
 @media (orientation: portrait) {
-  .zoo .habitat { row-gap: 5svh }
-  .zoo .animal { width: 33.333%; font-size: min(22vw, 13svh, 150px) }
+  .zoo .habitat { row-gap: 2svh }
+  .zoo .animal { width: min(32.7%, 23svh); aspect-ratio: 5 / 7 }
 }
 @media (prefers-reduced-motion: no-preference) {
   .zoo [data-reaction="shake"] .face { animation: zoo-no .55s ease-in-out }

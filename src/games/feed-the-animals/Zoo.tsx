@@ -16,6 +16,40 @@ export function ZooCover() {
   )
 }
 
+function Pen({ face }: { face: string }) {
+  return (
+    <div className="pen" aria-hidden="true">
+      <svg viewBox="0 0 120 140" preserveAspectRatio="none" stroke="#683b28" strokeWidth="2" strokeLinejoin="round">
+        <ellipse cx="60" cy="118" rx="56" ry="9" fill="#33552f" opacity=".25" stroke="none"/>
+        <path d="M15 45H105L115 115H5Z" fill="var(--ground)"/>
+        <path d="M15 31H105V39H15Z M15 46H105V54H15Z" fill="#ecaa5d"/>
+        {[15, 45, 75, 105].map(x =>
+          <rect key={x} x={x - 4} y="24" width="8" height="34" rx="3" fill="#ffcd7d"/>)}
+        <path d="M15 36 4 99M105 36l11 63M15 51 4 114M105 51l11 63" strokeWidth="7"/>
+        <path d="M15 36 4 99M105 36l11 63M15 51 4 114M105 51l11 63" stroke="#edac61" strokeWidth="3"/>
+        <g fill="#315535" opacity=".28" stroke="none">
+          <ellipse cx="29" cy="69" rx="15" ry="4"/>
+          <ellipse cx="91" cy="69" rx="15" ry="4"/>
+          <ellipse cx="60" cy="102" rx="33" ry="7"/>
+        </g>
+      </svg>
+      <span>{face}</span><span>{face}</span>
+    </div>
+  )
+}
+
+function FrontFence() {
+  return (
+    <svg className="front-fence" aria-hidden="true" viewBox="0 0 120 140" preserveAspectRatio="none"
+      stroke="#683b28" strokeWidth="2" fill="#ffcb76">
+      <rect x="4" y="98" width="112" height="21" rx="3" fill="#dc8c46"/>
+      {[6, 19, 32, 45, 58, 71, 84, 97, 110].map(x =>
+        <rect key={x} x={x - 4} y="92" width="10" height="30" rx="3"/>)}
+      <rect x="2" y="102" width="116" height="8" rx="2" fill="#f0a95c"/>
+    </svg>
+  )
+}
+
 export function Zoo(controls: GameControls) {
   const [round, setRound] = useState(() => newRound())
   const { level, waiting, reaction, tray } = round
@@ -59,10 +93,12 @@ export function Zoo(controls: GameControls) {
           const full = !waiting.includes(animal)
           return (
             <div className="animal" key={animal.name} data-reaction={active ? reaction : undefined}>
+              <Pen face={animal.face}/>
               <span className="signal" aria-hidden="true">
                 {full ? '❤️' : active && (reaction === 'eat' ? animal.snack : '🍔')}
               </span>
               <span className="face" aria-hidden="true">{animal.face}</span>
+              <FrontFence/>
               <span className="sign">
                 {animal.name}
                 <span className="zoo-state">{full ? ' is full' : active ? ' is hungry' : ' is waiting'}</span>
