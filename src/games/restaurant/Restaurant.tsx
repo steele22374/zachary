@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useEffect, useState } from 'react'
 import { chime, note } from '../../shared/audio'
 import { cost, order, play, price, ready, shops, start, toppings } from './game'
@@ -30,10 +31,10 @@ function load(): State {
 }
 
 function Burger({ stack }: { stack: number[] }) {
-  return <div className="burger" aria-hidden="true">
+  return <div className="burger" style={{ '--layers': Math.max(6, stack.length) } as CSSProperties} aria-hidden="true">
     <i className="bottom"/>
     <i className="patty"/>
-    {stack.map(id => <i key={id} className={toppings[id].name}/>)}
+    {stack.map(id => <i key={id} className={toppings[id].name} style={{ backgroundColor: toppings[id].color }}/>)}
     <i className="bun"/>
   </div>
 }
@@ -78,7 +79,7 @@ export function Restaurant(controls: GameControls) {
         <p>Buy toppings, stack burgers and serve customers to grow your restaurant!</p>
         <button className="go" onClick={() => act('upgrade')}>Buy stand · ${next.cost}</button>
         <small>${cash - next.cost} left for toppings</small>
-      </section> : <section className="diner">
+      </section> : <section className="diner" style={level > 4 ? { '--trim': `hsl(${level * 47} 68% 44%)` } as CSSProperties : undefined}>
         <div className="awning" aria-hidden="true"/>
         <div className="customer" key={sold}>
           <span aria-hidden="true">{friends[sold % friends.length]}</span>
@@ -101,14 +102,15 @@ export function Restaurant(controls: GameControls) {
             </div>
           </div>
         </div>
-        <div className="pantry">
+        <div className="pantry" style={{ gridTemplateColumns: `repeat(${Math.min(level + 1, 5)}, minmax(0, 1fr))` }}>
           {toppings.slice(0, level + 1).map(({ name, icon, cost }, id) =>
-            <button key={id} disabled={play(state, id) === state} onClick={() => act(id)}>
+            <button key={id} className={request.includes(id) ? 'requested' : undefined}
+              disabled={play(state, id) === state} onClick={() => act(id)}>
               <span>{icon}</span>{name}<b>{stack.includes(id) ? '✓ Added' : 'Buy $' + cost}</b>
             </button>)}
         </div>
         <footer>
-          <div><b>{sold}&nbsp;served</b><br/>{'★'.repeat(level)}</div>
+          <div><b>{sold}&nbsp;served</b><br/>★ Level {level}</div>
           {next ? <>
             <div><b>{next.name}</b><br/>Unlock {toppings[level + 1].icon}
               <small>{stack.length ? 'Finish your burger first' : 'Keep $' + reserve + ' for toppings'}</small>

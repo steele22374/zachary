@@ -27,7 +27,7 @@ test('extras add profit and never use money needed to finish the order', () => {
 
 test('can grow through every restaurant and keep serving full stacks', () => {
   let state = start
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 300; i++) {
     state = play(state, 'upgrade')
     const items = order(state)
     assert.ok(items.length && state.cash >= cost(items))
@@ -40,5 +40,26 @@ test('can grow through every restaurant and keep serving full stacks', () => {
   }
   assert.equal(state.level, shops.length)
   assert.equal(state.level + 1, toppings.length)
-  assert.equal(state.sold, 50)
+  assert.equal(state.sold, 300)
+})
+
+test('a saved Burger Palace can expand to four rows and sell a 20-layer burger', () => {
+  let state = { ...start, level: 4, sold: 25, cash: 50000 }
+  while (state.level < shops.length) {
+    const next = play(state, 'upgrade')
+    assert.equal(next.level, state.level + 1)
+    state = next
+  }
+  assert.equal(play(state, 'upgrade'), state)
+  const before = state.cash
+  for (let id = 0; id < 20; id++) state = play(state, id)
+  assert.equal(state.stack.length, 20)
+  assert.equal(play(state, 'serve').cash, before + 290)
+  const requested = new Set<number>()
+  for (let sold = 0; sold < 100; sold++) {
+    const ticket = order({ ...state, sold })
+    assert.ok(ticket.length <= 5)
+    ticket.forEach(id => requested.add(id))
+  }
+  assert.equal(requested.size, toppings.length)
 })
