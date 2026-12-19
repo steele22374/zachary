@@ -1,4 +1,5 @@
-import { AnimalFace } from './AnimalFace'
+import type { Waste } from './game'
+import { ZooAnimal } from './AnimalFace'
 import { useEffect, useState } from 'react'
 import { chime, note } from '../../shared/audio'
 import { animalCount, families, levels, finishReaction, newRound, offer } from './game'
@@ -13,8 +14,24 @@ export function ZooCover() {
   return (
     <span className="zoo-cover" aria-hidden="true">
       {levels[0].slice(0, 3).map((animal, i) =>
-        <span key={animal.name}><AnimalFace name={animal.name} phase={i}/></span>)}
+        <span key={animal.name}><ZooAnimal name={animal.name} phase={i}/></span>)}
     </span>
+  )
+}
+
+function JunkPile({ waste }: { waste: Waste }) {
+  return (
+    <aside className="junk" aria-label="Junk pile">
+      <div className="scraps" aria-hidden="true">
+        {waste.recent.map((snack, i) => (
+          <span key={waste.count - waste.recent.length + i}>{snack}</span>
+        ))}
+      </div>
+      <div className="bin" aria-live="polite" aria-atomic="true">
+        Junk pile
+        <strong><span className="zoo-state">Food wasted </span>{waste.count}</strong>
+      </div>
+    </aside>
   )
 }
 
@@ -93,8 +110,9 @@ export function Zoo(controls: GameControls) {
           <div className="trophy" aria-hidden="true">🏆</div>
           <h2 role="status">You win!</h2>
           <p>You fed all {animalCount} animals across {levels.length} levels!</p>
+          <p>Food wasted · {round.waste.count}</p>
           <div className="parade" aria-hidden="true">
-            {levels.map(([animal], i) => <AnimalFace key={animal.name} name={animal.name} phase={i}/>)}
+            {levels.map(([animal], i) => <ZooAnimal key={animal.name} name={animal.name} phase={i}/>)}
           </div>
           <button className="again" onClick={() => setRound(newRound())}>Play again</button>
         </section>
@@ -112,8 +130,8 @@ export function Zoo(controls: GameControls) {
                     <span className="signal" aria-hidden="true">
                       {full ? '❤️' : active && (reaction === 'eat' ? animal.snack : '🍔')}
                     </span>
-                    <span className="face" aria-hidden="true">
-                      <AnimalFace name={animal.name} phase={pen * family.length + index}/>
+                    <span className="figure" aria-hidden="true">
+                      <ZooAnimal name={animal.name} phase={pen * family.length + index}/>
                     </span>
                     <span className="zoo-state">
                       {animal.position} {animal.name} {full ? 'is full' : active ? 'is hungry' : 'is waiting'}
@@ -125,6 +143,7 @@ export function Zoo(controls: GameControls) {
               <span className="sign">{family[0].name}</span>
             </div>
           ))}
+          <JunkPile waste={round.waste}/>
         </section>
         <section className="tray">
           <h2 role="status">

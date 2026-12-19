@@ -76,10 +76,14 @@ function shuffled<T>(animals: T[]) {
   return list
 }
 
-export function newRound(level = 0) {
+export const pileCapacity = 9
+export type Waste = { count: number, recent: string[] }
+
+export function newRound(level = 0, waste: Waste = { count: 0, recent: [] }) {
   const animals = levels[level]
   return {
     level,
+    waste,
     waiting: shuffled(families[level].flat()),
     tray: shuffled(animals),
     reaction: 'idle' as 'idle' | 'shake' | 'eat',
@@ -90,11 +94,15 @@ type Round = ReturnType<typeof newRound>
 
 export function offer(round: Round, food: string): Round {
   if (!round.waiting.length || round.reaction !== 'idle') return round
-  return { ...round, reaction: round.waiting[0].food === food ? 'eat' : 'shake' }
+  if (round.waiting[0].food === food) return { ...round, reaction: 'eat' }
+  const item = round.tray.find(choice => choice.food === food)
+  if (!item) return round
+  const recent = [...round.waste.recent, item.snack].slice(-pileCapacity)
+  return { ...round, reaction: 'shake', waste: { count: round.waste.count + 1, recent } }
 }
 
 export function finishReaction(round: Round): Round {
   const waiting = round.reaction === 'eat' ? round.waiting.slice(1) : round.waiting
-  if (!waiting.length && round.level + 1 < levels.length) return newRound(round.level + 1)
+  if (!waiting.length && round.level + 1 < levels.length) return newRound(round.level + 1, round.waste)
   return { ...round, waiting, reaction: 'idle' }
 }
