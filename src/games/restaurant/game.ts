@@ -43,16 +43,21 @@ export const shops = [
   { name: 'Lobster Land', cost: 2050 },
 ]
 
-export type State = { cash: number, level: number, sold: number, stack: number[] }
-export const start: State = { cash: 200, level: 0, sold: 0, stack: [] }
-export type Action = 'upgrade' | 'serve' | 'undo' | number
+export type Customer = { number: number, menu: number, stack: number[] }
+export type State = { cash: number, level: number, sold: number, customers: Customer[], active: number }
+export const start: State = { cash: 200, level: 0, sold: 0, customers: [], active: 0 }
+export type Action = 'upgrade' | 'serve' | 'undo' | number | { select: number }
 
-export function order({ level, sold }: State) {
-  if (!level) return []
-  const available = level + 1
-  // Keep the ticket small enough to read. Every unlocked topping can still be an extra.
-  const size = 1 + sold % Math.min(available, 5)
-  const first = Math.floor(sold / available) + sold
+function customer(number: number, menu: number, stack: number[] = []): Customer {
+  return { number, menu, stack }
+}
+
+// An order keeps the menu from when its customer arrived, even after an upgrade.
+export function order({ menu, number }: Customer) {
+  const available = menu + 1
+  const index = number - 1
+  const size = 1 + index % Math.min(available, 5)
+  const first = Math.floor(index / available) + index
   return Array.from({ length: size }, (_, i) => (first + i) % available)
 }
 
@@ -64,30 +69,69 @@ export function price(level: number, items: number[]) {
   return cost(items) + 10 * level + 5 * items.length
 }
 
-export function ready(state: State) {
-  return state.level > 0 && order(state).every(id => state.stack.includes(id))
+export function remainingCost(ticket: Customer) {
+  return cost(order(ticket).filter(id => !ticket.stack.includes(id)))
+}
+
+export function upgradeReserve({ level, customers, sold }: State) {
+  if (!shops[level]) return 0
+  const newcomer = customer(sold + level + 1, level + 1)
+  return Math.max(remainingCost(newcomer), ...customers.map(remainingCost))
 }
 
 export function play(state: State, action: Action): State {
-  const { cash, level, stack, sold } = state
+  const { cash, level, customers, active, sold } = state
+  const arrival = sold + level + 1
   if (action === 'upgrade') {
     const next = shops[level]
-    if (!next || stack.length || cash < next.cost + cost(order({ ...state, level: level + 1 }))) return state
-    return { ...state, level: level + 1, cash: cash - next.cost }
+    if (!next || cash < next.cost + upgradeReserve(state)) return state
+    return { ...state, level: level + 1, cash: cash - next.cost,
+      customers: [...customers, customer(arrival, level + 1)] }
   }
   if (!level) return state
+  if (typeof action === 'object') {
+    return customers[action.select] && action.select !== active ? { ...state, active: action.select } : state
+  }
+  const ticket = customers[active]
+  const { stack } = ticket
+  const updated = customers.slice()
+  if (action === 'serve') {
+    if (remainingCost(ticket)) return state
+    updated[active] = customer(arrival, level)
+    return { ...state, sold: sold + 1, customers: updated, active: (active + 1) % level,
+      cash: cash + price(level, stack) }
+  }
   if (action === 'undo') {
     if (!stack.length) return state
-    return { ...state, stack: stack.slice(0, -1), cash: cash + toppings[stack[stack.length - 1]].cost }
-  }
-  if (action === 'serve') {
-    if (!ready(state)) return state
-    return { level, sold: sold + 1, stack: [], cash: cash + price(level, stack) }
+    updated[active] = { ...ticket, stack: stack.slice(0, -1) }
+    return { ...state, customers: updated, cash: cash + toppings[stack[stack.length - 1]].cost }
   }
   if (!Number.isInteger(action) || action < 0 || action > level || stack.includes(action)) return state
   const remaining = cash - toppings[action].cost
-  // The stand supplies buns and patties. Keep enough for the requested toppings.
-  const missing = order(state).filter(id => id !== action && !stack.includes(id))
-  if (remaining < cost(missing)) return state
-  return { ...state, cash: remaining, stack: [...stack, action] }
+  updated[active] = { ...ticket, stack: [...stack, action] }
+  // Never spend the money needed to finish this customer's order.
+  if (remaining < remainingCost(updated[active])) return state
+  return { ...state, cash: remaining, customers: updated }
+}
+
+function validStack(stack: unknown, level: number) {
+  return Array.isArray(stack) && new Set(stack).size === stack.length &&
+    stack.every(id => Number.isInteger(id) && id >= 0 && id <= level)
+}
+
+export function restore(data: unknown): State {
+  if (!data || typeof data !== 'object') return start
+  const { cash, sold, level, active, customers, stack } = data as State & { stack?: number[] }
+  if (!Number.isInteger(level) || !shops[level - 1] || !Number.isSafeInteger(cash) || cash < 0 ||
+      !Number.isSafeInteger(sold) || sold < 0) return start
+  // Original saves have one burger. Keep it at the first seat and fill the others.
+  if (!customers && validStack(stack, level)) {
+    return { cash, sold, level, active: 0, customers: Array.from({ length: level },
+      (_, i) => customer(sold + i + 1, level, i === 0 ? stack : [])) }
+  }
+  if (!Array.isArray(customers) || customers.length !== level || !Number.isInteger(active) ||
+      !customers[active] || new Set(customers.map(c => c?.number)).size !== level ||
+      !customers.every(c => c && Number.isSafeInteger(c.number) && c.number > 0 && c.number <= sold + level &&
+        Number.isInteger(c.menu) && c.menu > 0 && c.menu <= level && validStack(c.stack, level))) return start
+  return { cash, sold, level, active, customers }
 }
