@@ -11,11 +11,24 @@ export function Bunny() {
         <path d="M69 53Q26 15 43 19Q54 21 77 51M89 48Q78 10 91 12Q99 14 95 47" stroke="none" fill="#ffb7c3"/>
       </g>
       <path d="M46 76C46 29 119 29 125 69C148 96 107 111 77 104Q41 99 46 76Z"/>
+      <g className="bunny-profile">
       <ellipse cx="91" cy="73" rx="5" ry="7" fill="#44243e" stroke="none"/>
       <circle cx="92" cy="70" r="2" fill="white" stroke="none"/>
       <ellipse cx="79" cy="85" rx="10" ry="5" fill="#ffacb8" stroke="none"/>
       <path d="M111 80Q117 90 123 80" strokeWidth="3" fill="none"/>
       <path d="M114 75L123 75L119 80Z" fill="#ee849d" strokeWidth="2"/>
+      </g>
+      <g className="bunny-glance" strokeWidth="3">
+        <ellipse cx="61" cy="84" rx="9" ry="5" fill="#ffacb8" stroke="none"/>
+        <ellipse cx="114" cy="84" rx="9" ry="5" fill="#ffacb8" stroke="none"/>
+        {[70,105].map(x => <g key={x} className={x === 105 ? 'bunny-eye' : ''}>
+          <ellipse cx={x} cy="71" rx="6" ry="8" fill="#44243e" stroke="none"/>
+          <circle cx={x+2} cy="68" r="2.4" fill="white" stroke="none"/>
+        </g>)}
+        <path d="M98 74Q105 65 112 74" fill="none" className="bunny-wink"/>
+        <path d="M82 77Q87 74 93 77L88 82Z" fill="#ff8999" strokeWidth="2"/>
+        <path d="M77 84Q82 91 88 82Q94 91 99 84" fill="none"/>
+      </g>
     </g>
   </svg>
 }

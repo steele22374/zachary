@@ -1,7 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type CSSProperties } from 'react'
 import { chime, note } from '../../shared/audio'
 import { Bunny, Flowers, Garden } from './Garden'
-import { colors, hideEggs, initial, patches, patterns, type Design } from './hunt'
+import { colors, hideEggs, initial, gardens, patchesFor, patterns, type Design } from './hunt'
 import { Icon } from '../../shared/Icons'
 import { SoundButton } from '../../shared/SoundButton'
 import type { GameControls } from '../../shared/types'
@@ -58,11 +58,12 @@ function Egg({ color, pattern, kind = 'egg' }: Design & { kind?: keyof typeof si
   </svg>
 }
 
-function Decoy({ design, variant }: { design: Design, variant: number }) {
+function Decoy({ design, variant, onMiss }: { design: Design, variant: number, onMiss: () => void }) {
   const [checked, setChecked] = useState(false)
   const kind = decoys[variant % decoys.length]
   return <button aria-label={kind} disabled={checked} onClick={() => {
     setChecked(true)
+    onMiss()
     note(370, 220, .15)
   }}>
     <Egg {...design} kind={kind}/>
@@ -77,30 +78,39 @@ export function EasterEggs(controls: GameControls) {
   const [selected, select] = useState(0)
   const [spots, setSpots] = useState<number[]>([])
   const [found, setFound] = useState<number[]>([])
+  const [level, setLevel] = useState(1)
+  const [misses, setMisses] = useState(0)
+  const [short, long] = gardens[level - 1]
+  const score = ((level - 1) * eggs.length + found.length) * 10
   const current = eggs[selected]
   const complete = found.length === eggs.length
 
   useEffect(() => {
     if (phase === 'hide') {
-      const timer = setTimeout(() => setPhase('hunt'), 2200)
+      const timer = setTimeout(() => setPhase('hunt'), 4000)
       return () => clearTimeout(timer)
     }
     if (phase === 'hunt' && complete) {
-      const timer = setTimeout(() => setPhase('won'), 800)
+      const timer = setTimeout(() => {
+        if (level === gardens.length) setPhase('won')
+        else hide(level + 1)
+      }, 900)
       return () => clearTimeout(timer)
     }
-  }, [phase, complete])
+  }, [phase, complete, level])
 
   function decorate(change: Partial<Design>) {
     setEggs(eggs.map((egg,i) => i === selected ? { ...egg, ...change } : egg))
     note(550, 880, .12)
   }
 
-  function hide() {
+  function hide(next: number) {
+    setLevel(next)
+    if (next === 1) setMisses(0)
     setFound([])
-    setSpots(hideEggs())
+    setSpots(hideEggs(next))
     setPhase('hide')
-    for (let i = 0; i < 5; i++) note(340, 680, .17, i * .4)
+    for (let i = 0; i < 5; i++) note(340, 680, .17, (i + 1) * .48)
   }
 
   function collect(i: number) {
@@ -112,8 +122,8 @@ export function EasterEggs(controls: GameControls) {
   return <main className="easter">
     <Garden/>
     <header>
-      <output aria-label="Points">⭐ {found.length * 10}</output>
-      {phase === 'hunt' && <strong>{found.length} / {eggs.length} eggs</strong>}
+      <output aria-label="Points">⭐ {score}</output>
+      {phase !== 'paint' && <strong className="egg-stats">Level {level}/{gardens.length} · Misses {misses}</strong>}
       <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
       <SoundButton {...controls}/>
     </header>
@@ -136,7 +146,7 @@ export function EasterEggs(controls: GameControls) {
         {patterns.map(pattern => <button key={pattern} aria-label={pattern} aria-pressed={current.pattern === pattern}
           onClick={() => decorate({ pattern })}><Egg color={current.color} pattern={pattern}/></button>)}
       </div>
-      <button className="egg-action" onClick={hide}>Hide my eggs!</button>
+      <button className="egg-action" onClick={() => hide(1)}>Hide my eggs!</button>
     </section>}
     {phase === 'hide' && <div className="egg-night" role="status">
       <div className="egg-stars" aria-hidden="true">
@@ -145,15 +155,19 @@ export function EasterEggs(controls: GameControls) {
         }}>✦</i>)}
       </div>
       <span>Shhh…<small>The bunny is hiding your eggs!</small></span>
-      <Bunny/>
+      <div className="egg-run"><Bunny/><i>♥</i></div>
+      {eggs.map((egg,i) => <div className="egg-stash" key={i} aria-hidden="true"
+        style={{ left: (12 + 19*i) + '%', bottom: (i%2 ? 7 : 19) + '%', animationDelay: (i+1)*.48 + 's' }}>
+        <Egg {...egg}/><Flowers variant={i}/>
+      </div>)}
     </div>}
     {phase === 'hunt' && <>
-      <h1>Find the eggs!</h1>
-      <div className="egg-field">
-        {patches.map(p => {
+      <h1>Find the eggs! · {found.length}/{eggs.length}</h1>
+      <div className="egg-field" style={{ '--short': short, '--long': long } as CSSProperties} inert={complete}>
+        {patchesFor(level).map(p => {
           const i = spots.indexOf(p)
           return <div className="egg-patch" key={p} style={{ animationDelay: (p * 7 % 12) * .09 + 's' }}>
-            {i < 0 && <Decoy design={eggs[(p + spots[0]) % eggs.length]} variant={p + spots[p % eggs.length]}/>}
+            {i < 0 && <Decoy onMiss={() => setMisses(count => count + 1)} design={eggs[(p + spots[0]) % eggs.length]} variant={p + spots[p % eggs.length]}/>}
             {i >= 0 && (found.includes(i) ? <b>+10</b> :
               <button aria-label={`Find egg ${i+1}`}
                 onClick={() => collect(i)}><Egg {...eggs[i]}/></button>)}
@@ -161,15 +175,15 @@ export function EasterEggs(controls: GameControls) {
           </div>
         })}
       </div>
-      <div className="egg-exit"><Bunny/></div>
+
     </>}
     {phase === 'won' && <section className="egg-studio">
       <Bunny/>
-      <h1>You found them all!</h1>
+      <h1>You win!</h1>
       <div className="egg-line">{eggs.map((egg,i) => <Egg key={i} {...egg}/>)}</div>
-      <h2>⭐ {found.length * 10} points</h2>
-      <button className="egg-action" onClick={hide}>Hide again!</button>
-      <button className="egg-back" onClick={() => { setFound([]); setPhase('paint') }}>Decorate again</button>
+      <h2>⭐ {score} points · {misses} {misses === 1 ? "miss" : "misses"}</h2>
+      <button className="egg-action" onClick={() => hide(1)}>Play again!</button>
+      <button className="egg-back" onClick={() => { setFound([]); setMisses(0); setLevel(1); setPhase('paint') }}>Decorate again</button>
     </section>}
   </main>
 }

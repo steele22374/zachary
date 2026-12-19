@@ -10,8 +10,15 @@ export const initial: Design[] = [
   { color: 'Blue', pattern: 'Flowers' },
 ]
 
-export const patches = Array.from({ length: 12 }, (_, i) => i)
-export function hideEggs() {
-  const available = [...patches]
+// Short and long sides of each garden, swapped when the screen rotates.
+export const gardens = [[3,4], [3,5], [4,5], [4,6], [5,6]] as const
+
+export function patchesFor(level: number) {
+  const [short, long] = gardens[level - 1]
+  return Array.from({ length: short * long }, (_, i) => i)
+}
+
+export function hideEggs(level: number) {
+  const available = patchesFor(level)
   return initial.map(() => available.splice(Math.floor(Math.random() * available.length), 1)[0])
 }
