@@ -5,7 +5,7 @@ import { FighterArt } from './Art'
 import { Icon } from '../../shared/Icons'
 import { ItemIcon } from './ItemIcon'
 import { aim, BattleEffects, type Effect, type Strike } from './BattleEffects'
-import { buy, damage, freezyReduction, hornBonus, initial, names, opponent, play, special, store, waitingFor, winner } from './game'
+import { buy, damage, freezyReduction, abilities, powers, initial, names, opponent, play, special, store, waitingFor, winner } from './game'
 import type { Fighter, Item, Move, Side, Special } from './game'
 import { impact, itemSound, launch } from './sound'
 import './style.css'
@@ -16,7 +16,9 @@ const storeKeys: Record<Item, string> = { freezy: '7', bomb: '8', dynamite: '9',
 const itemKeys: Record<Item, string> = { freezy: 'F', bomb: 'B', dynamite: 'D', nuke: 'N' }
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
-const badges = { distract: 'Cuddles!', charge: 'Charge!', miss: 'Cuddles!' }
+function badge(power: NonNullable<Special>) {
+  return power === 'miss' ? 'Cuddles!' : powers[power].label + '!'
+}
 
 function Unit({ unit, selected, shortcut, power, hit }: {
   unit: Fighter, selected: boolean, shortcut?: string, power: Special, hit: number
@@ -32,7 +34,7 @@ function Unit({ unit, selected, shortcut, power, hit }: {
       {!unit.hp && <b className="out">×</b>}
     </span>
     {power ? <span className="tag power">
-      <Icon name={power === 'charge' ? 'bolt' : 'heart'}/>{badges[power]}
+      <Icon name={power === 'miss' || power === 'distract' ? 'heart' : 'bolt'}/>{badge(power)}
     </span> : selected && <span className="tag">Ready!</span>}
     {unit.freezies > 0 && <span className="ice">
       <ItemIcon name="freezy"/>
@@ -206,8 +208,8 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
             const striking = unit.name === effect?.origin && effect.phase === 'out' && !cuddle
             const defending = unit.name === effect?.target.name && effect.phase === 'hit' && effect.special !== 'miss' && !effect.cuddle
             const hit = damage(unit, team.turn)
-            const power = unit.distracted || (current && !locked) ? special(unit, team.turn) : null
-            const status = power === 'miss' ? 'Cuddles! Next attack will miss' : power ? badges[power] : ''
+            const power = !waiting && (unit.distracted || (current && !locked)) ? special(unit, team.turn) : null
+            const status = power === 'miss' ? 'Cuddles! Next attack will miss' : power ? badge(power) : ''
             return (
               <button key={unit.name} className={`unit ${unit.rank} ${unit.hp ? '' : 'gone'}`}
                 ref={button => { if (shortcut) shortcuts.current[shortcut] = button }}
@@ -240,6 +242,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
     if (power === 'miss') prompt = 'Cuddles! This fighter will miss. Attack to break free or pick another.'
     else if (power === 'distract') prompt = 'Pick someone to cuddle! They’ll miss their next attack.'
     else if (power === 'charge') prompt = `Throw both horns! Pick a target for ${damage(fighter, game[side].turn)} damage.`
+    else if (power) prompt = `${badge(power)} ${powers[power].text} Pick a target!`
     else prompt = `Hit a ${names[other]} fighter without a shield!`
   }
   if (equipped) prompt = `Use ${store[equipped].name} on ${names[other]} or tap the item in your bag to save it!`
@@ -249,6 +252,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
     else if (effect.special === 'distract') prompt = 'Woof! Cuddles!'
     else if (effect.special === 'charge') prompt = 'Boomerang horns!'
     else if (effect.special === 'miss') prompt = 'Too busy cuddling to aim!'
+    else if (effect.special) prompt = `${badge(effect.special)} ${powers[effect.special].text}`
     else if (typeof effect.source === 'string') prompt = store[effect.source].name + '!'
     else prompt = `${names[effect.side]} attacks!`
   }
@@ -257,7 +261,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
     <div className="battle"><main>
       <header>
         <a href="#hub" className="circle" aria-label="Back to Game Hub"><Icon name="home"/></a>
-        <h1>Game <em>One</em><Icon name="bolt"/></h1>
+        <h1><em>Purple</em> vs <span>Red</span></h1>
         <SoundButton muted={muted} toggleSound={toggleSound}/>
         <button className="circle" aria-label="How to play" disabled={busy} onClick={() => open('help')}>?</button>
         <button className="circle" aria-label="Restart" disabled={busy} onClick={() => open('restart')}><Icon name="restart"/></button>
@@ -296,7 +300,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
           <ol>
             <li>Purple goes first. Tap or press <b>1–5</b> to pick your fighter. The numbers move to the other team. Press <b>1–5</b> again to attack. Press <b>Esc</b> to cancel.</li>
             <li>Minions start with 6 life and deal 2 damage. Mini bosses deal 3 and bosses deal 10.</li>
-            <li>On your turns <b>2, 4, 6…</b> look for a gold badge! The purple dog gives <b>Cuddles</b> when it hits. The other fighter gets so distracted by cuddles that it misses its next attack! Red’s spiky minion throws both horns like boomerangs for <b>{hornBonus} extra damage</b>.</li>
+            <li>Gold badges mean a power is ready. Attack with that fighter to use it. Count your team’s turns, including items. Minions power up every <b>2</b> turns, mini bosses every <b>3</b>, and bosses every <b>4</b>.</li>
             <li><Icon name="lock"/> Shielded fighters can't attack or be hit, even with items. Beat all the minions to reach the mini boss. Beat the mini boss to reach the boss.</li>
             <li>Each attack randomly earns 1, 2 or 3 diamonds. Get 5 extra for beating a minion or mini boss and 15 extra for a boss.</li>
             <li>Buy an item with <b>7 8 9 0</b> or tap it in the store. Pick an opponent to use it now or tap the selected item in your bag to save it. You can also press <b>Esc</b>.</li>
@@ -304,6 +308,16 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
             <li>Choose one move per turn. Attack with a fighter or use an item. You can still buy and save items before you make your move.</li>
             <li>One Freezy takes {freezyReduction} off the next hit. With two in your bag, select Freezy and tap <b>Use 2</b> or press <b>F</b> again to take off {2 * freezyReduction} in one move!</li>
           </ol>
+          <h2>Special powers</h2>
+          {(['purple','red'] as const).map(color=><div className="battle-guide" key={color}>
+            <h3>{names[color]}</h3>
+            {initial[color].units.map(unit=>{
+              const ability = powers[abilities[unit.name]]
+              return <div key={unit.name}><FighterArt name={unit.name}/>
+                <span><b>{ability.label} · Every {unit.interval} turns</b><br/>{ability.text}</span>
+              </div>
+            })}
+          </div>)}
           <p>Beat all five opponents to win!</p>
         </> : <>
           <h2>Start over?</h2>

@@ -365,3 +365,12 @@
   .battle footer { padding: 6px 0 12px }
   .battle .item { padding-block: 6px }
 }
+
+.battle header h1 span { color:var(--red) }
+.battle .battle-guide > div { display:flex; align-items:center; gap:12px; text-align:left; margin:10px 0 }
+.battle .battle-guide svg { width:48px; height:48px }
+.battle .battle-guide h3 { margin:12px 0 4px }
+@media (max-width:420px) {
+  .battle header h1 { font-size:5.6vw; white-space:nowrap }
+  .battle .power { font-size:2.65vw }
+}

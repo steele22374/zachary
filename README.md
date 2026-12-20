@@ -2,7 +2,7 @@
 
 [Play the games](https://steele22374.github.io/zachary/) in a browser. On iPad, open that link in Safari, tap **Share**, then **Add to Home Screen**. Look under **View More** if needed. Turn on **Open as Web App** if offered and tap **Add**.
 
-Tap a tile to play. The house button returns to the hub. A Game One match stays in memory while the page is open. Reloading the page starts a new match.
+Tap a tile to play. The house button returns to the hub. A Purple vs Red match stays in memory while the page is open. Reloading the page starts a new match.
 
 ## Add or revise a game from an iPad
 
@@ -25,13 +25,13 @@ The hub uses React, TypeScript and Vite. [src/main.tsx](src/main.tsx) loads the 
 ## How to add a game
 
 1. Create a folder under `src/games` using a unique URL-safe name.
-2. Export a `GameEntry` from its `index.ts` with an id, title, player count, cover and game component. See [Game One](src/games/game-one/index.ts) for an example.
+2. Export a `GameEntry` from its `index.ts` with an id, title, player count, cover and game component. See [Purple vs Red](src/games/game-one/index.ts) for an example.
 3. Import the entry in [src/menu/games.ts](src/menu/games.ts) and add it to the `games` array. The hub builds the tile and URL from that entry.
 4. Put tests next to the game code in files ending in `.test.ts`. Run `npm test` and `npm run build`.
 
 Use a link to `#hub` for Home. Use the shared sound controls and keep styles local to the game. Clean up listeners and timers in React effects so they stop while the game is hidden. Keep assets relative for GitHub Pages. Test touch input, including returning to the menu and reopening the game.
 
-## [Game One](https://steele22374.github.io/zachary/#game-one)
+## [Purple vs Red](https://steele22374.github.io/zachary/#game-one)
 
 A turn-based battle based on a paper game.
 
@@ -52,10 +52,12 @@ Tap the speaker at the top to mute or unmute the game. The browser generates the
 
 Minions can attack right away. On each team, the mini boss loses its shield once all three minions are out. The boss loses its shield once the mini boss is out. Shielded fighters cannot attack or be targeted by fighters or items.
 
-Each team's special move is ready on its own turns **2, 4, 6** and so on. Look for a gold badge and attack normally with that fighter. Using an item counts as a turn. Buying one does not.
+Minions power up every second team turn, mini bosses every third and bosses every fourth. Look for a gold badge and attack normally with that fighter. Using an item counts as a turn. Buying one does not.
 
 - **Purple dog (1)** deals its usual damage and gives its target **Cuddles**. The cuddled fighter misses its next attack, even a horn charge. It still earns attack diamonds. Picking a different fighter leaves Cuddles in place.
 - **Orange horns (5)** on Red throws both horns like boomerangs for 4 damage total instead of 2. Each Freezy still takes 2 off the attack.
+- Purple’s eye hits for 4 and adds a Freezy. The trio earns 3 extra diamonds. The ghost heals up to 2 life. The captain hits for 15 and heals up to 3 life.
+- Red’s shades hit for 3 and earn 1 extra diamond. The ninja steals up to 2 diamonds. The boxer hits for 6 and the tank hits for 18.
 
 Each attack has an equal chance to earn 1, 2 or 3 diamonds, including attacks with damaging items. A knockout earns the bonus below.
 
@@ -73,7 +75,7 @@ Freezies cost 2 diamonds each. Use one to reduce a fighter’s next attack by 2.
 
 With Node.js 24 and npm installed, run `npm ci` once, then `npm run dev`. Open the local URL Vite prints. Press Ctrl+C in the terminal to stop the server.
 
-Game One lives in [src/games/game-one](src/games/game-one). Edit [game.ts](src/games/game-one/game.ts) for the rules, [Art.tsx](src/games/game-one/Art.tsx) for the fighters and [GameOne.tsx](src/games/game-one/GameOne.tsx) for the board.
+Purple vs Red lives in [src/games/game-one](src/games/game-one). Edit [game.ts](src/games/game-one/game.ts) for the rules, [Art.tsx](src/games/game-one/Art.tsx) for the fighters and [GameOne.tsx](src/games/game-one/GameOne.tsx) for the board.
 
 ## Check the build
 
