@@ -372,3 +372,24 @@ test('AI safety decision blocks returned edits before GitHub writes',async t=>{
   assert.equal(config.DB.prepare('SELECT flag FROM prompt_log').first().flag,'AI safety review')
   assert.deepEqual(writes,[])
 })
+
+import { guidance, limitError } from './parents.mjs'
+test('429 diagnostics distinguish billing and throttling without exposing upstream details',async t=>{
+  assert.match(guidance({error:'OpenAI 429'}).help,/exact reason was not recorded/)
+  assert.equal(limitError({code:'private text',type:'another private value'}),'OpenAI 429')
+  assert.match(guidance({error:limitError({code:'rate_limit_exceeded'})}).help,/token rate/)
+  assert.match(guidance({error:limitError({code:'credit_balance_exhausted',type:'insufficient_quota'})}).help,/balance is exhausted/)
+  const config={...env,DB:db()}
+  await enqueue(config.DB,{game:'',idea:'Collect stars',title:'Stars',author:'Becca'},id)
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(url.includes('api.openai.com'))return Response.json({error:{code:'project_spend_limit_exceeded',message:'sensitive upstream text'}},{status:429})
+    if(url.endsWith('/commits/main'))return Response.json({sha:'main',commit:{tree:{sha:'tree'}}})
+    return Response.json({tree:[]})
+  })
+  await processNext(config)
+  const job=config.DB.prepare('SELECT state,error FROM jobs').first()
+  assert.equal(job.error,'OpenAI 429 project_spend_limit_exceeded')
+  assert.match(guidance(job).help,/project reached/)
+  assert.equal(job.state,'Needs attention')
+  assert.equal(config.DB.prepare('SELECT idea FROM prompt_log').first().idea,'Collect stars')
+})
