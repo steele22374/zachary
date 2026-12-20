@@ -1,3 +1,4 @@
+import { diagnosticTables, resume } from './diagnostics.mjs'
 import { auditSchema, review } from './audit.mjs'
 import { overview } from './activity.mjs'
 import { authorize, fingerprint } from './device.mjs'
@@ -13,6 +14,7 @@ export async function preferences(db){
 
 // Independent tables keep existing jobs and trusted devices intact.
 export async function ledger(db) {
+  await diagnosticTables(db)
   await auditSchema(db)
   await db.exec('CREATE TABLE IF NOT EXISTS ai_settings (id INTEGER PRIMARY KEY,choices TEXT)')
   await db.exec('CREATE TABLE IF NOT EXISTS ai_runs (id TEXT PRIMARY KEY,model TEXT,effort TEXT)')
@@ -84,6 +86,7 @@ export async function parent(request,env,route,data,reply,enqueue) {
   if (!allowed) return reply({error:'Too many tries. Wait 15 minutes or reset the PIN with the parent key.'},429)
   if (settings.verifier!==verifier) return denied()
   await db.prepare("DELETE FROM attempts WHERE source='dashboard'").run()
+  if(data.action==='resume')return resume(db,data.target,reply)
   if(['approve','decline','retry'].includes(data.action))return review(db,data,enqueue,reply)
   if(data.action==='ai'){
     if(!valid(data.ai?.create)||!valid(data.ai?.edit))return reply({error:'Choose a supported model and reasoning effort.'},400)
@@ -100,9 +103,9 @@ export async function parent(request,env,route,data,reply,enqueue) {
   await db.exec('CREATE TABLE IF NOT EXISTS devices (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL)')
   if (data.action==='revoke') await db.exec('DELETE FROM devices')
   const devices=await db.prepare('SELECT count(*) AS total FROM devices WHERE expires>unixepoch()').first()
-  const {results}=await db.prepare(`SELECT stamp,state,pr,error,game,title,author,kind,input,cached,output,usd,model,effort
-    FROM jobs LEFT JOIN charges USING(id) LEFT JOIN ai_runs USING(id) ORDER BY stamp DESC`).all()
-  const {results:prompts}=await db.prepare(`SELECT p.*,j.state,j.pr FROM prompt_log p
-    LEFT JOIN jobs j USING(id) ORDER BY p.stamp DESC,p.rowid DESC`).all()
+  const {results}=await db.prepare(`SELECT stamp,state,pr,error,game,title,author,kind,input,cached,output,usd,model,effort,stage,run,resumes
+    FROM jobs LEFT JOIN charges USING(id) LEFT JOIN ai_runs USING(id) LEFT JOIN build_steps USING(id) ORDER BY stamp DESC`).all()
+  const {results:prompts}=await db.prepare(`SELECT p.*,j.state,j.pr,j.error,b.stage,b.run,b.resumes,s.expires AS savedUntil FROM prompt_log p
+    LEFT JOIN jobs j USING(id) LEFT JOIN build_steps b USING(id) LEFT JOIN saved_edits s ON s.id=p.id AND s.expires>unixepoch() ORDER BY p.stamp DESC,p.rowid DESC`).all()
   return reply({...await overview(db),prompts,ai:await preferences(db),models,efforts,rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
 }
