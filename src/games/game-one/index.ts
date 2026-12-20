@@ -6,7 +6,7 @@ export const gameOne: GameEntry = {
   id: 'game-one',
   title: 'Purple vs Red',
   creator: 'Zachary',
-  players: '2 players',
+  players: '2 · Local or online',
   Cover: GameOneCover,
   Game: GameOne,
 }

@@ -1,3 +1,4 @@
+import { match } from './match.mjs'
 import { family } from './family.mjs'
 import { ledger, parent } from './parents.mjs'
 import { dashboard } from './dashboard.mjs'
@@ -61,6 +62,7 @@ export default {
     const url=new URL(request.url)
     const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}})
     if (request.method==='GET' && ['/','/parents'].includes(url.pathname)) return new Response(url.pathname==='/parents'?dashboard:page,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
+    if (url.pathname==='/pvr' && env.DB && env.PARENT_KEY) return match(request,env,reply)
     if (!env.DB || !env.OPENAI_API_KEY || !env.GITHUB_TOKEN || !(env.PARENT_KEY?.length>=12)) return reply({error:'Setup incomplete'},503)
     if (url.pathname==='/albums') return family(request,env,reply)
     if (request.method!=='POST' || request.headers.get('Origin')!==url.origin ||

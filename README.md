@@ -2,7 +2,13 @@
 
 [Play the games](https://steele22374.github.io/zachary/) in a browser. On iPad, open that link in Safari, tap **Share**, then **Add to Home Screen**. Look under **View More** if needed. Turn on **Open as Web App** if offered and tap **Add**.
 
-Tap a tile to play. The house button returns to the hub. A Purple vs Red match stays in memory while the page is open. Reloading the page starts a new match.
+Tap a tile to play. The house button returns to the hub. Purple vs Red starts in same-device mode and keeps your local board while the page stays open.
+
+## Play Purple vs Red online
+
+1. Both players open Purple vs Red and tap Play online. One chooses Start a game as Purple.
+2. Share the four-digit code privately with the other player. They enter it and choose Join as Red. The first player to enter the code takes that seat. No family login is needed.
+3. Purple moves first. Each player controls their own team. The room waits ten minutes for an opponent and expires after an hour without a move. Reload the same tab to reconnect. Leave ends the match for both players. At the end both players can choose Rematch.
 
 ## Add or revise a game from an iPad
 

@@ -34,3 +34,9 @@ The dashboard lists up to 180 recent requests. New requests retain game, creator
 Dream House and Frosty share a family connection. In either book select Family pictures, then Connect with Game Studio. A trusted Studio browser can issue a one-use pass valid for five minutes. If the new window doesn’t return automatically, enter its code in the book. Keep the code private. The hub stores a separate random album credential. That credential cannot authorize builds or view parent settings.
 
 Only photos explicitly shared appear in D1. The gallery is a read-only snapshot for viewers. Room pictures omit other rooms and outside pictures omit the interior. Removing the local original does not unshare the copy. Use Stop sharing in the original browser before clearing browser data. Forgetting a trusted device or revoking it in the parent dashboard blocks its linked gallery access. Reconnect when trust expires. For a different host update both the allowed origin and the Studio message target.
+
+## Purple vs Red multiplayer
+
+The /pvr endpoint runs the same game.ts rules as local play, with D1 holding temporary matches. Deploy this Worker with Wrangler whenever game-one/game.ts changes so both sides stay in sync. The Worker import resolves relative to the repository. Run `node --test studio/*.test.mjs` from the root with Node 24.
+
+A random four-digit room code is valid for the first guest only. Hosting and joining are limited to twelve attempts per minute per address. A separate private token kept in each tab identifies its seat. The server validates each move against the room revision. No family credential or API credit is required. Leave deletes the match. Expired matches are inaccessible and cleaned up on subsequent room creation or join.
