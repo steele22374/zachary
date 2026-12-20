@@ -1,3 +1,4 @@
+import { FamilyBook } from '../../shared/FamilyBook'
 import { useRef, useState, useEffect } from 'react'
 import { chime, note } from '../../shared/audio'
 import { deletePhoto, readPhotos, savePhoto, type Photo } from './album'
@@ -27,6 +28,7 @@ function load() {
 }
 
 export function PictureBook({ snowman }: { snowman?: Omit<Photo,'taken'> }) {
+  const [family,setFamily]=useState<'browse'|Photo>()
   const dialog = useRef<HTMLDialogElement>(null)
   const [photos,setPhotos] = useState(load)
   const [page,turn] = useState<number|null>(null)
@@ -73,6 +75,7 @@ export function PictureBook({ snowman }: { snowman?: Omit<Photo,'taken'> }) {
     setPhotos(load())
     turn(null)
     notify('')
+    setFamily(undefined)
     dialog.current?.showModal()
   }
 
@@ -82,11 +85,14 @@ export function PictureBook({ snowman }: { snowman?: Omit<Photo,'taken'> }) {
       📖{!!photos?.length && <b>{photos.length}</b>}
     </button>
     {notice && <span key={photos?.length} role="status" className="frost-notice">{notice}</span>}
-    <dialog ref={dialog} className="frost-album" aria-label="Frosty’s picture book">
+    <dialog onClose={()=>setFamily(undefined)} ref={dialog} className="frost-album" aria-label="Frosty’s picture book">
       <div className="frost-book-heading">
-        <h2>My picture book</h2>
+        <h2>{family?'Family pictures':'My picture book'}</h2>
         <button className="circle" aria-label="Close book" onClick={()=>dialog.current?.close()}>×</button>
       </div>
+      {family ? <FamilyBook game="frosty" photo={family==='browse'?undefined:family} Print={PhotoPrint}
+        read={raw=>readPhotos({getItem:()=>raw})[0]} back={()=>setFamily(undefined)}/> : <>
+      {page===null && <button className="family-open" onClick={()=>setFamily('browse')}>💛 Family pictures</button>}
       {!photos ? <p>Can’t open your pictures. Check browser storage.</p> :
         !photos.length ? <p>Build a snowman, then tap 📸 to save your first picture!</p> :
         page===null ? <div className="frost-prints">
@@ -105,9 +111,11 @@ export function PictureBook({ snowman }: { snowman?: Omit<Photo,'taken'> }) {
             <button onClick={()=>turn(null)}>All pictures</button>
             <button className="circle" aria-label="Next picture" disabled={page===photos.length-1} onClick={()=>turn(page+1)}>›</button>
           </div>
+          <button className="family-open" onClick={()=>setFamily(photos[page])}>Share with family</button>
           <button className="frost-trash" onClick={()=>confirm(true)}>Delete picture</button>
           </>}
         </>}
+      </>}
     </dialog>
   </>
 }

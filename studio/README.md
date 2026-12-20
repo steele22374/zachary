@@ -28,3 +28,9 @@ The parent password must be at least 12 characters. Use a unique random password
 Open /parents on the Worker, or follow Parent dashboard in the hub. Use the parent key once to set a six-digit PIN or to reset it after a key rotation. The PIN is checked on the server, independently of browser trust. Five wrong guesses trigger a shared cooldown of up to 15 minutes. Leaving the tab or waiting five minutes locks the dashboard.
 
 The dashboard lists up to 180 recent requests. New requests retain game, creator selection, status and reported token usage, without keeping the full idea after processing begins. Cost estimates use standard GPT-5 mini rates before credits. Missing usage is shown as a dash. Keep the pricing in parents.mjs in sync when changing models. The local limit starts at $50 when a PIN is set. It pauses new builds once the estimate reaches the limit, separate from OpenAI billing. An in-flight build can exceed it. Pause and browser revocation do not cancel builds already in progress.
+
+## Family picture books
+
+Dream House and Frosty share a family connection. In either book select Family pictures, then Connect with Game Studio. A trusted Studio browser can issue a one-use pass valid for five minutes. If the new window doesn’t return automatically, enter its code in the book. Keep the code private. The hub stores a separate random album credential. That credential cannot authorize builds or view parent settings.
+
+Only photos explicitly shared appear in D1. The gallery is a read-only snapshot for viewers. Room pictures omit other rooms and outside pictures omit the interior. Removing the local original does not unshare the copy. Use Stop sharing in the original browser before clearing browser data. Forgetting a trusted device or revoking it in the parent dashboard blocks its linked gallery access. Reconnect when trust expires. For a different host update both the allowed origin and the Studio message target.

@@ -1,3 +1,4 @@
+import { invitation } from './family.mjs'
 const name = '__Host-studio'
 const lifetime = 90 * 86400
 const encoder = new TextEncoder()
@@ -25,6 +26,7 @@ export async function authorize(request, env, route, key, reply) {
     return reply({trusted:false},200,cookie(''))
   }
   const trusted=!!hash && !!await db.prepare('SELECT 1 FROM devices WHERE hash=? AND expires>unixepoch()').bind(hash).first()
+  if (route==='/album-pass') return trusted ? invitation(env,hash,reply) : reply({error:'Trust this browser first.'},403)
   if (route==='/session') return reply({trusted})
   if (route==='/build' && trusted) return null
   if (!key || typeof key!=='string') return reply({error:'Enter the parent password.'},403)

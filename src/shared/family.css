@@ -1,0 +1,18 @@
+.family-book { text-align:center; font-size:17px; line-height:1.35 }
+.family-book h3,.family-book p { margin:10px auto; max-width:42ch }
+.fb-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:10px auto }
+.fb-actions button,.family-book .fb-main,.family-open {
+  font:650 16px/1.15 'Fredoka Variable',sans-serif; border:2px solid #372849;
+  padding:9px 13px; border-radius:16px; color:#302447; background:#efe6ff; box-shadow:0 3px #372849;
+  min-height:42px;
+}
+.family-open,.family-book .fb-main { background:#9eedda; margin:8px auto 14px; display:block }
+.family-book .fb-remove { background:#ffd2da }
+.family-book .fb-actions .fb-main { margin:0 }
+.family-book .fb-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(44%,176px),1fr)); gap:16px 10px }
+.fb-grid b { display:inline-block; font-size:15px; padding:3px 12px; margin-top:4px; background:#ffe07a; border-radius:16px }
+.family-book > .frost-print,.family-book > .dh-print-frame { width:min(100%,48dvh); margin:auto; padding:7px }
+.family-book > .dh-print-frame { width:min(100%,66dvh) }
+.family-book details { margin:16px 0 }
+.family-book input { display:block; margin:10px auto; width:90%; max-width:230px; font:inherit; padding:8px; border-radius:12px }
+.family-book summary { cursor:pointer }

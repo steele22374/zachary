@@ -8,6 +8,9 @@ main{max-width:450px;background:#fffaf2;border-radius:24px;padding:24px;margin:6
 textarea,input,button{display:block;font:inherit;width:100%;box-sizing:border-box;margin:10px 0;border:2px solid;border-radius:12px;padding:10px}
 button{background:#86eeab;font-weight:bold}a{color:#573bc4}#status{font-weight:bold}
 </style><main><h1>Game Studio</h1>
+<section id="album" hidden><h2>Family pictures</h2>
+<p>Link the picture books on this browser. Only connect a family device.</p>
+<button id="connect" hidden>Connect family books</button><p id="pass"></p></section>
 <p id="target"></p><section id="review" hidden>
 <label>Game idea<textarea rows="6" maxlength="1200" id="idea"></textarea></label>
 <p>Keep private details out of your idea. Building uses API credits and can publish your game.</p>
@@ -37,6 +40,7 @@ async function watch(id){
   } catch { el('status').textContent='Refresh to check this build.' }
 }
 function show(trusted){
+  el('connect').hidden=!trusted
   el('trusted').hidden=!trusted
   el('login').hidden=trusted
   el('once').hidden=el('review').hidden
@@ -55,6 +59,22 @@ el('forget').onclick=()=>session('forget')
 const fragment=location.hash.slice(1)
 if(!/^[a-f0-9]{32}$/.test(fragment)) session('session')
 if(/^[a-f0-9]{32}$/.test(fragment)) watch(fragment)
+else if(fragment==='family'){
+  el('album').hidden=false
+  el('connect').onclick=async()=>{
+    try {
+      const {code}=await post('album-pass',{})
+      el('pass').textContent='If the book doesn’t open, enter this one-time code in the game within 5 minutes. '+code
+      if(window.opener) window.opener.postMessage({albumCode:code},'https://steele22374.github.io')
+    } catch(e){el('status').textContent=e.message}
+  }
+  window.addEventListener('message',e=>{
+    if(e.origin==='https://steele22374.github.io' && e.source===window.opener && e.data==='linked'){
+      el('pass').textContent='Connected! Return to your picture book.'
+      window.close()
+    }
+  })
+}
 else if(fragment){
   history.replaceState(null,'','/')
   const draft=JSON.parse(decodeURIComponent(fragment))

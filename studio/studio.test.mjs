@@ -154,3 +154,47 @@ test('dashboard PIN is independent from browser trust, limits guesses and suppor
   assert.ok(!await enqueue(config.DB,draft,'three'))
   assert.equal((await (await call('data',{pin,action:'revoke'})).json()).devices,0)
 })
+
+import {clean} from './family.mjs'
+import {starter} from '../src/games/dream-house/house.ts'
+
+test('shared views omit private interiors and other rooms',()=>{
+  const one=clean('dream-house',{taken:1,house:starter,room:[1,0]})
+  assert.deepEqual(one.house.columns.flat(),[starter.columns[1][0]])
+  const outside=clean('dream-house',{taken:1,house:{...starter,outside:true}})
+  assert.ok(outside.house.columns.flat().every(r=>!r.items.length))
+  assert.throws(()=>clean('frosty',{taken:1,radii:[1,2,3]}))
+})
+
+test('one-use family link, duplicate protection, ownership, separate games and revoked device',async()=>{
+  const config={...env,DB:db()}
+  const origin='https://steele22374.github.io'
+  async function call(path,body,cookie='',from='https://example.org'){
+    const data=JSON.stringify(body)
+    return worker.fetch(new Request('https://example.org/'+path,{method:'POST',body:data,
+      headers:{Origin:from,Cookie:cookie,'Content-Type':'application/json','Content-Length':String(data.length)}}),config)
+  }
+  const album=(secret,action,extra={})=>call('albums',{secret,game:'dream-house',action,...extra},'',origin)
+  const first='a'.repeat(64),second='b'.repeat(64)
+  const cookie=(await call('trust',{key:config.PARENT_KEY})).headers.get('set-cookie').split(';')[0]
+  assert.equal((await call('album-pass',{})).status,403)
+  const invite=async()=>(await (await call('album-pass',{},cookie)).json()).code
+  const code=await invite()
+  assert.equal((await album(first,'connect',{code})).status,200)
+  assert.equal((await album(second,'connect',{code})).status,403)
+  assert.equal((await album(second,'list')).status,401)
+  const share=taken=>album(first,'share',{author:'Becca',photo:{house:starter,taken}})
+  assert.ok((await (await share(10)).json()).added)
+  assert.equal((await (await share(20)).json()).added,false)
+  await album(second,'connect',{code:await invite()})
+  const entries=async()=> (await (await album(second,'list')).json()).entries
+  const [view]=await entries()
+  assert.equal(view.mine,0)
+  assert.equal(view.photo.house.columns[0][0].name,'Living room')
+  assert.equal((await (await album(second,'list',{game:'frosty'})).json()).entries.length,0)
+  assert.equal((await album(second,'remove',{id:view.id})).status,403)
+  assert.equal((await album(first,'remove',{id:view.id})).status,200)
+  assert.equal((await entries()).length,0)
+  await call('forget',{},cookie)
+  assert.equal((await album(first,'list')).status,401)
+})
