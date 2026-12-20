@@ -27,7 +27,7 @@ The parent password must be at least 12 characters. Use a unique random password
 
 Open /parents on the Worker, or follow Parent dashboard in the hub. Use the parent key once to set a six-digit PIN or to reset it after a key rotation. The PIN is checked on the server, independently of browser trust. Five wrong guesses trigger a shared cooldown of up to 15 minutes. Leaving the tab or waiting five minutes locks the dashboard.
 
-The dashboard lists up to 180 recent requests. New requests retain game, creator selection, status and reported token usage, without keeping the full idea after processing begins. Cost estimates use standard GPT-5 mini rates before credits. Missing usage is shown as a dash. Keep the pricing in parents.mjs in sync when changing models. The local limit starts at $50 when a PIN is set. It pauses new builds once the estimate reaches the limit, separate from OpenAI billing. An in-flight build can exceed it. Pause and browser revocation do not cancel builds already in progress.
+The dashboard groups requests by month. New requests retain game, creator selection, status and reported token usage, without keeping the full idea after processing begins. Cost estimates use standard GPT-6.1 Terra rates before credits. Missing usage is shown as a dash. Keep the pricing in parents.mjs in sync when changing models. The local limit starts at $50 when a PIN is set. It pauses new builds once the estimate reaches the limit, separate from OpenAI billing. An in-flight build can exceed it. Pause and browser revocation do not cancel builds already in progress.
 
 ## Family picture books
 

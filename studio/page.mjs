@@ -34,7 +34,7 @@ async function post(route,body){
 async function watch(id){
   try{
     const data=await post('status',{id})
-    el('status').textContent=data.state+(data.error?' · '+data.error:'')
+    el('status').textContent=data.state+(data.error?' · '+data.error:'')+(data.help?' · '+data.help:'')
     if(data.pr){el('pr').href='https://github.com/steele22374/zachary/pull/'+data.pr;el('pr').hidden=false}
     if(['Queued','Building','Testing','Publishing'].includes(data.state)) setTimeout(()=>watch(id),12000)
   } catch { el('status').textContent='Refresh to check this build.' }

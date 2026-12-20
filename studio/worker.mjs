@@ -1,7 +1,7 @@
 import { activity } from './activity.mjs'
 import { match } from './match.mjs'
 import { family } from './family.mjs'
-import { ledger, parent } from './parents.mjs'
+import { guidance, ledger, parent } from './parents.mjs'
 import { dashboard } from './dashboard.mjs'
 import { authorize } from './device.mjs'
 import { build, check, validate } from './agent.mjs'
@@ -83,8 +83,8 @@ export default {
       }
       if (!/^[0-9a-f]{32}$/.test(id)) return reply({},400)
       if (url.pathname==='/status') {
-        const job=await env.DB.prepare('SELECT state,pr,error FROM jobs WHERE id=?').bind(id).first()
-        return job ? reply(job) : reply({},404)
+        const job=await env.DB.prepare('SELECT state,pr,error,kind FROM jobs LEFT JOIN charges USING(id) WHERE id=?').bind(id).first()
+        return job ? reply(guidance(job)) : reply({},404)
       }
       if (url.pathname!=='/build') return reply({},404)
       const queued=await enqueue(env.DB,draft,id)
