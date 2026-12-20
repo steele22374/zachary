@@ -12,7 +12,17 @@ export function saveName(value:string){
   if(name && (name.length>20 || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .’'_\u002D]*$/u.test(name))) throw Error('Start with a letter or number. Use a short nickname.')
   if(name) localStorage.setItem(deviceKey,name)
   else localStorage.removeItem(deviceKey)
+  noteVisit()
   return name
+}
+export function noteVisit(game?:string){
+  if(!studio)return
+  let secret
+  try{secret=localStorage.getItem(albumKey)||undefined}catch{/* anonymous open */}
+  if(!game&&!secret)return
+  void fetch(studio+'/activity',{method:'POST',credentials:'omit',keepalive:true,
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({game,secret,label:secret?deviceName():undefined})
+  }).catch(()=>{})
 }
 export function NameInput({value,change}:{value:string,change:(value:string)=>void}) {
   return <label className="hub-name">Device nickname
@@ -59,7 +69,7 @@ export function Device(){
       const secret=localStorage.getItem(albumKey)||(crypto.randomUUID()+crypto.randomUUID()).replaceAll('-','')
       localStorage.setItem(albumKey,secret)
       const response=await fetch(studio+'/albums',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({game:'frosty',action:'accept',code,secret})})
+        body:JSON.stringify({game:'frosty',action:'accept',code,secret,label})})
       const result=await response.json()
       if(!response.ok){warn(result.error||'Could not connect. Try again.');return}
       clearLink()
@@ -76,7 +86,7 @@ export function Device(){
         <h2>{code?'Join the family books?':'Name this device'}</h2>
         {code&&<p>You can see shared pictures, share your own and invite family to Dream House and Frosty.</p>}
         <NameInput value={value} change={change}/>
-        <p>Use a nickname, not a full name. It appears on new shared pictures and in online battles.</p>
+        <p>Use a nickname, not a full name. It appears on new shared pictures, in online battles and in the parent hub for registered browsers.</p>
         {error&&<p role="alert">{error}</p>}
         <button disabled={busy||!!code&&!value.trim()} onClick={save}>{busy?'Saving…':code?'Join family books':'Save name'}</button>
       </>}

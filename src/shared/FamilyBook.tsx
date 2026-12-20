@@ -47,7 +47,7 @@ export function FamilyBook<T>({game,photo,Print,read,back}:{
       }
       if(!secret){setStatus('link');return}
       const response=await fetch(studio+'/albums',{method:'POST',credentials:'omit',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({action,game,secret,...fields})})
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({action,game,secret,label:deviceName(),...fields})})
       const data=await response.json()
       if(!response.ok){
         setStatus(response.status===401||action==='connect'?'link':'error')
@@ -92,7 +92,7 @@ export function FamilyBook<T>({game,photo,Print,read,back}:{
       status==='link'? <>
         <h3>Link your family books</h3>
         <p>Connect once for Dream House and Frosty. Ask a grown-up if this browser isn’t trusted yet.</p>
-        <button className="fb-main" onClick={()=>{popup.current=window.open(studio+'/#family','_blank')}}>Connect with Game Studio ↗</button>
+        <button className="fb-main" onClick={()=>{popup.current=window.open(studio+'/#family?'+encodeURIComponent(deviceName()),'_blank')}}>Connect with Game Studio ↗</button>
         <details><summary>Have a one-time code?</summary>
           <input aria-label="Family book code" maxLength={12} value={code} onChange={e=>setCode(e.target.value.trim().toLowerCase())}/>
           <button disabled={!/^[0-9a-f]{12}$/.test(code)} onClick={()=>run('connect',{code})}>Connect</button>

@@ -1,4 +1,4 @@
-import { Device } from '../shared/Device'
+import { Device, noteVisit } from '../shared/Device'
 import { studio } from './studio'
 import { Creator } from './Creator'
 import { Activity, useEffect, useState } from 'react'
@@ -16,6 +16,11 @@ export default function Hub() {
   const [active, setActive] = useState(currentGame)
   const [opened, setOpened] = useState(() => new Set(active ? [active.id] : []))
   const [muted, setMuted] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => noteVisit(active?.id), 0)
+    return () => window.clearTimeout(timer)
+  }, [active])
 
   function toggleSound() {
     mute(!muted)
@@ -60,7 +65,7 @@ export default function Hub() {
         )}
         <Creator home/>
       </nav>
-      {studio && <a className="parent-link" href={studio+'/parents'} target="_blank" rel="noreferrer"><Icon name="lock"/> Parent dashboard</a>}
+      {studio && <a className="parent-link" href={studio+'/parent'} target="_blank" rel="noreferrer"><Icon name="lock"/> Parent hub</a>}
     </main>}
     {/* Keep opened matches in memory, with effects and keyboard listeners off in the hub. */}
     {games.map(({ id, Game }) => opened.has(id) &&

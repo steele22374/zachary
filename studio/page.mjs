@@ -22,7 +22,7 @@ button{background:#86eeab;font-weight:bold}a{color:#573bc4}#status{font-weight:b
 <small>Anyone using this browser can build games. Only trust a family device.</small></section>
 <section id="trusted" hidden>Trusted browser <button id="forget">Forget this browser</button></section>
 <p role="status" id="status"></p><a hidden id="pr">Open on GitHub</a>
-<p><a href="https://steele22374.github.io/zachary/">Return to the hub</a> · <a href="/parents">Parent dashboard</a></p></main>
+<p><a href="https://steele22374.github.io/zachary/">Return to the hub</a> · <a href="/parent">Parent hub</a></p></main>
 <script>
 const el=id=>document.getElementById(id)
 async function post(route,body){
@@ -46,9 +46,10 @@ function show(trusted){
   el('once').hidden=el('review').hidden
   el('submit').hidden=!trusted
 }
+let label
 async function session(route){
   try{
-    const data=await post(route,{key:el('key').value})
+    const data=await post(route,{label,key:el('key').value})
     show(data.trusted)
     el('status').textContent=route==='trust'?'Trusted! You can build without typing the password.':''
   }catch(e){ el('status').textContent=e.message }
@@ -57,13 +58,15 @@ async function session(route){
 el('trust').onclick=()=>session('trust')
 el('forget').onclick=()=>session('forget')
 const fragment=location.hash.slice(1)
-if(!/^[a-f0-9]{32}$/.test(fragment)) session('session')
+
 if(/^[a-f0-9]{32}$/.test(fragment)) watch(fragment)
-else if(fragment==='family'){
+else if(fragment==='family'||fragment.startsWith('family?')){
+  label=decodeURIComponent(fragment.slice(7))||undefined
+  history.replaceState(null,'','/#family')
   el('album').hidden=false
   el('connect').onclick=async()=>{
     try {
-      const {code}=await post('album-pass',{})
+      const {code}=await post('album-pass',{label})
       el('pass').textContent='If the book doesn’t open, enter this one-time code in the game within 5 minutes. '+code
       if(window.opener) window.opener.postMessage({albumCode:code},'https://steele22374.github.io')
     } catch(e){el('status').textContent=e.message}
@@ -78,6 +81,8 @@ else if(fragment==='family'){
 else if(fragment){
   history.replaceState(null,'','/')
   const draft=JSON.parse(decodeURIComponent(fragment))
+  label=draft.label||undefined
+  delete draft.label
   el('target').textContent=draft.game?'Improve '+draft.game:'Create '+draft.title+' by '+draft.author
   el('idea').value=draft.idea
   el('review').hidden=false
@@ -87,7 +92,7 @@ else if(fragment){
     el('submit').disabled=true
     draft.idea=el('idea').value
     try{
-      await post('build',{id,key:el('key').value,draft})
+      await post('build',{id,label,key:el('key').value,draft})
       el('review').hidden=true
       el('login').hidden=el('trusted').hidden=true
       history.replaceState(null,'','/#'+id)
@@ -96,4 +101,5 @@ else if(fragment){
     finally{ el('key').value='' }
   }
 } else el('target').textContent='Open a saved idea in the game hub to start.'
+if(!/^[a-f0-9]{32}$/.test(fragment)) session('session')
 </script></html>`

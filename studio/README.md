@@ -44,3 +44,9 @@ Name this device saves a nickname in the current browser. A player can change it
 The /pvr endpoint runs the same game.ts rules as local play, with D1 holding temporary matches. Deploy this Worker with Wrangler whenever game-one/game.ts changes so both sides stay in sync. The Worker import resolves relative to the repository. Run `node --test studio/*.test.mjs` from the root with Node 24.
 
 A random four-digit room code is valid for the first guest only. Hosting and joining are limited to twelve attempts per minute per address. A separate private token kept in each tab identifies its seat. The server validates each move against the room revision. No family credential or API credit is required. Leave deletes the match. Expired matches are inaccessible and cleaned up on subsequent room creation or join.
+
+## Parent hub
+
+Open the hub’s /parent shortcut or the Worker’s /parent route. /parents remains available for older bookmarks. The PIN unlocks a snapshot for five minutes or until the page is hidden. Lock and reopen to refresh. The family roster lists active album registrations separately from trusted Studio browsers. Studio receives the nickname when trusting, connecting books or building. The same browser may be listed twice. Names and previous picture credits are display labels, not verified identities.
+
+Game activity counts entries and reloads by UTC day and game, including guests. The public counter is best effort, rate limited and independent of builds. It stores no individual play history. Family browsers also update their name and last visit. The dashboard excludes revoked registrations. API figures come from Studio’s recorded token usage and estimated cost at build time. Missing usage, other API projects and ChatGPT activity are outside these totals.
