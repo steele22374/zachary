@@ -19,7 +19,7 @@ button{background:#86eeab;font-weight:bold}a{color:#573bc4}#status{font-weight:b
 <small>Anyone using this browser can build games. Only trust a family device.</small></section>
 <section id="trusted" hidden>Trusted browser <button id="forget">Forget this browser</button></section>
 <p role="status" id="status"></p><a hidden id="pr">Open on GitHub</a>
-<p><a href="https://steele22374.github.io/zachary/">Return to the hub</a></p></main>
+<p><a href="https://steele22374.github.io/zachary/">Return to the hub</a> · <a href="/parents">Parent dashboard</a></p></main>
 <script>
 const el=id=>document.getElementById(id)
 async function post(route,body){

@@ -141,3 +141,4 @@
   .hub .hub-title svg { display: none }
   .hub .tile:only-child { width: min(60vw, 83svh) }
 }
+.hub .parent-link { color:white; background:#21134c; padding:12px 20px; border:2px solid #c7b6ff; border-radius:30px; text-decoration:none }

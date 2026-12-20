@@ -1,3 +1,4 @@
+import { record } from './parents.mjs'
 // Only trusted code chooses the repository, paths, author, branch and workflow.
 const repo = 'steele22374/zachary'
 const workflow = 458744693
@@ -16,7 +17,7 @@ export function validate(draft) {
       typeof game !== 'string' || (game && !/^[a-z][a-z0-9-]{0,55}$/.test(game))) throw Error('Invalid idea')
   if (!game && (!['Zachary','Becca'].includes(author) || typeof title !== 'string' ||
       !title.trim() || title.length > 50 || !/^[\p{L}\p{N} ’'!?&-]+$/u.test(title))) throw Error('Invalid game')
-  return {game, idea:idea.trim(), title:game?'':title.trim(), author:game?'':author}
+  return {game, idea:idea.trim(), title:game?'':title.trim(), author:['Zachary','Becca'].includes(author)?author:''}
 }
 
 export function applyEdits(files, edits, creating) {
@@ -35,7 +36,7 @@ export function applyEdits(files, edits, creating) {
   return result
 }
 
-async function generate(env, idea, creating, files) {
+async function generate(env, idea, creating, files, jobId) {
   const response = await fetch('https://api.openai.com/v1/responses', {
     method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},
     body:JSON.stringify({
@@ -53,6 +54,7 @@ async function generate(env, idea, creating, files) {
   })
   if (!response.ok) throw Error('OpenAI '+response.status)
   const answer = await response.json()
+  await record(env.DB,jobId,answer.usage)
   if (answer.status !== 'completed') throw Error('Incomplete generation')
   const output = answer.output.find(o=>o.type==='message')?.content.find(c=>c.type==='output_text')
   return JSON.parse(output.text).edits
@@ -76,7 +78,7 @@ export async function build(env, job) {
     if (/^[\w-]+\.(tsx?|css)$/.test(name)) files[name]=await read(entry.path)
   }
   if (JSON.stringify(files).length>140000) throw Error('Game too large')
-  const edits = await generate(env, game ? idea : title+' — '+idea, !game, files)
+  const edits = await generate(env, game ? idea : title+' — '+idea, !game, files, job.id)
   const changes = applyEdits(files,edits,!game)
   const elements = Object.entries(changes).map(([name,content])=>({path:folder+name,content}))
   if (!game) {

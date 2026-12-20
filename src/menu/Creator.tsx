@@ -55,12 +55,12 @@ export function Creator({ home = false }: {home?: boolean}) {
         <button type="button" className="circle" aria-label="Close ideas" onClick={()=>dialog.current?.close()}>×</button>
         <small><Icon name="star"/> Idea book</small>
         <h2>{title ? 'Improve ' + title : 'Create a Game'}</h2>
-        {!game && <>
+        {!game &&
           <label>Game name<input required maxLength={50} value={draft.title} placeholder="Dragon Adventure" onChange={e=>change({title:e.target.value})}/></label>
-          <label>Created by<select required value={draft.author} onChange={e=>change({author:e.target.value})}>
+        }
+          <label>{game ? "Idea by" : "Created by"}<select required={!game} value={draft.author} onChange={e=>change({author:e.target.value})}>
             <option value="">Pick a creator</option><option>Becca</option><option>Zachary</option>
           </select></label>
-        </>}
         <label>{game ? 'What would you change?' : 'How do you play?'}
           <textarea required maxLength={1200} rows={4} value={draft.idea} onChange={e=>change({idea:e.target.value})}
             placeholder={game ? 'I want to add…' : 'Fly through clouds and collect ten stars to win!'}/>

@@ -1,3 +1,5 @@
+import { ledger, parent } from './parents.mjs'
+import { dashboard } from './dashboard.mjs'
 import { authorize } from './device.mjs'
 import { build, check, validate } from './agent.mjs'
 import { page } from './page.mjs'
@@ -10,12 +12,22 @@ const busy = "state IN ('Queued','Building','Testing','Publishing')"
 
 export async function enqueue(db, draft, id) {
   await db.exec(schema.replace(/\n/g,' '))
+  await ledger(db)
+  const clean=validate(draft)
   // One atomic statement prevents simultaneous submissions bypassing quotas.
-  return db.prepare(`INSERT INTO jobs(id,payload) SELECT ?,?
+  const queued=await db.prepare(`INSERT INTO jobs(id,payload) SELECT ?,?
     WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE ${busy})
+    AND NOT EXISTS (SELECT 1 FROM parents WHERE paused=1 OR budget<=(
+      SELECT coalesce(sum(usd),0) FROM charges JOIN jobs USING(id) WHERE stamp>=unixepoch('now','start of month')))
     AND (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of day')) < 5
     AND (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of month')) < 30
-    ON CONFLICT(id) DO NOTHING RETURNING id`).bind(id,JSON.stringify(validate(draft))).first()
+    ON CONFLICT(id) DO NOTHING RETURNING id`).bind(id,JSON.stringify(clean)).first()
+  if (queued) {
+    const game=clean.game||'game-'+id.slice(0,12)
+    await db.prepare('INSERT INTO charges(id,game,title,author,kind) VALUES (?,?,?,?,?)')
+      .bind(id,game,clean.title,clean.author,clean.game?'Edit':'New').run()
+  }
+  return queued
 }
 
 export async function processNext(env) {
@@ -47,13 +59,18 @@ export default {
   async fetch(request,env) {
     const url=new URL(request.url)
     const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}})
-    if (request.method==='GET' && url.pathname==='/') return new Response(page,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
+    if (request.method==='GET' && ['/','/parents'].includes(url.pathname)) return new Response(url.pathname==='/parents'?dashboard:page,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
     if (!env.DB || !env.OPENAI_API_KEY || !env.GITHUB_TOKEN || !(env.PARENT_KEY?.length>=12)) return reply({error:'Setup incomplete'},503)
     if (request.method!=='POST' || request.headers.get('Origin')!==url.origin ||
         request.headers.get('Content-Type')!=='application/json' ||
         !(Number(request.headers.get('Content-Length'))>0 && Number(request.headers.get('Content-Length'))<=10000)) return reply({},403)
     try {
-      const {key,draft,id}=await request.json()
+      const data=await request.json()
+      if (['/parent-info','/parent-setup','/parent-data'].includes(url.pathname)) {
+        await env.DB.exec(schema.replace(/\n/g,' '))
+        return await parent(request,env,url.pathname,data,reply)
+      }
+      const {key,draft,id}=data
       if (['/session','/forget','/trust','/build'].includes(url.pathname)) {
         const response=await authorize(request,env,url.pathname,key,reply)
         if (response) return response
@@ -65,7 +82,7 @@ export default {
       }
       if (url.pathname!=='/build') return reply({},404)
       const queued=await enqueue(env.DB,draft,id)
-      return queued ? reply({state:'Queued'},202) : reply({error:'A build is active, already submitted or over the request limit.'},429)
+      return queued ? reply({state:'Queued'},202) : reply({error:'Builds are paused, busy, already submitted or over the limit.'},429)
     } catch { return reply({error:'Check the game name and idea, then try again.'},400) }
   }
 }
