@@ -6,6 +6,7 @@ import { chime, note } from '../../shared/audio'
 import { Art } from './Furniture'
 import { Garden, Interior, itemStyle, Outside, Roof } from './Scene'
 import { dropInRoom, groups, key, maxFloors, palette, patterns, piece, place, readHouse, rooms, starter, type House, type Item, type Room } from './house'
+import { HouseBook } from './HouseBook'
 import './dream.css'
 
 export function Cover() {
@@ -61,6 +62,7 @@ export function DreamHouse(controls:GameControls) {
   const [tab,setTab] = useState('Cozy')
   const [remove,confirmRemove] = useState(false)
   const [preview,show] = useState<Item>()
+  const book = useRef<{newHouse:()=>void}>(null)
   const canvas = useRef<HTMLDivElement>(null)
   const pickup = useRef<{id:number, x:number, y:number, item:Item, moved:boolean} | null>(null)
   const [carried,carry] = useState<{item:Item, x:number, y:number, inside?:Item}>()
@@ -172,6 +174,18 @@ export function DreamHouse(controls:GameControls) {
     drag.current=null
     show(undefined)
   }
+  function switchHouse(next:House) {
+    if (!initial.saved) return false
+    try { localStorage.setItem(key,JSON.stringify(next)) }
+    catch { return false }
+    focus(next.columns.findIndex(c=>c.length),null)
+    if (next.outside) setTab('Siding')
+    history([])
+    forward([])
+    setHouse(next)
+    setSaved(true)
+    return true
+  }
   function wall() {
     focus(col,null)
     setTab('Siding')
@@ -186,9 +200,11 @@ export function DreamHouse(controls:GameControls) {
       <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
       <div><h1>{room?.name ?? 'Build a Dream House'}</h1>
         <small role="status">{saved?'✓ Saved here':'Saving unavailable'}</small></div>
+      <HouseBook ref={book} house={house} room={row===null?undefined:[col,row]} replace={switchHouse}/>
       <SoundButton {...controls}/>
     </header>
     <div className="dh-bar">
+      {!room && <button className="dh-new" onClick={()=>book.current?.newHouse()}>＋ New house</button>}
       {room && <button className="dh-house-done" onClick={()=>focus(col,null)}>✓ Done · House</button>}
       <button onClick={wall}>{outside?'See inside':'See outside'}</button>
       <button aria-label="Undo" disabled={!past.length} onClick={()=>undo(false)}>↶</button>
