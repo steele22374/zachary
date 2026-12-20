@@ -1,33 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { GameControls } from '../../shared/types'
 import { SoundButton } from '../../shared/SoundButton'
 import './Pizza.css'
 
+import { advance, clock, eat, fresh, go, moves, pads, spinTime, trick, type Round } from './party'
+
 const ink = '#382449'
-const moves = [
-  { name: 'Flip', icon: '↻', color: '#75e5ff', points: 80 },
-  { name: 'Twirl', icon: '✧', color: '#ff9acb', points: 100 },
-  { name: 'Star jump', icon: '★', color: '#ffe165', points: 120 }
-]
-const goal = 1200
-
-type Round = {
-  slices: number
-  score: number
-  phase: number
-  move: number
-  spin: number
-  combo: number
-  last: number
-  message: string
-  pop: number
-  end: 'play' | 'won' | 'float'
-  escape: number
-}
-
-function fresh(): Round {
-  return { slices: 0, score: 0, phase: 0, move: -1, spin: 0, combo: 0, last: -1, message: '', pop: 0, end: 'play', escape: 0 }
-}
 
 function Slice({ x = 0, y = 0, scale = 1 }: { x?: number; y?: number; scale?: number }) {
   return <g transform={`translate(${x} ${y}) scale(${scale})`} stroke={ink} strokeWidth="4" strokeLinejoin="round">
@@ -38,12 +16,12 @@ function Slice({ x = 0, y = 0, scale = 1 }: { x?: number; y?: number; scale?: nu
   </g>
 }
 
-function Kitty({ puff = 0, star = false, happy = false }: { puff?: number; star?: boolean; happy?: boolean }) {
+function Kitty({ puff = 0, star = false, happy = false, stride = 0 }: { puff?: number; star?: boolean; happy?: boolean; stride?: number }) {
   const r = 48 + puff * 6
   return <g stroke={ink} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
     <path d={`M${r - 12} 23 q45 24 50 -9 q3 -18 -12 -13 q-8 3 -5 11 q0 10 -26 0`} fill="#ff9748"/>
     {[-1, 1].map(side => <g key={side} transform={`scale(${side} 1)`}>
-      <path d={`M${r * .48} ${r * .56} q${star ? 39 : 16} ${star ? 13 : 30} 5 28 q-24 -2 -24 -24`} fill="#fff1d1"/>
+      <path d={`M${r * .48 + stride * 10} ${r * .56 + side*stride*6} q${star ? 39 : 16} ${star ? 13 : 30} 5 28 q-24 -2 -24 -24`} fill="#fff1d1"/>
       <path d={`M${r * .55} ${-r * .39} L${r * .79} ${-r - 15} Q${r * .85} ${-r - 24} ${r * .94} ${-r} L${r} ${-r * .12}`} fill="#ff9e42"/>
       <path d={`M${r * .66} ${-r * .57} L${r * .82} ${-r - 3} L${r * .9} ${-r * .43}`} stroke="none" fill="#ff8a9c"/>
     </g>)}
@@ -66,13 +44,15 @@ function Cloud({ x, y, s }: { x: number; y: number; s: number }) {
   return <g transform={`translate(${x} ${y}) scale(${s})`}><path d="M-65 15 Q-86 -13 -49 -22 Q-39 -64 -3 -50 Q24 -76 45 -38 Q82 -37 77 -9 Q105 13 68 19 H-53Z" fill="#dcf7ff"/><path d="M-65 7 Q-86 -18 -49 -26 Q-39 -67 -3 -54 Q24 -80 45 -42 Q82 -41 77 -13 Q105 8 68 10 H-53Z" fill="white"/></g>
 }
 
-function Park() {
+function Park({stretch}:{stretch:number}) {
   return <g>
+    <g transform={`scale(1 ${1/stretch})`}>
     <Cloud x={-260} y={110} s={1.1}/><Cloud x={227} y={148} s={.9}/><Cloud x={-410} y={203} s={1.4}/><Cloud x={430} y={70} s={1.3}/>
-    <g fill="none" strokeWidth="13" opacity=".85">{['#ff7491', '#ffb84b', '#fff282', '#74e4bb', '#a996ff'].map((c,i) => <path key={c} d={`M165 305 a${151-i*13} ${151-i*13} 0 0 1 ${302-i*26} 0`} stroke={c}/>)}</g>
+    </g>
+    <g transform={`translate(0 ${158*(1-1/stretch)}) scale(1 ${1/stretch})`} fill="none" strokeWidth="13" opacity=".85">{['#ff7491', '#ffb84b', '#fff282', '#74e4bb', '#a996ff'].map((c,i) => <path key={c} d={`M165 305 a${151-i*13} ${151-i*13} 0 0 1 ${302-i*26} 0`} stroke={c}/>)}</g>
     <path d="M-1200 330 Q-500 170 -262 267 Q-70 340 120 268 Q350 182 610 290 L1200 330 V600 H-1200Z" fill="#84dcae"/>
     <path d="M-1200 329 Q-300 248 0 319 Q340 245 1200 335 V600 H-1200Z" fill="#55c4a5"/>
-    {[-480,-368,-235,233,355,490].map((x,i) => <g key={x} transform={`translate(${x} ${345 + i%2*12})`}>
+    {[-480,-368,-235,233,355,490].map((x,i) => <g key={x} transform={`translate(${x} ${345 + i%2*12}) scale(1 ${1/stretch})`}>
       <rect x="-9" y="-79" width="18" height="92" rx="6" fill="#a06c69"/>
       <path d="M0 -34 C-72 -30 -60 -85 -40 -93 Q-36 -146 0 -143 Q38 -147 41 -94 Q75 -32 0 -34" fill={i%2 ? '#229e8f' : '#31b291'}/>
       <path d="M-32 -94 Q-28 -128 0 -129" stroke="#6fd89e" strokeWidth="10" strokeLinecap="round" fill="none"/>
@@ -80,7 +60,7 @@ function Park() {
     <path d="M-1200 348 Q0 320 1200 348 V800 H-1200Z" fill="#b7ec74"/>
     <path d="M-1200 404 Q0 360 1200 404 V800 H-1200Z" fill="#94dc69"/>
     {Array.from({length: 24}, (_,i) => <path key={i} d={`M${i*49-575} ${365+(i*31)%100} l5 5 5 -9`} stroke="#68be64" strokeWidth="4" strokeLinecap="round" fill="none"/>)}
-    {[-1,1].map(side => <g key={side} transform={`scale(${side} 1)`}>
+    {[-1,1].map(side => <g key={side} transform={`scale(${side} ${1/stretch})`}>
       <path d="M115 -22 Q255 122 540 -15" stroke={ink} strokeWidth="3.5" fill="none"/>
       {Array.from({length: 9}, (_,i) => {
         const t = (i+.55)/9
@@ -92,13 +72,13 @@ function Park() {
   </g>
 }
 
-function Trampoline({ squash }: { squash: number }) {
+function Trampoline({ squash, color='#ff75a5' }: { squash: number, color?:string }) {
   return <g stroke={ink} strokeWidth="6" strokeLinejoin="round">
     <ellipse cy="445" rx="204" ry="22" fill="#64bc68" stroke="none"/>
     {[-143,143].map(x => <path key={x} d={`M${x-14} 385 v46 q0 17 16 17 h17 v-14 h-14 v-49Z`} fill="#8d85bc"/>)}
     <g transform={`translate(0 ${squash})`}>
       <path d="M-191 374 V396 C-188 440 188 440 191 396 V374Z" fill="#7d4abc"/>
-      <ellipse cy="374" rx="191" ry="40" fill="#ff75a5"/>
+      <ellipse cy="374" rx="191" ry="40" fill={color}/>
       <ellipse cy="374" rx="160" ry="28" fill="#54427d" strokeWidth="4"/>
       <ellipse cy="374" rx="112" ry="18" fill="none" stroke="#9884d1" strokeDasharray="10 7" strokeWidth="3"/>
       <path d="M-166 392 q32 12 72 13 M92 405 q42 -3 72 -13" stroke="#ffbdd5" strokeWidth="6" strokeLinecap="round" fill="none"/>
@@ -107,44 +87,158 @@ function Trampoline({ squash }: { squash: number }) {
   </g>
 }
 
-function Scene({ game }: { game: Round }) {
-  const h = Math.sin(game.phase * Math.PI)
-  const puff = game.slices + (game.end === 'float' ? 1 : 0)
-  const bounce = (181 + puff*6)*h
-  const progress = game.spin > 0 ? 1-game.spin/.54 : 0
-  const wave = Math.sin(progress*Math.PI)
-  const y = 310 - puff*5 - bounce - game.escape*520
-  const angle = game.move === 0 ? progress*360 : game.move === 2 ? wave*16 : 0
-  const sx = game.move === 1 && game.spin > 0 ? Math.cos(progress*Math.PI*4) : 1
-  const squash = game.slices > 0 && h < .13 ? (1-h/.13)*9 : 0
-  return <svg className="pp-scene" width="100%" height="100%" viewBox="-250 0 500 470" aria-hidden="true">
-    <Park/>
-    <Trampoline squash={squash}/>
-    <ellipse cy={375+squash} rx={67-h*28} ry="10" fill="#302040" opacity=".48"/>
-    {game.spin > 0 && <g transform={`translate(0 ${y})`}>
-      {Array.from({length: 12},(_,i) => <g key={i} transform={`rotate(${i*30+progress*60}) translate(0 ${-65-progress*79})`} opacity={1-progress*.85}>
-        <path d="M0 -12 L3 -3 11 0 3 3 0 12 -3 3 -11 0 -3 -3Z" fill={['#ffef62','#fff','#ff719e'][i%3]} stroke={ink} strokeWidth="1.5"/>
-      </g>)}
-    </g>}
-    <g transform={`translate(0 ${y+squash}) rotate(${angle}) scale(${sx*(1+wave*.1)} ${1+wave*.1-squash*.012})`}>
-      <Kitty puff={puff} star={game.move === 2 && game.spin > 0} happy={game.spin > 0 || game.end === 'won'}/>
+const Scenery=memo(Park)
+const PizzaTable=memo(function CakeTable(){
+  return <g stroke={ink} strokeWidth="4" strokeLinejoin="round">
+    <ellipse cy="7" rx="96" ry="13" fill="#519b62" opacity=".48" stroke="none"/>
+    {[-65,65].map(x=><rect key={x} x={x-7} y="-63" width="14" height="70" rx="5" fill="#d48d63"/>)}
+    <path fill="#fff5d9" d="M-92 -62L-74 -95H74L92 -62V-21Q77 -10 62 -21Q46 -10 31 -21Q16 -10 0 -21Q-15 -10 -31 -21Q-46 -10 -62 -21Q-77 -10 -92 -21Z"/>
+    <path d="M-90 -62H90" strokeWidth="3"/>
+    {Array.from({length:9},(_,i)=><rect key={i} x={i*20-90} y={i%2?-41:-61} width="20" height="20" fill="#ff6763" stroke="none"/>)}
+    <ellipse cy="-79" rx="77" ry="23" fill="white"/>
+    <ellipse cy="-84" rx="68" ry="21" fill="#ec8c43"/>
+    <ellipse cy="-89" rx="62" ry="17" fill="#ffdf56" stroke="#bc5426" strokeWidth="3"/>
+    {[-45,-24,-9,14,32,47].map((x,i)=><ellipse key={x} cx={x} cy={-88+(i%2?4:-5)} rx="8" ry="4" fill="#e74739" stroke="none"/>)}
+    <g transform="translate(-14 -122) rotate(24)"><Slice scale={.87}/></g>
+    <g transform="translate(22 -134) rotate(-18)"><Slice scale={.93}/></g>
+  </g>
+})
+function Clock({seconds}:{seconds:number}){
+  return <g stroke={ink} strokeWidth="5" strokeLinecap="round">
+    <circle r="70" fill="#fa7b57"/>
+    <circle r="59" fill="#fff9db" strokeWidth="3"/>
+    {Array.from({length:12},(_,i)=><path key={i} d={i%3?'M0 -50v4':'M0 -51v10'} transform={`rotate(${30*i})`} strokeWidth={i%3?3:6}/>)}
+    <path d="M0 0V-30" transform={`rotate(${60+.5*seconds})`} strokeWidth="8"/>
+    <path d="M0 5V-43" transform={`rotate(${seconds*6})`} stroke="#ea4344"/>
+    <circle r="5" fill={ink}/>
+    <rect x="-62" y="48" width="124" height="51" rx="18" fill={seconds>=105?'#ffda51':'white'}/>
+    <text y="87" textAnchor="middle" fill={ink} stroke="none" fontSize="39">{clock(seconds)}</text>
+  </g>
+}
+
+function Puppy({time,second}:{time:number,second:boolean}){
+  const fur=second?'#c58a5c':'#fff0ca'
+  const ear=second?'#784338':'#b96c38'
+  const chew=time>.81&&time<1.68
+  const leave=time>=1.68
+  const t=leave?1-(time-1.68)/.8:Math.min(1,time/.81)
+  const x=second?1040-t*880:-185+227*t
+  const kick=Math.sin(time*26)
+  return <g transform={`translate(${x} ${(second?39:57)-Math.abs(kick)*6}) scale(${second!==leave?-.91:.91} .91)`} stroke={ink} strokeWidth="3.5" strokeLinejoin="round" fill={fur}>
+    <path d="M-21 -14 Q-52 -19 -46 -35 Q-41 -42 -36 -31 L-15 -23Z" transform={`rotate(${kick*22} -21 -14)`}/>
+    {[-1,1].map(i=><rect key={i} x={i*16-10} y="-12" width="13" height="18" rx="6" transform={`rotate(${kick*32*i} ${i*16-4} -10)`}/>)}
+    <ellipse cx="-5" cy="-20" rx="28" ry="17"/>
+    <g transform={`translate(22 ${chew?-13+kick*4:-32}) rotate(${chew?24:0})`}>
+      <path d="M9 -19Q34 -23 29 6Q25 14 15 4" fill={ear}/>
+      <rect x="-22" y="-23" width="44" height="43" rx="18"/>
+      <path d="M-13 -20Q-37 -22 -31 5Q-26 15 -16 6L-9 -13Z" fill={ear}/>
+      <path d="M3 8v9q5 14 10 0v-8" fill="#ff849c"/>
+      <ellipse cx="8" cy="7" rx="14" ry="9" fill="white"/>
+      <g fill={ink} stroke="none"><circle cx="-4" cy="-5" r="3.4"/><circle cx="15" cy="-5" r="3.4"/><ellipse cx="10" cy="3" rx="6" ry="4"/></g>
     </g>
-    {game.pop > 0 && <g transform={`translate(0 ${Math.max(47,y-103-puff*5)-(1-game.pop)*12})`} opacity={Math.min(1,game.pop*4)}>
-      <text textAnchor="middle" fontSize="28" fontWeight="900" fill="#fff573" stroke={ink} strokeWidth="7" paintOrder="stroke" strokeLinejoin="round">{game.message}</text>
-    </g>}
+  </g>
+}
+function Crumbs({age,index}:{age:number,index:number}){
+  const fall=Math.min(1,age*2.6)
+  return <g opacity={Math.min(1,(1.55-age)*5)}>
+    {[0,1,2,3].map(i=><circle key={i} cx={146+(i%2*59-79+13*Math.sin(index+i))*fall} cy={-75+(110+i*7)*fall*fall} r={4+i%2*2} fill={i%2?'#f55332':'#ffdb45'} stroke="#ac522d" strokeWidth="2"/>)}
+  </g>
+}
+
+function Pad({i,active,gold,squash}:{i:number,active:boolean,gold:boolean,squash:number}){
+  const {color,name}=pads[i]
+  return <g>
+    {active&&<ellipse rx="104" ry="30" fill="#fff" stroke="#fff" strokeDasharray="6 8" strokeWidth="7"/>}
+    <g transform="scale(.5 .67) translate(0 -374)">
+      {i===0?<Trampoline color={color} squash={squash}/>:<g transform={`translate(0 ${squash})`} stroke={ink} strokeWidth="6">
+        <ellipse cy="442" rx="194" ry="20" fill="#60b568" stroke="none"/>
+        <path d="M-185 374V419C-172 462 172 462 185 419V374Z" fill={i===1?'#3499ba':'#de4a69'}/>
+        {i===1?<path d="M-144 424l34 -28 34 35M76 431l34 -35 34 28" fill="none" stroke="#fff18e" strokeWidth="13"/>:
+          <path d="M-168 415l40 -17 42 39 50 -34 40 35 44 -35 46 32 36 -37 36 19" fill="none" stroke="#ffec85" strokeWidth="10"/>}
+        <ellipse cy="374" rx="185" ry="39" fill={color}/>
+        <ellipse cy="374" rx="135" ry="24" fill={i===1?'#266092':'#fff0ac'} strokeWidth="4"/>
+      </g>}
+    </g>
+    <g transform="translate(0 64)">
+      <rect x="-65" y="-21" width="130" height="42" rx="21" stroke={ink} strokeWidth="4" fill={active?color:'#fff9e5'}/>
+      <text fontSize="29" textAnchor="middle" y="10" fill={ink}>{name}</text>
+    </g>
+    {gold&&<g className="pp-prize"><path d="M0 -39L11 -14 39 -11 18 8 24 35 0 22 -24 35 -18 8 -39 -11 -11 -14Z" fill="#ffde37" stroke={ink} strokeWidth="4" strokeLinejoin="round"/>
+      <text textAnchor="middle" fontSize="20" y="7" fill={ink}>500</text></g>}
+  </g>
+}
+
+function Scene({g,ratio,travel}:{g:Round,ratio:number,travel:(i:number)=>void}){
+  const tall=ratio<1.32
+  const w=tall?660:1000
+  const h=Math.max(tall?510:409, Math.min(tall?855:600,w/ratio))
+  const y=h-108
+  const loc=tall?[[194,y],[350,y],[538,y-h*.19],[338,y-h*.39]]:[[238,y],[407,y],[643,y-h*.13],[875,y]]
+  const [ax,ay]=loc[g.from], [bx,by]=loc[g.to]
+  const jump=g.mode==='jump',running=g.mode==='run',floating=g.mode==='float'
+  const t=g.phase, arc=4*t*(1-t), time=g.elapsed
+  const stride=running?Math.sin(time*33):0
+  const step=running?t:jump?g.glide*g.glide*(3-2*g.glide):0
+  const x=ax+(bx-ax)*step
+  // Sprint at ground level, then spring up to the raised equipment.
+  const slope=running?(g.from===0?Math.max(0,(t-.52)/.48):Math.min(1,t/.48)):step
+  const floor=ay+(by-ay)*slope
+  const leap=running?Math.sin(Math.PI*slope)*42:0
+  const height=jump?Math.min(Math.max(38,floor-144),(g.from===2 ? .55 : g.from===3 ? .32 : .44)*h):0
+  const feet=floor-leap-arc*height-Math.abs(stride)*11-(floating?arc*(y-134):0)
+  const puff=g.slices+(jump?1:0)
+  const size=tall ? .72:.81
+  const cy=feet-(56+puff*3)*size
+  const progress=g.spin>0?1-g.spin/spinTime:0
+  const wave=Math.sin(Math.PI*progress)
+  const rotation=g.move===0?360*progress:g.move===3?-360*progress:wave*16
+  const scale=g.move===1?Math.cos(progress*4*Math.PI):1
+  const age=g.bites.length?time-g.puppies:-1
+  const selected=g.to
+  const clockScale=Math.min(tall?1.1:1,(y-155)/180)
+  const tableScale=Math.min(1,(y-166)/172)
+  return <svg className="pp-scene" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+    <g transform={`translate(${w/2} 0) scale(${w/1000} ${h/490})`}><Scenery stretch={Math.max(1,h*1000/(490*w))}/></g>
+    <g transform={`translate(${tall?91:110} ${12+clockScale*70}) scale(${clockScale})`}><Clock seconds={time}/></g>
+    <g transform={`translate(${tall?96:108} ${y}) scale(1 ${tableScale*.93})`} onClick={()=>travel(0)} className="pp-tap"><PizzaTable/></g>
+    {[2,1,3].map(n=><g key={n} className="pp-tap" onClick={()=>travel(n)} transform={`translate(${loc[n].join(' ')}) scale(${tall ? .86:1})`}>
+      <rect x="-110" y="-106" width="220" height="197" fill="transparent"/>
+      <Pad i={n-1} active={selected===n} gold={g.target===n} squash={jump&&g.from===n&&t<.12?16*Math.sin(t/.12*Math.PI):0}/>
+    </g>)}
+    <g pointerEvents="none">
+      {jump&&g.from===2&&t<.48&&<g transform={`translate(${x} ${cy+36}) scale(1 ${Math.sin(t/.48*Math.PI)})`}>
+        <path d="M-24 0Q-39 28 0 96Q39 28 24 0" fill="#ff7144" stroke={ink} strokeWidth="3"/>
+        <path d="M-15 0Q-23 20 0 66Q23 20 15 0" fill="#fff38e"/>
+      </g>}
+      <ellipse cx={x} cy={ay+(by-ay)*step} rx={39-arc*14} ry="8" fill="#272046" opacity=".35"/>
+      {jump&&g.to!==g.from&&g.to!==0&&<path d={`M${x} ${cy} Q${(x+bx)/2} ${cy-60} ${bx} ${by-10}`} stroke="white" strokeWidth="6" strokeDasharray="3 14" strokeLinecap="round" fill="none"/>}
+      {g.spin>0&&<g transform={`translate(${x} ${cy})`}>
+        {Array.from({length:10},(_,i)=><path key={i} transform={`rotate(${i*36+progress*70}) translate(0 ${-48-progress*64})`} d="M0 -14L4 -3 12 0 4 4 0 14 -4 4 -12 0 -4 -3Z" stroke={ink} strokeWidth="2" fill={moves[g.move].color} opacity={1-progress*.8}/>)}
+      </g>}
+      <g transform={`translate(${x} ${cy}) rotate(${rotation+stride*8}) scale(${(running&&bx<ax?-1:1)*size*scale} ${size*(1+wave*.14)})`}>
+        <Kitty puff={puff} star={g.spin>0&&g.move===2} stride={stride} happy={g.spin>0||g.pop>0}/>
+      </g>
+      {g.pop>0&&<text x={x} y={Math.max(33,cy-69-(.55-g.pop)*26)} fill="#fff16c" stroke={ink} strokeWidth="7" paintOrder="stroke" textAnchor="middle" fontSize="34">{g.message}</text>}
+      <g className="pp-cleanup" transform={`translate(0 ${y})`}>
+        {g.bites.map((b,i)=>time-b<1.55&&age<1.64&&<Crumbs key={i} age={Math.max(time-b,(age-.9)*2.1)} index={i}/>)}
+        {age>=0&&age<2.48&&<><Puppy time={age} second={false}/><Puppy time={age} second/></>}
+      </g>
+    </g>
   </svg>
 }
 
-export function Cover() {
-  return <svg width="100%" height="100%" viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <rect width="320" height="240" fill="#78dcfa"/>
-    <Cloud x={45} y={83} s={.76}/><Cloud x={280} y={137} s={.9}/>
-    <path d="M0 185 Q95 131 186 180 Q266 154 320 180 V240 H0Z" fill="#a9e96f"/>
-    <g transform="translate(160 -42) scale(.64)"><Trampoline squash={0}/></g>
-    <g transform="translate(158 104) rotate(-16) scale(1.02)"><Kitty puff={2} star happy/></g>
-    <g transform="translate(57 129) rotate(28)"><Slice scale={.82}/></g>
-    <g transform="translate(259 62) rotate(-30)"><Slice scale={.95}/></g>
-    <g fill="#ffed69" stroke={ink} strokeWidth="3" strokeLinejoin="round"><path d="M57 27 l5 13 13 5 -13 5 -5 13 -5 -13 -13 -5 13 -5Z"/><path d="M258 124 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5Z"/></g>
+export function Cover(){
+  return <svg className="pp-cover" viewBox="0 0 424 200" aria-hidden="true">
+    <rect width="424" height="200" fill="#71dbff"/>
+    <Cloud x={49} y={65} s={.8}/><Cloud x={351} y={92} s={.91}/>
+    <path d="M0 147Q89 90 222 145Q350 87 424 130V200H0Z" fill="#7acb89"/>
+    <path d="M0 151Q202 130 424 151V200H0Z" fill="#b0ed6a"/>
+    <g transform="translate(212 -50) scale(.55 .54)"><Trampoline squash={0}/></g>
+    <g transform="translate(203 78) rotate(-14) scale(.84)"><Kitty puff={2} star happy/></g>
+    <g transform="translate(76 73) rotate(-25)"><Slice scale={1.24}/></g>
+    <g transform="translate(340 128) rotate(18)"><Slice scale={1.1}/></g>
+    <g transform="translate(47 122)"><Puppy time={1.07} second={false}/></g>
+    {[116,284].map((x,i)=><path key={i} transform={`translate(${x} ${i?94:36})`} d="M0 -19L5 -5 17 0 5 5 0 19 -5 5 -17 0 -5 -5Z" stroke={ink} strokeWidth="3" fill="#ffe156"/>)}
   </svg>
 }
 
@@ -175,119 +269,103 @@ export function Game(props: GameControls) {
     } catch { /* Silent play is available without audio. */ }
   }
 
-  useEffect(() => {
-    let frame = 0
-    let previous = performance.now()
-    function tick(now: number) {
-      const dt = Math.min(.04, (now-previous)/1000)
-      previous = now
-      const g = state.current
-      if (g.phase > 0 || g.spin > 0 || g.pop > 0 || (g.end === 'float' && g.escape < 1)) {
-        g.spin = Math.max(0, g.spin-dt)
-        g.pop = Math.max(0, g.pop-dt*1.45)
-        if (g.end === 'float') g.escape = Math.min(1, g.escape+dt*.74)
-        else if (g.phase > 0) {
-          g.phase += dt/2.65
-          if (g.phase >= 1) {
-            g.phase = g.slices > 0 && g.end === 'play' ? .001 : 0
-            g.combo = 0
-            g.last = -1
-          }
-        }
-        setGame({...g})
+
+  const stage=useRef<HTMLDivElement>(null)
+  const [ratio,setRatio]=useState(1.8)
+  useEffect(()=>{
+    const observer=new ResizeObserver(([entry])=>{
+      const {width,height}=entry.contentRect
+      if(width&&height)setRatio(width/height)
+    })
+    observer.observe(stage.current!)
+    let frame=0
+    function update(now:number){
+      const g=state.current
+      if(g.started>=0&&g.mode!=='over'){
+        const stars=g.stars, prevSecond=Math.floor(g.elapsed), moving=g.mode!=='table'||g.bites.length>0
+        advance(g,now)
+        if(stars!==g.stars)tone(920)
+        if(g.elapsed>=120)[700,500,350].forEach((n,i)=>tone(n,.25,i*.15))
+        if(moving||prevSecond!==Math.floor(g.elapsed))setGame({...g})
       }
-      frame = requestAnimationFrame(tick)
+      frame=requestAnimationFrame(update)
     }
-    frame = requestAnimationFrame(tick)
-    return () => {
+    frame=requestAnimationFrame(update)
+    return ()=>{
+      observer.disconnect()
       cancelAnimationFrame(frame)
-      if (audio.current) void audio.current.close()
-      audio.current = null
+      if(audio.current)void audio.current.close()
+      audio.current=null
     }
-  }, [])
+  },[])
 
-  function eat() {
-    const g = state.current
-    if (g.end !== 'play') return
-    if (g.slices >= 5) {
-      g.end = 'float'
-      g.spin = 0
-      g.pop = 0
-      ;[300,400,520,660,820].forEach((n,i) => tone(n,.23,i*.11))
-    } else {
-      g.slices++
-      if (!g.phase) g.phase = .001
-      g.message = g.slices === 5 ? 'FULL!' : 'Yum!'
-      g.pop = 1
-      tone(310+g.slices*45)
-      tone(510+g.slices*48,.12,.08)
+  function travel(i:number){
+    const g=state.current, now=performance.now()
+    advance(g,now)
+    if(i===0){
+      eat(g,now)
+      tone(g.mode==='float'?160:270+g.slices*52)
+    }else{
+      go(g,i)
+      tone(400+i*45)
     }
     setGame({...g})
   }
-
-  function trick(i: number) {
-    const g = state.current
-    if (g.end !== 'play' || g.slices < 1 || g.spin > 0 || g.phase < .07 || g.phase > .79) return
-    g.combo = g.last === i ? 1 : g.combo+1
-    g.last = i
-    g.move = i
-    g.spin = .54
-    g.slices--
-    const points = moves[i].points*g.combo
-    g.score += points
-    g.message = `${g.combo > 1 ? `×${g.combo} ` : ''}+${points}`
-    g.pop = 1
-    tone(430+i*90)
-    tone(670+g.combo*75,.16,.1)
-    if (g.score >= goal) {
-      g.end = 'won'
-      ;[523,659,784,1047].forEach((n,j) => tone(n,.25,.2+j*.12))
+  function perform(i:number){
+    const g=state.current
+    advance(g,performance.now())
+    const old=g.score
+    trick(g,i)
+    if(g.score!==old){
+      tone(410+i*68)
+      tone(610+Math.min(g.combo,10)*44,.1,.06)
     }
     setGame({...g})
   }
-
-  function restart() {
-    state.current = fresh()
-    setGame({...state.current})
-    tone(440)
-  }
-
-  const ready = game.slices > 0 && game.phase >= .07 && game.phase <= .79 && game.spin <= 0 && game.end === 'play'
-  const finished = (game.end === 'float' && game.escape > .85) || (game.end === 'won' && game.spin === 0)
-  const hint = game.end === 'float' ? 'Up, up and away!' : game.end === 'won' ? 'Party champion!' : game.slices === 5 ? 'Full! Do a trick before eating more!' : !game.slices ? 'Eat a slice to start bouncing!' : ready ? 'Trick time! Switch moves for a combo!' : game.spin > 0 ? 'Woohoo!' : 'Get ready to bounce!'
-
+  const jumping=game.mode==='jump'
+  const ready=jumping&&game.spin===0&&game.phase<=.94
+  const hint=game.mode==='float'?'Too full! Float back down…':
+    game.mode==='run'?game.to?'Get ready to chain tricks!':'Back for more pizza!':
+    jumping?game.returning?'Heading back after this jump':game.slices===0?'Last jump! Finish your combo!':
+    game.combo?'Switch pads to keep your combo!':'Mix tricks! Aim for the ★ for +500':
+    game.slices===5?'Full! Pick a pad. One more slice makes you float!':
+    game.slices?'Eat up to 5 slices, then pick a pad!':'Tap Eat pizza to start · Party ends at 4:00'
   return <main className="pp-game">
     <header className="pp-header">
       <a href="#hub" className="circle pp-home" aria-label="Home"><svg width="26" height="26" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 14 15 3 27 14 V26 H19 V18 H11 V26 H3Z" fill="#ff9d49" stroke={ink} strokeWidth="3" strokeLinejoin="round"/></svg></a>
       <h1>Pizza <span>Party!</span></h1>
       <SoundButton {...props}/>
     </header>
-    <section className="pp-play" aria-label="Trampoline park">
-      <div className="pp-hud">
-        <div className="pp-card pp-score"><span>★ SCORE</span><strong>{game.score} <small>/ {goal}</small></strong><div className="pp-track"><div style={{width: `${Math.min(100,game.score/goal*100)}%`}}/></div></div>
-        <div className={`pp-card pp-fuel ${game.slices >= 5 ? 'pp-full' : ''}`}><span>PUFF POWER</span><div className="pp-slices" aria-label={`${game.slices} of 5 slices`}>{[0,1,2,3,4].map(i => <svg key={i} width="29" height="31" viewBox="-43 -44 86 88" style={{opacity: i < game.slices ? 1 : .2}}><Slice/></svg>)}</div><small>6th slice = float away!</small></div>
-      </div>
-      <div className="pp-stage"><Scene game={game}/></div>
-      <div className={`pp-hint ${game.slices === 5 ? 'pp-danger' : ''}`}>{hint}</div>
-    </section>
+    <div className="pp-hud">
+      <div className="pp-card"><span>Score</span><strong>{game.score.toLocaleString()}</strong></div>
+      <div className="pp-card pp-chain"><span>{game.combo?'Trick chain':'Best chain'}</span><strong>{game.combo?game.combo+' ('+Math.min(game.combo,10)+'×)':game.best}</strong></div>
+      <div className="pp-card"><span>Jump fuel</span><div className="pp-slices" aria-label={game.slices+' slices left'}>{[0,1,2,3,4].map(i=><svg key={i} viewBox="-43 -44 86 88" style={{opacity:i<game.slices?1:.17}}><Slice/></svg>)}</div></div>
+    </div>
+    <div ref={stage} className="pp-play" aria-label="Trampoline park">
+      <Scene g={game} ratio={ratio} travel={travel}/>
+    </div>
     <section className="pp-panel" aria-label="Game controls">
+      <div className="pp-hint">{hint}</div>
       <div className="pp-buttons">
-        <button type="button" className="pp-action pp-eat" onClick={eat} disabled={game.end !== 'play'}>
-          <svg width="46" height="46" viewBox="-45 -45 90 90" aria-hidden="true"><g transform="rotate(17)"><Slice/></g></svg>
-          <span>Eat pizza</span><small>{game.slices >= 5 ? 'Too full!' : '+1 puff'}</small>
+        <button className="pp-action pp-eat" disabled={game.mode!=='table'&&!jumping} onClick={()=>travel(0)}>
+          <svg viewBox="-44 -44 88 88"><Slice/></svg>{jumping?'To pizza':'Eat pizza'}
         </button>
-        {moves.map((m,i) => <button type="button" key={m.name} className="pp-action pp-move" style={{backgroundColor:m.color}} disabled={!ready} onClick={() => trick(i)}>
-          <b aria-hidden="true">{m.icon}</b><span>{m.name}</span><small>+{m.points} pts</small>
+        {pads.map((pad,i)=><button key={i} className="pp-action pp-pad" style={{background:pad.color}} onClick={()=>travel(i+1)}
+          disabled={game.mode==='table'?!game.slices:!jumping||game.glide>0||game.phase>=.9} aria-pressed={game.to===i+1}>
+          {game.target===i+1?'★ ':'↗ '}{pad.name}
+        </button>)}
+        {moves.map((move,i)=><button key={i} className="pp-action pp-move" disabled={!ready} onClick={()=>perform(i)} style={{background:move.color}}>
+          <b>{move.icon}</b><span>{move.name}</span><small>+{move.points}</small>
         </button>)}
       </div>
-      <p>Eat to bounce. Each trick uses 1 puff. Reach <strong>{goal} points</strong> to win!</p>
+      <p>1 slice = 1 jump · Mix moves for up to 10× points · Switch pads to chain jumps</p>
     </section>
-    {finished && <div className="pp-shade"><section className="pp-result" role="dialog" aria-modal="true" aria-label="Round complete">
-      <svg width="160" height="128" viewBox="-100 -85 200 165" aria-hidden="true"><g transform="rotate(-10)"><Kitty puff={game.end === 'won' ? 0 : 3} happy={game.end === 'won'} star/></g></svg>
-      <h2>{game.end === 'won' ? 'Party champion!' : 'You floated away!'}</h2>
-      <strong>★ {game.score} points</strong>
-      <p>{game.end === 'won' ? 'What a fantastic trampoline show!' : 'Do tricks to use your puffs before eating a sixth slice.'}</p>
-      <button type="button" className="pp-again" onClick={restart} autoFocus>Play again</button>
+    {game.mode==='over'&&<div className="pp-shade"><section role="dialog" aria-modal="true" aria-label="Party results" className="pp-result">
+      <svg viewBox="-100 -85 200 170"><Kitty puff={1} star happy/></svg>
+      <h2>4:00 · Party’s over!</h2>
+      <strong>★ {game.score.toLocaleString()} points</strong>
+      <p>{game.tricks} tricks · {game.stars} stars · Best chain {game.best}</p>
+      <button autoFocus className="pp-again" onClick={()=>{state.current=fresh();setGame({...state.current})}}>Play again</button>
     </section></div>}
   </main>
 }
