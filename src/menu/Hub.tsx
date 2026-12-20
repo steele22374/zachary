@@ -1,3 +1,4 @@
+import { Creator } from './Creator'
 import { Activity, useEffect, useState } from 'react'
 import { Icon } from '../shared/Icons'
 import { SoundButton } from '../shared/SoundButton'
@@ -36,7 +37,7 @@ export default function Hub() {
 
   return <>
     {!active && <main className="hub">
-      <SoundButton muted={muted} toggleSound={toggleSound}/>
+      <SoundButton home muted={muted} toggleSound={toggleSound}/>
       <h1 className="hub-title">
         <span>Zachary and Becca’s</span>{' '}
         <span><Icon name="star"/>Game Hub<Icon name="star"/></span>
@@ -52,6 +53,7 @@ export default function Hub() {
             </span>
           </a>
         )}
+        <Creator home/>
       </nav>
     </main>}
     {/* Keep opened matches in memory, with effects and keyboard listeners off in the hub. */}

@@ -1,0 +1,95 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {DatabaseSync} from 'node:sqlite'
+import worker,{enqueue,processNext} from './worker.mjs'
+import {applyEdits,validate} from './agent.mjs'
+
+function db() {
+  const sql=new DatabaseSync(':memory:')
+  return {
+    exec:query=>sql.exec(query),
+    prepare(query) {
+      const stmt=sql.prepare(query)
+      const bind=(...args)=>({first:()=>stmt.get(...args),run:()=>stmt.run(...args)})
+      return {...bind(),bind}
+    }
+  }
+}
+const draft={game:'game-one',idea:'Add a point'}
+const id='a'.repeat(32)
+const env={PARENT_KEY:'x'.repeat(32),GITHUB_TOKEN:'fake',OPENAI_API_KEY:'fake',DB:db()}
+function request(key,origin='https://example.org') {
+  const body=JSON.stringify({key,id,draft})
+  return new Request('https://example.org/build',{method:'POST',body,
+    headers:{Origin:origin,'Content-Type':'application/json','Content-Length':String(body.length)}})
+}
+test('no submissions without setup, correct origin and parent key',async()=>{
+  assert.equal((await worker.fetch(request(null),{})).status,503)
+  assert.equal((await worker.fetch(request(env.PARENT_KEY,'https://other.org'),env)).status,403)
+  assert.equal((await worker.fetch(request('bad'),env)).status,403)
+  assert.equal((await worker.fetch(request(env.PARENT_KEY),env)).status,202)
+  assert.equal((await worker.fetch(request(env.PARENT_KEY),env)).status,429)
+})
+test('reject unsafe paths, ambiguous replacements and network calls',()=>{
+  assert.throws(()=>validate({...draft,game:'../src'}))
+  for (const file of ['../evil.ts','index.ts','bad.test.ts','other.js']) {
+    assert.throws(()=>applyEdits({},[{file,before:'',after:'x'}],false))
+  }
+  assert.throws(()=>applyEdits({'game.ts':'xx'},[{file:'game.ts',before:'x',after:'y'}],false))
+  assert.throws(()=>applyEdits({},[{file:'Game.tsx',before:'',after:'fetch(url)'}],true))
+})
+test('daily and monthly quota, one build at a time',async()=>{
+  const store=db()
+  for(let i=0;i<5;i++){
+    assert.ok(await enqueue(store,draft,String(i)))
+    assert.ok(!await enqueue(store,draft,'next'))
+    store.exec("UPDATE jobs SET state='Live'")
+  }
+  assert.ok(!await enqueue(store,draft,'six'))
+  store.exec("WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<30) INSERT INTO jobs(id,state) SELECT 'test'||i,'Live' FROM n")
+  assert.ok(!await enqueue(store,draft,'over'))
+})
+for (const create of [true,false]) test('simulated GitHub and OpenAI '+(create?'new game':'edit'),async t=>{
+  const DB=db()
+  await enqueue(DB,create?{game:'',title:'Stars',author:'Becca',idea:'Collect stars'}:draft,id)
+  const row=()=>DB.prepare('SELECT * FROM jobs').first()
+  const file=create?'Game.tsx':'game.ts'
+  const path=create?'src/menu/games.ts':'src/games/game-one/game.ts'
+  let calls=0, merged=false
+  t.mock.method(globalThis,'fetch',async (url,opts)=>{
+    const body=opts.body && JSON.parse(opts.body)
+    const json=value=>Response.json(value)
+    if (url.includes('api.openai.com')) {
+      calls++
+      assert.equal(body.store,false)
+      assert.ok(!body.input.includes('Becca'))
+      const edits=[{file,before:create?'':'a',after:'b'}]
+      return json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({edits})}]}]})
+    }
+    if(url.endsWith('/commits/main'))return json({sha:'main',commit:{tree:{sha:'tree'}}})
+    if(url.includes('/git/trees/tree?'))return json({tree:[{path,type:'blob',sha:'source'}]})
+    if(url.endsWith('/git/blobs/source'))return json({content:btoa(create?'export const games = [abc]':'a')})
+    if(url.endsWith('/git/trees')){
+      assert.equal(body.tree.length,create?3:1)
+      assert.equal(body.tree.at(-1).path,path)
+      return json({sha:'tree2'})
+    }
+    if(url.endsWith('/git/commits'))return json({sha:'new'})
+    if(url.endsWith('/git/refs'))return json({})
+    if(url.endsWith('/pulls'))return json({number:1})
+    if(url.endsWith('/pulls/1'))return json({head:{sha:'new'},base:{sha:'main',ref:'main'},state:'open'})
+    if(url.includes('/runs?'))return json({workflow_runs:[{status:'completed',conclusion:'success'}]})
+    if(url.endsWith('/merge')){ merged=true; return json({merged,sha:'live'}) }
+    throw Error('unexpected call')
+  })
+  const config={...env,DB,AUTO_MERGE:'yes'}
+  await Promise.all([processNext(config),processNext(config)])
+  assert.equal(calls,1)
+  assert.equal(row().state,'Testing')
+  assert.equal(row().payload,null)
+  assert.ok(!merged)
+  await processNext(config)
+  assert.equal(row().state,'Publishing')
+  await processNext(config)
+  assert.equal(row().state,'Live')
+})
