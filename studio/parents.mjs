@@ -34,7 +34,25 @@ export async function record(db,id,usage,model) {
     .bind(input,cached,output,usd,id).run()
 }
 
+const limits={
+  rate_limit_exceeded:'The API request or token rate was too high. Wait before retrying. If it repeats, check the model’s rate limits.',
+  slow_down:'OpenAI requested slower traffic. Wait before submitting another build.',
+  credit_balance_exhausted:'The API credit balance is exhausted. Check the linked organization’s API billing before retrying.',
+  project_spend_limit_exceeded:'The OpenAI project reached its spending limit. Review its limits before retrying.',
+  organization_spend_limit_exceeded:'The OpenAI organization reached its spending limit. Review its limits before retrying.',
+  insufficient_quota:'Check the API credit balance and project and organization spending limits before retrying.'
+}
+export function limitError(error){
+  const code=[error?.code,error?.type].find(v=>typeof v==='string'&&Object.hasOwn(limits,v))
+  return code?'OpenAI 429 '+code:'OpenAI 429'
+}
+
 export function guidance(row) {
+  if(row.error?.startsWith('OpenAI 429')){
+    const code=row.error.split(' ')[2]
+    const help=Object.hasOwn(limits,code)?limits[code]:'OpenAI did not accept the request. The exact reason was not recorded. Check API billing, spending limits and model rate limits before retrying.'
+    return {...row,help}
+  }
   if(row.state!=='Needs attention'||row.error!=='OpenAI 404'||row.pr)return row
   const start=row.kind==='Edit'?'Open the game and tap the wand':'Open Create a Game'
   return {...row,help:'The AI model was unavailable. Nothing was published. '+start+' in the original browser, then choose Saved ideas on this device → your idea → Review & build. A new build uses API credits. If this happens again, check project access to the model selected in Parent Hub.'}

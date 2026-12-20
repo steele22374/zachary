@@ -2,7 +2,7 @@ import { concern, logPrompt, sender, warning } from './audit.mjs'
 import { activity } from './activity.mjs'
 import { match } from './match.mjs'
 import { family } from './family.mjs'
-import { guidance, ledger, parent, preferences } from './parents.mjs'
+import { guidance, ledger, parent, preferences, limitError } from './parents.mjs'
 import { dashboard } from './dashboard.mjs'
 import { authorize } from './device.mjs'
 import { build, check, validate } from './agent.mjs'
@@ -54,7 +54,8 @@ export async function processNext(env) {
       next=await build(env,job)
     } else if (job.state!=='Building') next=await check(env,job)
   } catch (e) {
-    next={state:'Needs attention', error:/^(GitHub|OpenAI) \d{3}$/.test(e.message)?e.message:'Build or validation failed'}
+    const limited=e.message?.startsWith('OpenAI 429')&&limitError({code:e.message.split(' ')[2]})===e.message
+    next={state:'Needs attention', error:limited||/^(GitHub|OpenAI) \d{3}$/.test(e.message)?e.message:'Build or validation failed'}
   }
   if (!next) return
   if(next.state==='Flagged')await db.prepare("UPDATE prompt_log SET flag='AI safety review' WHERE id=?").bind(job.id).run()

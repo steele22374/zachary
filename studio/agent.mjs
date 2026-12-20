@@ -1,4 +1,4 @@
-import { record, ledger, preferences } from './parents.mjs'
+import { record, ledger, preferences, limitError } from './parents.mjs'
 // Only trusted code chooses the repository, paths, author, branch and workflow.
 const repo = 'steele22374/zachary'
 const workflow = 458744693
@@ -54,6 +54,10 @@ async function generate(env, idea, creating, files, jobId, {model,effort}) {
       }}}
     })
   })
+  if(response.status===429){
+    const details=await response.json().catch(()=>null)
+    throw Error(limitError(details?.error))
+  }
   if (!response.ok) throw Error('OpenAI '+response.status)
   const answer = await response.json()
   await record(env.DB,jobId,answer.usage,model)
