@@ -69,3 +69,9 @@ export function readHouse(raw: string | null): House {
     ))) throw Error('Unreadable house')
   return h
 }
+
+// Use the inside edges of the room so the preview and saved positions agree.
+export function dropInRoom(item: Item, x: number, y: number, width: number, height: number) {
+  if (width <= 0 || height <= 0 || x < 0 || y < 0 || x > width || y > height) return
+  return place(item, x * 300 / width, y * 200 / height)
+}

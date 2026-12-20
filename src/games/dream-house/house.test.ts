@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { key, maxFloors, piece, place, readHouse, rooms, starter } from './house.ts'
+import { dropInRoom, key, maxFloors, piece, place, readHouse, rooms, starter } from './house.ts'
 
 test('house and furniture survive a save with all three columns filled', () => {
   const home={...starter,outside:true,roofStyle:2,columns:starter.columns.map((_,i)=>rooms.slice(i*maxFloors,(i+1)*maxFloors))}
@@ -23,4 +23,15 @@ test('dragging and resizing keep furniture inside the room', () => {
   const item=piece('Dragon',100,100,100)
   assert.deepEqual(place(item,-10,245),{...item,x:50,y:150})
   assert.deepEqual(place(item,325,-1),{...item,x:250,y:50})
+})
+
+test('drops use room coordinates on phones and desktops and stay inside the walls', () => {
+  const item = piece('Chair', 150, 100, 80)
+  for (const scale of [0.8, 1, 3]) {
+    assert.deepEqual(dropInRoom(item, 180*scale, 110*scale, 300*scale, 200*scale),
+      {...item, x:180, y:110})
+  }
+  assert.deepEqual(dropInRoom(item, 1, 200, 300, 200), {...item, x:40, y:160})
+  assert.equal(dropInRoom(item, 150, 201, 300, 200), undefined)
+  assert.equal(dropInRoom(item, -1, 100, 300, 200), undefined)
 })
