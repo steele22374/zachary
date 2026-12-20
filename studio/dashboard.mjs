@@ -45,6 +45,9 @@ h3{font-size:1rem;margin:18px 0 6px}
 #plays span:last-child{background:#7249c1}
 #gate button{margin:6px 0}
 @media(max-width:620px){main{padding:14px}.box,details{padding:14px}.cards{gap:8px}.cards>div{padding:12px;min-width:110px}.columns{gap:0}.cards b{font-size:1.35rem}}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+.choices label{margin:0;font-size:.88rem}.choices select{width:100%;margin-top:4px;background:white;color:inherit;font-size:16px}
+#history a{display:block;font-weight:650;padding:8px 0}
 </style>
 <main><button class="alt" id="lock" hidden>Lock</button><small>FAMILY GAME STUDIO</small><h1>Parent hub</h1>
 <section id="gate" hidden>
@@ -79,6 +82,16 @@ h3{font-size:1rem;margin:18px 0 6px}
 <h3>Daily spend</h3><div id="days"></div><small id="range"></small>
 <h3>Cost by creator</h3><div id="people"></div>
 <h3>Cost by game</h3><div id="games"></div></section>
+<section class="box"><h2>AI settings</h2>
+<small>Choose how Studio handles future requests. Existing builds keep their settings.</small>
+<h3>New games</h3><div class="choices">
+<label>Model<select id="createModel" aria-label="New game model"></select></label>
+<label>Reasoning effort<select id="createEffort" aria-label="New game reasoning effort"></select></label></div>
+<h3>Game updates</h3><div class="choices">
+<label>Model<select id="editModel" aria-label="Update model"></select></label>
+<label>Reasoning effort<select id="editEffort" aria-label="Update reasoning effort"></select></label></div>
+<p style="margin-top:14px"><small>Astra costs 8× as much per token as Terra. Higher effort can use more tokens and take longer.</small></p>
+<button id="saveAI">Save AI settings</button></section>
 <details><summary>Build limits and trusted devices</summary>
 <label>Monthly Studio limit in USD<input id="budget" type="number" min=".01" max="10000" step=".01"></label>
 <label><input id="paused" type="checkbox"> Pause new requests</label>
@@ -117,6 +130,7 @@ function lock(){
  rows=[];overview=null
  $('panel').hidden=$('lock').hidden=true
  for(const id of ['starts','tokenCount','requests','members','plays','playRange','usage','roster','builders','tokens','buildState','people','games','history','devices','month','days','counts','total','left','range','error']) $(id).replaceChildren()
+ for(const k of ['create','edit'])for(const field of ['Model','Effort'])$(k+field).replaceChildren()
  $('budget').value=''
  $('meter').value=0
  $('paused').checked=false
@@ -174,6 +188,16 @@ function activity(month,items,title,days){
  $('tokenCount').textContent=missing&&missing===items.length?'—':fmt(sum('input')+sum('output'))
  $('tokens').textContent=fmt(sum('input'))+' input ('+fmt(sum('cached'))+' cached) · '+fmt(sum('output'))+' output'+(missing?' · Usage missing for '+missing:'')
 }
+const namesAI={'gpt-6.3-astra':'GPT-6.3 Astra','gpt-6.1-terra':'GPT-6.1 Terra',low:'Low',medium:'Medium',high:'High',xhigh:'Extra high',max:'Max'}
+function showChoices(result){
+ for(const k of ['create','edit']){
+   for(const field of ['Model','Effort']){
+     const select=$(k+field),key=field.toLowerCase()
+     select.replaceChildren(...result[key+'s'].map(v=>new Option(namesAI[v],v)))
+     select.value=result.ai[k][key]
+   }
+ }
+}
 function draw(){
  const month=$('month').value,items=rows.filter(r=>monthOf(r)===month)
  const total=items.reduce((n,r)=>n+(r.usd||0),0)
@@ -200,8 +224,17 @@ function draw(){
    }
    for(const [name,value] of groups) line(id,name,value)
  }
- for(const r of items) line('history',(r.kind||'Build')+' · '+title(r),r.usd,
-   new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.input==null?'':' · '+fmt(r.input+r.output)+' tokens')+(r.error?' · '+r.error:'')+(r.pr?' · PR #'+r.pr:'')+(r.help?' · '+r.help:''))
+ for(const r of items){
+   const row=line('history',(r.kind||'Build')+' · '+title(r),r.usd,
+   new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.model?' · '+namesAI[r.model]+' / '+namesAI[r.effort]:'')+(r.input==null?'':' · '+fmt(r.input+r.output)+' tokens')+(r.error?' · '+r.error:'')+(r.pr?' · PR #'+r.pr:'')+(r.help?' · '+r.help:''))
+   if(r.kind==='New'&&r.title&&!r.pr&&['Needs attention','Timed out'].includes(r.state)){
+     const a=document.createElement('a')
+     a.href='https://steele22374.github.io/zachary/#retry='+encodeURIComponent(r.title)
+     a.textContent='Find saved idea to retry ↗'
+     a.target='_blank';a.rel='noreferrer'
+     row.firstChild.append(a)
+   }
+ }
 }
 async function unlock(){
  const gen=version,pin=$('pin').value
@@ -217,7 +250,7 @@ async function unlock(){
   }
   const result=await post('data',{pin})
   if(gen!==version)return
-  overview=result;roster()
+  overview=result;roster();showChoices(result)
   rows=result.rows; budget=result.budget
   $('budget').value=budget; $('paused').checked=result.paused
   $('devices').textContent=result.devices+' trusted browsers'
@@ -235,7 +268,8 @@ async function update(action){
  $('again').value=''
  if(!pin)return
  try{
-  await post('data',{pin,action,budget:Number($('budget').value),paused:$('paused').checked})
+  const choice=k=>({model:$(k+'Model').value,effort:$(k+'Effort').value})
+  await post('data',{pin,action,ai:{create:choice('create'),edit:choice('edit')},budget:Number($('budget').value),paused:$('paused').checked})
   lock();$('error').textContent='Saved. Dashboard locked.'
  }catch(e){$('error').textContent=e.message}
 }
@@ -246,6 +280,7 @@ function verify(action){
  $('verify').showModal()
 }
 $('cancel').onclick=()=>$('verify').close()
+$('saveAI').onclick=()=>verify('ai')
 $('save').onclick=()=>verify('limits')
 $('revoke').onclick=()=>verify('revoke')
 $('enter').onclick=unlock

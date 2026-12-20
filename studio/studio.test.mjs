@@ -61,7 +61,8 @@ for (const create of [true,false]) test('simulated GitHub and OpenAI '+(create?'
     const json=value=>Response.json(value)
     if (url.includes('api.openai.com')) {
       calls++
-      assert.equal(body.model,'gpt-6.1-terra')
+      assert.equal(body.model,'gpt-6.3-astra')
+      assert.equal(body.reasoning.effort,'medium')
       assert.equal(body.store,false)
       assert.ok(!body.input.includes('Becca'))
       const edits=[{file,before:create?'':'a',after:'b'}]
@@ -143,7 +144,7 @@ test('dashboard PIN is independent from browser trust, limits guesses and suppor
   assert.equal((await call('data',{pin})).status,429)
   assert.equal((await call('setup',{pin,key})).status,200)
   assert.ok(await enqueue(config.DB,draft,id))
-  await record(config.DB,id,{input_tokens:1000,input_tokens_details:{cached_tokens:500,cache_write_tokens:100},output_tokens:6000})
+  await record(config.DB,id,{input_tokens:1000,input_tokens_details:{cached_tokens:500,cache_write_tokens:100},output_tokens:6000},'gpt-6.1-terra')
   config.DB.exec("UPDATE jobs SET state='Needs attention'")
   const result=await (await call('data',{pin,action:'limits',paused:false,budget:0.01})).json()
   assert.equal(result.rows[0].usd,0.03055)
@@ -279,4 +280,30 @@ test('unavailable model points to the original saved idea without returning priv
   assert.equal(result.error,'OpenAI 404')
   assert.match(result.help,/Create a Game.*Saved ideas on this device/)
   assert.ok(!JSON.stringify(result).includes('private secret'))
+})
+
+test('only the parent can select models, captured at submission with model-specific costs',async()=>{
+  const config={...env,DB:db()}
+  const pin='012345'
+  async function call(data,route='data'){
+    const body=JSON.stringify(data)
+    return worker.fetch(new Request('https://example.org/parent-'+route,{method:'POST',body,
+      headers:{Origin:'https://example.org','Content-Type':'application/json','Content-Length':String(body.length)}}),config)
+  }
+  await call({pin,key:config.PARENT_KEY},'setup')
+  const defaults=(await (await call({pin})).json()).ai
+  const astra={model:'gpt-6.3-astra',effort:'medium'}
+  assert.deepEqual(defaults,{create:astra,edit:astra})
+  const ai={create:astra,edit:{model:'gpt-6.1-terra',effort:'high'}}
+  assert.equal((await call({action:'ai',ai})).status,403)
+  for(const bad of [{...astra,model:'unknown'},{...astra,effort:'none'},null]){
+    assert.equal((await call({action:'ai',pin,ai:{...ai,create:bad}})).status,400)
+  }
+  await call({action:'ai',pin,ai})
+  assert.deepEqual((await (await call({pin})).json()).ai,ai)
+  await enqueue(config.DB,{...draft,ai:astra},id)
+  await call({action:'ai',pin,ai:defaults})
+  assert.deepEqual(JSON.parse(config.DB.prepare('SELECT payload FROM jobs').first().payload).ai,ai.edit)
+  await record(config.DB,id,{input_tokens:1000,input_tokens_details:{cached_tokens:500,cache_write_tokens:100},output_tokens:6000},astra.model)
+  assert.equal(config.DB.prepare('SELECT usd FROM charges').first().usd,0.2444)
 })
