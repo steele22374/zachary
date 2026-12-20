@@ -58,7 +58,7 @@ export function readHouse(raw: string | null): House {
   if (!raw) return starter
   const h: House = JSON.parse(raw)
   const valid = (v: number, n: number) => Number.isInteger(v) && v >= 0 && v < n
-  if (!Array.isArray(h.columns) || h.columns.length !== 3 || !h.columns.flat().length ||
+  if (!Array.isArray(h.columns) || h.columns.length !== 3 || (h.outside && !h.columns.flat().length) ||
     typeof h.outside !== 'boolean' || ![h.siding,h.roof,h.door].every(c => valid(c,palette.length)) ||
     ![h.roofStyle,h.windows,h.yard].every(c => valid(c,3)) ||
     !h.columns.every(col => Array.isArray(col) && col.length <= maxFloors && col.every(r =>

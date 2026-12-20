@@ -16,7 +16,7 @@ test('all presets can load, and a new player has a starter house', () => {
 })
 test('an invalid save is detected before editing', () => {
   assert.throws(()=>readHouse('{'))
-  assert.throws(()=>readHouse(JSON.stringify({...starter,columns:[[],[],[]]})))
+  assert.throws(()=>readHouse(JSON.stringify({...starter,outside:true,columns:[[],[],[]]})))
   assert.throws(()=>readHouse(JSON.stringify({...starter,roof:200})))
 })
 test('dragging and resizing keep furniture inside the room', () => {
@@ -34,4 +34,9 @@ test('drops use room coordinates on phones and desktops and stay inside the wall
   assert.deepEqual(dropInRoom(item, 1, 200, 300, 200), {...item, x:40, y:160})
   assert.equal(dropInRoom(item, 150, 201, 300, 200), undefined)
   assert.equal(dropInRoom(item, -1, 100, 300, 200), undefined)
+})
+
+test('deleting the final room leaves a loadable lot',()=>{
+  const empty={...starter,columns:[[],[],[]]}
+  assert.deepEqual(readHouse(JSON.stringify(empty)),empty)
 })

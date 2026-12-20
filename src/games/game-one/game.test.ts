@@ -41,7 +41,7 @@ test('each team gets its special on turns 2 and 4, including after using an item
   const second = play(redTurn, { fighter: 1 }, 4)
   assert.equal(play(second, { fighter: 0 }, 2), second)
   assert.equal(special(second.purple.units[0], second.purple.turn), 'distract')
-  assert.equal(special(second.purple.units[4], second.purple.turn), null)
+  assert.equal(special(second.purple.units[4], second.purple.turn), 'jackpot')
   const hit = play(second, { fighter: 0 }, 0)
   assert.equal(hit.lastHit, 2)
   assert.equal(hit.red.units[0].distracted, true)
@@ -97,7 +97,7 @@ test('Freezy gives no diamonds and blocks the next minion attack without changin
     const after = play(frozen, { fighter: 0 }, 0, () => sample)
     assert.equal(after.lastHit, 0)
     assert.equal(after.purple.units[0].hp, 6)
-    assert.equal(damage(after.red.units[0], after.red.turn), 2)
+    assert.equal(damage(after.red.units[0], after.red.turn), 3)
     assert.equal(after.red.diamonds, reward)
   }
 })
@@ -250,7 +250,7 @@ test('Freezies stack over separate turns up to two and never go below zero', () 
   assert.equal(reply.purple.inventory.freezy, 1)
   const after = play(play(reply, { fighter: 0 }, 0), { fighter: 0 }, 0)
   assert.equal(after.purple.units[0].hp, 2)
-  assert.equal(damage(after.red.units[0], after.red.turn), 2)
+  assert.equal(damage(after.red.units[0], after.red.turn), 3)
 })
 
 test('both teams can play through all ranks to victory and collect each bonus', () => {
@@ -265,9 +265,77 @@ test('both teams can play through all ranks to victory and collect each bonus', 
       assert.notEqual(after, game)
       game = after
     }
-    assert.equal(winner(game), side)
-    assert.equal(game[side].diamonds, 35 + 23 * 2)
+    const victor = opponent(side)
+    assert.equal(winner(game), victor)
+    assert.equal(game[victor].diamonds, victor === 'purple' ? 76 : 77)
     assert.equal(buy(game, 'nuke'), game)
     assert.equal(play(game, { fighter: 2 }, 2), game)
   }
+})
+
+test('all ten fighters get distinct powers on their team’s rank schedule', () => {
+  const seen=new Set()
+  for (const u of [...initial.purple.units,...initial.red.units]) {
+    const interval={mini:2,middle:3,boss:4}[u.rank]
+    for (let turn=1;turn<=12;turn++) {
+      const power=special(u,turn)
+      if (turn%interval) assert.equal(power,null)
+      else { assert.ok(power); seen.add(power) }
+    }
+    assert.equal(special({...u,hp:0},interval),null)
+    assert.equal(special({...u,distracted:true},interval),'miss')
+  }
+  assert.equal(seen.size,10)
+})
+
+function powered(side:Side, fighter:number, hp?:number) {
+  const other=opponent(side)
+  const game=structuredClone(initial)
+  game.active=side
+  const unit=game[side].units[fighter]
+  game[side].turn=unit.interval
+  game[side].units.forEach(u=>{if(u!==unit)u.hp=0})
+  unit.hp=hp??unit.hp
+  game[other].diamonds=1
+  return knockOut(game,other,[0,1,3,4])
+}
+
+test('Frost deals four and adds one Freezy without going past two',()=>{
+  const g=powered('purple',3)
+  for(const n of [0,1,2]){
+    g.red.units[2].freezies=n
+    const hit=play(g,{fighter:3},2)
+    assert.equal(hit.lastHit,4)
+    assert.equal(hit.red.units[2].freezies,Math.min(2,n+1))
+  }
+})
+
+test('Jackpot, Flash and Sneak respect the normal roll and available diamonds',()=>{
+  const jackpot=play(powered('purple',4),{fighter:4},2,()=>0)
+  assert.equal(jackpot.purple.diamonds,4)
+  const flash=play(powered('red',0),{fighter:0},2,()=>0)
+  assert.equal(flash.red.diamonds,2)
+  assert.equal(flash.lastHit,3)
+  for(const amount of [0,1,5]){
+    const game=powered('red',1)
+    game.purple.diamonds=amount
+    const after=play(game,{fighter:1},2,()=>0)
+    assert.equal(after.red.diamonds,1+Math.min(amount,2))
+    assert.equal(after.purple.diamonds,Math.max(0,amount-2))
+  }
+})
+
+test('mini bosses and bosses hit and heal without exceeding full life',()=>{
+  for(const [i,power,heal] of [[1,3,2],[2,15,3]]){
+    const hit=play(powered('purple',i,4),{fighter:i},2)
+    assert.equal(hit.lastHit,power)
+    assert.equal(hit.purple.units[i].hp,4+heal)
+    const full=play(powered('purple',i),{fighter:i},2)
+    assert.equal(full.purple.units[i].hp,initial.purple.units[i].life)
+  }
+  assert.equal(play(powered('red',3),{fighter:3},2).lastHit,6)
+  const g=powered('red',2)
+  assert.equal(play(g,{fighter:2},2).lastHit,18)
+  g.red.units[2].freezies=2
+  assert.equal(play(g,{fighter:2},2).lastHit,14)
 })

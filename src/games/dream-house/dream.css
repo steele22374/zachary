@@ -224,3 +224,18 @@
   .dh header { gap:4px }
   .dh header .circle { width:40px; height:40px }
 }
+.dh-album .dh-trash { margin-top:12px; border-radius:14px; background:#ffd9df; color:#87213e; padding:10px 16px }
+
+.dh .dh-bin { background:#e5324d; box-shadow:inset 0 -4px #bc2039,0 3px; padding:4px; min-width:40px }
+.dh-bin svg,.dh-hammer svg { width:25px }
+.dh-remove { color:#462950; width:min(90vw,380px); border:4px solid; border-radius:24px; background:#fff8eb; text-align:center; box-shadow:0 6px }
+.dh-remove::backdrop { background:#312043a6 }
+.dh-remove > svg { width:min(115px,27dvh); margin:10px }
+.dh-remove .dh-sample { width:min(220px,40dvh); margin:16px auto }
+.dh-remove button { min-height:48px; background:#eee5ff; border:2px solid; border-radius:14px; box-shadow:0 3px }
+.dh-remove .dh-hammer { background:#10804a; color:white; border-color:#145530; box-shadow:0 3px #145530 }
+@media (max-width:480px) {
+  .dh-house-done span { display:none }
+  .dh-bar { gap:4px }
+  .dh-bar .dh-house-done { padding-inline:4px }
+}

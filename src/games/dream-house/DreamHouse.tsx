@@ -60,7 +60,7 @@ export function DreamHouse(controls:GameControls) {
   const [row,floor] = useState<number|null>(null)
   const [selected,select] = useState<number|null>(null)
   const [tab,setTab] = useState('Cozy')
-  const [remove,confirmRemove] = useState(false)
+  const removal = useRef<HTMLDialogElement>(null)
   const [preview,show] = useState<Item>()
   const book = useRef<{newHouse:()=>void}>(null)
   const canvas = useRef<HTMLDivElement>(null)
@@ -88,7 +88,7 @@ export function DreamHouse(controls:GameControls) {
     save(next)
   }
   function focus(x:number,y:number|null) {
-    column(x); floor(y); select(null); confirmRemove(false); setTab('Cozy')
+    column(x); floor(y); select(null); setTab('Cozy')
     drag.current=null
     pickup.current=null
     carry(undefined)
@@ -101,8 +101,8 @@ export function DreamHouse(controls:GameControls) {
     history(redo?[...past,house]:past.slice(0,-1))
     forward(redo?future.slice(0,-1):[...future,house])
     if (row!==null && !next.columns[col][row]) focus(col,null)
-    select(null); confirmRemove(false)
-    save({...next,outside})
+    select(null)
+    save({...next,outside:outside && next.columns.some(c=>c.length)})
   }
   function replace(rooms:Room[]) {
     update({...house,columns:house.columns.map((c,x)=>x===col?rooms:c)})
@@ -158,7 +158,6 @@ export function DreamHouse(controls:GameControls) {
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current={id:e.pointerId,index,start,x:e.clientX,y:e.clientY}
     select(index)
-    confirmRemove(false)
   }
   function move(e:PointerEvent<HTMLButtonElement>) {
     const d=drag.current
@@ -186,6 +185,19 @@ export function DreamHouse(controls:GameControls) {
     setSaved(true)
     return true
   }
+  function removeSelected() {
+    removal.current?.close()
+    if (!room) return
+    if (item) {
+      edit({items:room.items.filter((_,i)=>i!==selected)})
+      select(null)
+    } else {
+      replace(house.columns[col].filter((_,i)=>i!==row))
+      focus(col,null)
+    }
+    note(360,130,.18)
+  }
+
   function wall() {
     focus(col,null)
     setTab('Siding')
@@ -205,8 +217,14 @@ export function DreamHouse(controls:GameControls) {
     </header>
     <div className="dh-bar">
       {!room && <button className="dh-new" onClick={()=>book.current?.newHouse()}>＋ New house</button>}
-      {room && <button className="dh-house-done" onClick={()=>focus(col,null)}>✓ Done · House</button>}
-      <button onClick={wall}>{outside?'See inside':'See outside'}</button>
+      {room && <button className="dh-house-done" onClick={()=>focus(col,null)} aria-label="✓ Done · House">✓ Done<span> · House</span></button>}
+      {room && <button className="dh-bin" aria-label={item?'Delete item':'Delete room'}
+        title={item?'Delete item':'Delete room'} onClick={()=>removal.current?.showModal()}>
+        <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 7H24M10 7V3H18V7M6 7L8 25H20L22 7M12 12V20M16 12V20"/>
+        </svg>
+      </button>}
+      <button disabled={!height} onClick={wall}>{outside?'See inside':'See outside'}</button>
       <button aria-label="Undo" disabled={!past.length} onClick={()=>undo(false)}>↶</button>
       <button aria-label="Redo" disabled={!future.length} onClick={()=>undo(true)}>↷</button>
     </div>
@@ -251,10 +269,6 @@ export function DreamHouse(controls:GameControls) {
           chime(1)
         }}><span className="dh-sample"><Interior room={r}/></span>{r.name}</button>)}</div>}
         {!full && <small>Tap a room in your house to decorate it.</small>}
-      </> : remove ? <>
-        <h2>Remove this room and its furniture?</h2>
-        <div className="dh-line"><button onClick={()=>confirmRemove(false)}>Keep it</button>
-          <button onClick={()=>{replace(house.columns[col].filter((_,i)=>i!==row));focus(col,null)}}>Remove room</button></div>
       </> : item ? <>
         <div className="dh-line"><h2>{item.kind}</h2><button className="dh-done" onClick={()=>select(null)}>Done ✓</button></div>
         <Paint value={item.color} change={color=>change({...item,color})}/>
@@ -263,7 +277,7 @@ export function DreamHouse(controls:GameControls) {
             onClick={()=>change(place({...item,size:Math.min(178,Math.max(38,item.size+d))},item.x,item.y))}>{d<0?'−':'+'}</button>)}
           <button onClick={()=>change({...item,flip:!item.flip})}>Flip</button>
           <button onClick={()=>add(place(item,item.x+24,item.y+12))}>Copy</button>
-          <button onClick={()=>{edit({items:room.items.filter((_,i)=>i!==selected)});select(null)}}>Remove</button>
+
         </div>
         <div className="dh-line">
           <button disabled={selected===0} onClick={()=>layer(false)}>Send back</button>
@@ -280,19 +294,31 @@ export function DreamHouse(controls:GameControls) {
             onClick={e=>{if (e.detail===0) add(it)}}>
             <Art kind={kind} color={i}/>{kind}</button>
         })}</div> :
-          <Finishes room={room} edit={edit} remove={house.columns.flat().length>1?()=>confirmRemove(true):undefined}/>}
+          <Finishes room={room} edit={edit}/>}
       </>}
     </section>
+    <dialog ref={removal} className="dh-remove" aria-labelledby="dh-remove-title">
+      <h2 id="dh-remove-title">{item ? `Delete this ${item.kind.toLowerCase()}?` : 'Delete this room and everything in it?'}</h2>
+      {item ? <Art {...item}/> : room && <span className="dh-sample"><Interior room={room}/></span>}
+      <div className="dh-line">
+        <button onClick={()=>removal.current?.close()}>Keep it</button>
+        <button className="dh-hammer" onClick={removeSelected} aria-label="Confirm delete">
+          <svg viewBox="0 0 28 28" aria-hidden="true" fill="white" stroke="white" strokeWidth="2" strokeLinejoin="round">
+            <path d="M3 21L15 9L19 13L7 25ZM9 9L15 3Q21 3 25 11L23 10L20 13L14 7L11 11Z"/>
+          </svg> Delete
+        </button>
+      </div>
+    </dialog>
   </main>
 }
 
-function Finishes({room,edit,remove}:{room:Room,edit:(patch:Partial<Room>)=>void,remove?:()=>void}) {
+function Finishes({room,edit}:{room:Room,edit:(patch:Partial<Room>)=>void}) {
   const [mode,pick]=useState('Walls')
   const field=mode==='Walls'?'wall':'floor'
   return <>
     <Tabs labels={finishes} current={mode} pick={pick}/>
     {mode==='Pattern'?<Tabs labels={patterns} current={patterns[room.pattern]} pick={p=>edit({pattern:patterns.indexOf(p)})}/>:
       <Paint value={room[field]} change={i=>edit({[field]:i})}/>}
-    {remove && <button onClick={remove}>Remove room</button>}
+
   </>
 }

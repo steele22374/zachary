@@ -1,9 +1,9 @@
 import type { Character } from './Art'
 
 const ranks = {
-  mini: { title: 'Minion', life: 6, damage: 2, reward: 5 },
-  middle: { title: 'Mini boss', life: 10, damage: 3, reward: 5 },
-  boss: { title: 'Boss', life: 100, damage: 10, reward: 15 },
+  mini: { title: 'Minion', interval: 2, life: 6, damage: 2, reward: 5 },
+  middle: { title: 'Mini boss', interval: 3, life: 10, damage: 3, reward: 5 },
+  boss: { title: 'Boss', interval: 4, life: 100, damage: 10, reward: 15 },
 }
 
 export const freezyReduction = 2
@@ -45,23 +45,35 @@ export const initial: Game = {
   ]),
 }
 
-export type Special = 'distract' | 'charge' | 'miss' | null
-export const hornBonus = 2
+export const powers = {
+  distract: { label:'Cuddles', text:'Their next attack misses.', bonus:0 },
+  chill: { label:'Frost', text:'+2 damage and add a Freezy.', bonus:2 },
+  jackpot: { label:'Jackpot', text:'Earn 3 extra diamonds.', bonus:0 },
+  drain: { label:'Drain', text:'Heal up to 2 life when attacking.', bonus:0 },
+  rally: { label:'Rally', text:'+5 damage and heal up to 3 life.', bonus:5 },
+  flash: { label:'Flash', text:'+1 damage and 1 extra diamond.', bonus:1 },
+  steal: { label:'Sneak', text:'Steal up to 2 diamonds.', bonus:0 },
+  charge: { label:'Charge', text:'Throw both horns for +2 damage.', bonus:2 },
+  punch: { label:'Combo', text:'Land a combo for +3 damage.', bonus:3 },
+  blast: { label:'Blast', text:'Fire a cannon for +8 damage.', bonus:8 },
+}
+export const abilities = {
+  dog:'distract', eye:'chill', trio:'jackpot', ghost:'drain', captain:'rally',
+  shades:'flash', ninja:'steal', horns:'charge', boxer:'punch', tank:'blast',
+} as const satisfies Record<Character,keyof typeof powers>
+
+export type Special = keyof typeof powers | 'miss' | null
 
 export function special(unit: Fighter, turn: number): Special {
   if (!unit.hp) return null
   if (unit.distracted) return 'miss'
-  if (turn % 2 === 0) {
-    if (unit.name === 'dog') return 'distract'
-    if (unit.name === 'horns') return 'charge'
-  }
-  return null
+  return turn % unit.interval === 0 ? abilities[unit.name] : null
 }
 
 export function damage(unit: Fighter, turn: number) {
-  if (unit.distracted) return 0
-  const bonus = special(unit, turn) === 'charge' ? hornBonus : 0
-  return Math.max(0, unit.damage + bonus - freezyReduction * unit.freezies)
+  const power = special(unit,turn)
+  if (power === 'miss') return 0
+  return Math.max(0, unit.damage + (power ? powers[power].bonus : 0) - freezyReduction * unit.freezies)
 }
 
 export function waitingFor(unit: Fighter, team: Fighter[]) {
@@ -102,6 +114,8 @@ export function play(game: Game, move: Move, target: number, random = Math.rando
   const updated = { ...player, turn: player.turn + 1 }
   const freeze = 'item' in move && move.item === 'freezy'
   const quantity = freeze && 'double' in move && move.double ? 2 : 1
+  let stolen = 0
+  let extraIce = 0
   let hit: number
   let distracted = enemy.distracted
   if ('item' in move) {
@@ -113,20 +127,27 @@ export function play(game: Game, move: Move, target: number, random = Math.rando
     const unit = player.units[move.fighter]
     if (!unit?.hp || waitingFor(unit, player.units)) return game
     hit = damage(unit, player.turn)
-    if (special(unit, player.turn) === 'distract') distracted = true
+    const power = special(unit, player.turn)
+    if (power === 'distract') distracted = true
+    if (power === 'chill') extraIce = 1
+    if (power === 'steal') stolen = Math.min(2,game[other].diamonds)
+    if (power === 'flash') updated.diamonds++
+    if (power === 'jackpot') updated.diamonds += 3
+    updated.diamonds += stolen
+    const heal = power === 'drain' ? 2 : power === 'rally' ? 3 : 0
     updated.units = player.units.slice()
-    updated.units[move.fighter] = { ...unit, freezies: 0, distracted: false }
+    updated.units[move.fighter] = { ...unit, hp:Math.min(unit.life,unit.hp+heal), freezies: 0, distracted: false }
   }
 
   const hp = Math.max(0, enemy.hp - hit)
   const units = game[other].units.slice()
-  const freezies = enemy.freezies + (freeze ? quantity : 0)
+  const freezies = Math.min(2,enemy.freezies + (freeze ? quantity : extraIce))
   units[target] = { ...enemy, hp, freezies: hp > 0 ? freezies : 0, distracted: hp > 0 && distracted }
   // Freezy is a setup move. Even a fully blocked fighter attack earns diamonds.
   const attackReward = freeze ? 0 : 1 + Math.floor(random() * 3)
   updated.diamonds += attackReward + (hp === 0 ? enemy.reward : 0)
   return {
-    ...game, [side]: updated, [other]: { ...game[other], units },
+    ...game, [side]: updated, [other]: { ...game[other], units, diamonds:game[other].diamonds-stolen },
     active: other, lastHit: hit,
   }
 }
