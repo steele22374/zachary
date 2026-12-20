@@ -10,7 +10,7 @@ function db() {
     exec:query=>sql.exec(query),
     prepare(query) {
       const stmt=sql.prepare(query)
-      const bind=(...args)=>({first:()=>stmt.get(...args),run:()=>stmt.run(...args)})
+      const bind=(...args)=>({first:()=>stmt.get(...args),run:()=>stmt.run(...args),all:()=>({results:stmt.all(...args)})})
       return {...bind(),bind}
     }
   }
@@ -122,4 +122,35 @@ test('trust, revoke, expire and rotate without storing the password in the cooki
   assert.equal((await call('build',rotated)).status,403)
   for(let i=0;i<5;i++) assert.equal((await call('trust','','wrong')).status,403)
   assert.equal((await call('trust','',config.PARENT_KEY)).status,429)
+})
+
+import { record } from './parents.mjs'
+test('dashboard PIN is independent from browser trust, limits guesses and supports reset',async()=>{
+  const config={...env,DB:db()}
+  const pin='013456',key=config.PARENT_KEY
+  const response=await worker.fetch(new Request('https://example.org/trust',request(key)),config)
+  const cookie=response.headers.get('set-cookie').split(';')[0]
+  async function call(route,data){
+    const body=JSON.stringify(data)
+    return worker.fetch(new Request('https://example.org/parent-'+route,{method:'POST',body,
+      headers:{Cookie:cookie,Origin:'https://example.org','Content-Type':'application/json','Content-Length':String(body.length)}}),config)
+  }
+  assert.equal((await call('setup',{pin})).status,403)
+  assert.equal((await call('setup',{pin,key})).status,200)
+  assert.equal((await call('data',{})).status,403)
+  for(let i=0;i<5;i++) assert.equal((await call('data',{pin:'456789'})).status,403)
+  assert.equal((await call('data',{pin})).status,429)
+  assert.equal((await call('setup',{pin,key})).status,200)
+  assert.ok(await enqueue(config.DB,draft,id))
+  await record(config.DB,id,{input_tokens:1000,input_tokens_details:{cached_tokens:500},output_tokens:6000})
+  config.DB.exec("UPDATE jobs SET state='Needs attention'")
+  const result=await (await call('data',{pin,action:'limits',paused:false,budget:0.01})).json()
+  assert.equal(result.rows[0].usd,0.0121375)
+  assert.equal(result.devices,1)
+  assert.equal(result.rows[0].kind,'Edit')
+  assert.ok(!JSON.stringify(result).includes(draft.idea))
+  assert.ok(!await enqueue(config.DB,draft,'two'))
+  await call('data',{pin,action:'limits',paused:true,budget:50})
+  assert.ok(!await enqueue(config.DB,draft,'three'))
+  assert.equal((await (await call('data',{pin,action:'revoke'})).json()).devices,0)
 })

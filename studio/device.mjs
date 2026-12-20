@@ -3,7 +3,7 @@ const lifetime = 90 * 86400
 const encoder = new TextEncoder()
 
 // Store only a keyed fingerprint. Changing the parent password invalidates old devices.
-async function fingerprint(secret, value) {
+export async function fingerprint(secret, value) {
   const key = await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign'])
   const result = await crypto.subtle.sign('HMAC',key,encoder.encode(value))
   return btoa(String.fromCharCode(...new Uint8Array(result)))
@@ -36,7 +36,7 @@ export async function authorize(request, env, route, key, reply) {
   if (!attempt) return reply({error:'Too many tries. Wait 10 minutes.'},429)
   if (key!==env.PARENT_KEY) return reply({error:'Check the parent password.'},403)
   await db.prepare('DELETE FROM attempts WHERE source=?').bind(source).run()
-  if (route==='/build') return null
+  if (route==='/build' || route==='/parent-setup') return null
   const fresh=crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')
   await db.prepare('DELETE FROM devices WHERE expires<=unixepoch() OR hash=?').bind(hash||'').run()
   await db.prepare('INSERT INTO devices VALUES (?,unixepoch()+?)').bind(await fingerprint(env.PARENT_KEY,fresh),lifetime).run()

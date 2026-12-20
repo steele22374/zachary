@@ -22,3 +22,9 @@ Limits are five submissions per UTC day and 30 per UTC month, one active at a ti
 To pause jobs, disable the cron trigger in Cloudflare and remove the API key. Rotate secrets with Wrangler or the Cloudflare dashboard. Keep the same D1 database when redeploying. Run `node --test studio/studio.test.mjs` for local checks. The workflow id and repository name in agent.mjs are specific to this hub.
 
 The parent password must be at least 12 characters. Use a unique random password. On a family device choose Trust this browser to allow builds for 90 days without typing it again. A Secure, HttpOnly cookie expires with the server-side record. Forget this browser revokes the current session. Change PARENT_KEY in Cloudflare to invalidate all previously trusted browsers. Keep the password private and use Build just this once on shared devices. Five failed attempts from an address trigger a cooldown of up to ten minutes.
+
+## Parent dashboard
+
+Open /parents on the Worker, or follow Parent dashboard in the hub. Use the parent key once to set a six-digit PIN or to reset it after a key rotation. The PIN is checked on the server, independently of browser trust. Five wrong guesses trigger a shared cooldown of up to 15 minutes. Leaving the tab or waiting five minutes locks the dashboard.
+
+The dashboard lists up to 180 recent requests. New requests retain game, creator selection, status and reported token usage, without keeping the full idea after processing begins. Cost estimates use standard GPT-5 mini rates before credits. Missing usage is shown as a dash. Keep the pricing in parents.mjs in sync when changing models. The local limit starts at $50 when a PIN is set. It pauses new builds once the estimate reaches the limit, separate from OpenAI billing. An in-flight build can exceed it. Pause and browser revocation do not cancel builds already in progress.

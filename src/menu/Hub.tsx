@@ -1,3 +1,4 @@
+import { studio } from './studio'
 import { Creator } from './Creator'
 import { Activity, useEffect, useState } from 'react'
 import { Icon } from '../shared/Icons'
@@ -55,6 +56,7 @@ export default function Hub() {
         )}
         <Creator home/>
       </nav>
+      {studio && <a className="parent-link" href={studio+'/parents'} target="_blank" rel="noreferrer"><Icon name="lock"/> Parent dashboard</a>}
     </main>}
     {/* Keep opened matches in memory, with effects and keyboard listeners off in the hub. */}
     {games.map(({ id, Game }) => opened.has(id) &&
