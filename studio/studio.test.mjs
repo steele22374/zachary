@@ -393,3 +393,77 @@ test('429 diagnostics distinguish billing and throttling without exposing upstre
   assert.equal(job.state,'Needs attention')
   assert.equal(config.DB.prepare('SELECT idea FROM prompt_log').first().idea,'Collect stars')
 })
+
+test('SVG namespace is local, but other links and dynamic operations are rejected',()=>{
+  const check=after=>applyEdits({},[{file:'Game.tsx',before:'',after}],true)
+  const svg='<svg xmlns="http://www.w3.org/2000/svg"><circle r="8"/></svg>'
+  assert.equal(check(svg)['Game.tsx'],svg)
+  assert.throws(()=>check(svg+'https://example.org'),/Change 1.*restricted/)
+  assert.throws(()=>check(svg+'fetch(url)'),/Change 1.*restricted/)
+  assert.throws(()=>check('<img src="http://www.w3.org/2000/svg"/>'),/restricted/)
+})
+
+for(const moved of [false,true])test('parent resume after a GitHub error '+(moved?'rejects stale output':'reuses validated edits'),async t=>{
+  const DB=db(),config={...env,DB},pin='132546'
+  async function call(route,fields){
+    const body=JSON.stringify(fields)
+    return worker.fetch(new Request('https://example.org/'+route,{method:'POST',body,
+      headers:{Origin:'https://example.org','Content-Type':'application/json','Content-Length':String(body.length)}}),config)
+  }
+  await call('parent-setup',{pin,key:config.PARENT_KEY})
+  await enqueue(DB,{game:'',title:'Tricks',author:'Zachary',idea:'Collect stars'},id)
+  let generations=0,branchWrites=0,pulls=0,main='main'
+  const edits=[{file:'Game.tsx',before:'',after:'private generated code'}]
+  const menu='export const games = [abc]'
+  t.mock.method(globalThis,'fetch',async(url,opts)=>{
+    const json=value=>Response.json(value)
+    if(url.includes('api.openai.com')){
+      generations++
+      const {reference}=JSON.parse(JSON.parse(opts.body).input)
+      assert.match(reference.example,/GameControls/)
+      assert.equal(reference['src/shared/types.ts'],'type GameControls')
+      return json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({safety:'safe',edits})}]}]})
+    }
+    if(url.endsWith('/commits/main'))return json({sha:main,commit:{tree:{sha:'tree'}}})
+    if(url.includes('/git/trees/tree?'))return json({tree:[{path:'src/menu/games.ts',type:'blob',sha:'source'},{path:'src/shared/types.ts',type:'blob',sha:'types'}]})
+    if(url.endsWith('/git/blobs/source'))return json({content:btoa(menu)})
+    if(url.endsWith('/git/blobs/types'))return json({content:btoa('type GameControls')})
+    if(url.endsWith('/git/trees'))return json({sha:'tree2'})
+    if(url.endsWith('/git/commits'))return json({sha:'new'})
+    if(url.endsWith('/git/refs')){branchWrites++;return json({})}
+    if(url.includes('/git/ref/heads/'))return json({object:{sha:'new'}})
+    if(url.includes('/pulls?'))return json([])
+    if(url.endsWith('/pulls'))return ++pulls===1?Response.json({message:'private details'},{status:403}):json({number:42})
+    throw Error('unexpected mock path')
+  })
+  await processNext(config)
+  const report=await (await call('parent-data',{pin})).json()
+  assert.equal(report.prompts[0].stage,'Open pull request')
+  assert.ok(report.prompts[0].savedUntil)
+  assert.match(report.rows[0].error,/GitHub 403/)
+  assert.doesNotMatch(JSON.stringify(report),/private generated code|private details/)
+  const status=await (await call('status',{id})).json()
+  assert.equal(status.stage,'Open pull request')
+  assert.doesNotMatch(JSON.stringify(status),/private|Collect stars/)
+  const resume={action:'resume',target:id}
+  assert.equal((await call('parent-data',resume)).status,403)
+  if(moved)main='other'
+  assert.equal((await call('parent-data',{pin,...resume})).status,200)
+  assert.equal((await call('parent-data',{pin,...resume})).status,409)
+  await processNext(config)
+  const job=DB.prepare('SELECT state,error FROM jobs').first()
+  if(moved)assert.match(job.error,/Main has changed/)
+  else assert.equal(job.state,'Testing')
+  assert.equal(generations,1)
+  assert.equal(branchWrites,1)
+  assert.equal(DB.prepare('SELECT count(*) AS n FROM saved_edits').first().n,0)
+})
+
+test('normal function declarations are allowed, dynamic execution remains blocked',()=>{
+  const game=after=>applyEdits({},[{file:'Game.tsx',before:'',after}],true)
+  const code='export function Game(){return <main/>} export function Cover(){return <svg/>}'
+  assert.equal(game(code)['Game.tsx'],code)
+  for(const unsafe of ['new Function("x")','Function("x")','eval(input)','fetch(url)']){
+    assert.throws(()=>game(code+unsafe),/Change 1.*restricted/)
+  }
+})

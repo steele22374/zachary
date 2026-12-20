@@ -1,3 +1,4 @@
+import { describe, diagnosticTables, step } from './diagnostics.mjs'
 import { concern, logPrompt, sender, warning } from './audit.mjs'
 import { activity } from './activity.mjs'
 import { match } from './match.mjs'
@@ -12,7 +13,7 @@ const schema = `CREATE TABLE IF NOT EXISTS jobs (
  id TEXT PRIMARY KEY, stamp INTEGER DEFAULT (unixepoch()), state TEXT DEFAULT 'Queued',
  payload TEXT, pr INTEGER, sha TEXT, base TEXT, error TEXT
 )`
-const busy = "state IN ('Queued','Building','Testing','Publishing')"
+const busy = "state IN ('Queued','Resuming','Building','Testing','Publishing')"
 
 export async function enqueue(db, draft, id, who={source:'Studio'}) {
   await db.exec(schema.replace(/\n/g,' '))
@@ -42,20 +43,29 @@ export async function enqueue(db, draft, id, who={source:'Studio'}) {
 export async function processNext(env) {
   const db=env.DB
   await db.exec(schema.replace(/\n/g,' '))
-  const job=await db.prepare(`SELECT * FROM jobs WHERE ${busy} LIMIT 1`).first()
+  await diagnosticTables(db)
+  await db.prepare('DELETE FROM saved_edits WHERE expires<=unixepoch()').run()
+  const job=await db.prepare(`SELECT jobs.*,stage,restarted FROM jobs LEFT JOIN build_steps USING(id) WHERE ${busy} LIMIT 1`).first()
   if (!job) return
   let next
   try {
-    if (Date.now()/1000-job.stamp>1800) next={state:'Timed out'}
-    else if (job.state==='Queued') {
-      const claim=await db.prepare("UPDATE jobs SET state='Building', payload=NULL WHERE id=? AND state='Queued' RETURNING id").bind(job.id).first()
+    if (job.state!=='Resuming'&&Date.now()/1000-(job.restarted||job.stamp)>1800) next={state:'Timed out',error:'Timed out during '+(job.stage||job.state)}
+    else if (job.state==='Queued'||job.state==='Resuming') {
+      job.reuse=job.state==='Resuming'
+      const claim=await db.prepare("UPDATE jobs SET state='Building', payload=NULL WHERE id=? AND state=? RETURNING id").bind(job.id,job.state).first()
       if (!claim) return
       job.state='Building'
+      await step(db,job,job.reuse?'Load saved changes':'Prepare request')
+      if(job.reuse)await db.prepare('UPDATE build_steps SET restarted=unixepoch(),resumes=resumes+1 WHERE id=?').bind(job.id).run()
       next=await build(env,job)
-    } else if (job.state!=='Building') next=await check(env,job)
+      if(next.pr)await db.prepare('DELETE FROM saved_edits WHERE id=?').bind(job.id).run()
+    } else if (job.state!=='Building'){
+      job.stage=job.state==='Testing'?'Run GitHub checks':'Deploy GitHub Pages'
+      next=await check(env,job)
+    }
   } catch (e) {
     const limited=e.message?.startsWith('OpenAI 429')&&limitError({code:e.message.split(' ')[2]})===e.message
-    next={state:'Needs attention', error:limited||/^(GitHub|OpenAI) \d{3}$/.test(e.message)?e.message:'Build or validation failed'}
+    next={state:'Needs attention', error:limited||/^OpenAI \d{3}$/.test(e.message)?e.message:describe(e,job.stage||job.state)}
   }
   if (!next) return
   if(next.state==='Flagged')await db.prepare("UPDATE prompt_log SET flag='AI safety review' WHERE id=?").bind(job.id).run()
@@ -94,7 +104,7 @@ export default {
         await ledger(env.DB)
         const audit=await env.DB.prepare('SELECT flag,decision FROM prompt_log WHERE id=?').bind(id).first()
         if(audit?.flag)return reply(audit.decision&&audit.decision!=='Reviewing'?{state:audit.decision}:{state:'Flagged',message:warning})
-        const job=await env.DB.prepare('SELECT state,pr,error,kind FROM jobs LEFT JOIN charges USING(id) WHERE id=?').bind(id).first()
+        const job=await env.DB.prepare('SELECT state,pr,error,kind,stage,run FROM jobs LEFT JOIN charges USING(id) LEFT JOIN build_steps USING(id) WHERE id=?').bind(id).first()
         return job ? reply(guidance(job)) : reply({},404)
       }
       if (url.pathname!=='/build') return reply({},404)

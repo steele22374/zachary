@@ -236,7 +236,19 @@ function logPrompts(month,title){
      if(prior)add('p','From '+prior.sender+' · '+new Date(prior.stamp*1000).toLocaleString())
    }
    add('p',p.idea)
+   if(p.stage&&p.state!=='Live')add('strong',p.stage)
+   if(p.error)add('p',p.error)
+   if(p.run){
+     const link=add('a','View GitHub checks ↗')
+     link.href='https://github.com/steele22374/zachary/actions/runs/'+p.run
+     link.target='_blank';link.rel='noreferrer'
+   }
+   if(p.resumes)add('p','Saved-code retries · '+p.resumes)
    const canRetry=!p.decision&&!p.pr&&(!p.state||['Needs attention','Timed out'].includes(p.state))
+   if(canRetry&&p.savedUntil&&!p.flag){
+     add('p','Validated changes are saved until '+new Date(p.savedUntil*1000).toLocaleString()+'. Resume rechecks the code and continues on the same revision without an API call.')
+     add('button','Resume saved build · no API cost').onclick=()=>verify('resume',{target:p.id})
+   }
    if(pending(p)||canRetry){
      let name
      if(!p.game){
@@ -249,7 +261,7 @@ function logPrompts(month,title){
      add('label','Kid-friendly version to submit').append(idea)
      add('small','The original stays in the log. Submitting uses current AI settings and API credits. Safety checks still apply.')
      add('br','')
-     add('button',pending(p)?'Approve & build':'Retry build').onclick=()=>verify(pending(p)?'approve':'retry',{target:p.id,idea:idea.value,title:name?.value})
+     add('button',pending(p)?'Approve & build':'Generate again · uses credits').onclick=()=>verify(pending(p)?'approve':'retry',{target:p.id,idea:idea.value,title:name?.value})
      if(pending(p)){
        const no=add('button','Decline')
        no.className='alt'
@@ -288,7 +300,7 @@ function draw(){
  }
  for(const r of items){
    const row=line('history',(r.kind||'Build')+' · '+title(r),r.usd,
-   new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.model?' · '+namesAI[r.model]+' / '+namesAI[r.effort]:'')+(r.input==null?'':' · '+fmt(r.input+r.output)+' tokens')+(r.error?' · '+r.error:'')+(r.pr?' · PR #'+r.pr:'')+(r.help?' · '+r.help:''))
+   new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.stage&&r.state!=='Live'?' · '+r.stage:'')+(r.model?' · '+namesAI[r.model]+' / '+namesAI[r.effort]:'')+(r.input==null?'':' · '+fmt(r.input+r.output)+' tokens')+(r.error?' · '+r.error:'')+(r.pr?' · PR #'+r.pr:'')+(r.help?' · '+r.help:''))
    if(r.kind==='New'&&r.title&&!r.pr&&['Needs attention','Timed out'].includes(r.state)){
      const a=document.createElement('a')
      a.href='https://steele22374.github.io/zachary/#retry='+encodeURIComponent(r.title)
@@ -332,7 +344,7 @@ async function update(action,details){
  try{
   const choice=k=>({model:$(k+'Model').value,effort:$(k+'Effort').value})
   await post('data',{pin,action,...details,ai:{create:choice('create'),edit:choice('edit')},budget:Number($('budget').value),paused:$('paused').checked})
-  lock();$('error').textContent=['approve','retry'].includes(action)?'Build queued. Dashboard locked.':'Saved. Dashboard locked.'
+  lock();$('error').textContent=['approve','retry','resume'].includes(action)?'Build queued. Dashboard locked.':'Saved. Dashboard locked.'
  }catch(e){$('error').textContent=e.message;$('error').scrollIntoView()}
 }
 $('month').onchange=draw
