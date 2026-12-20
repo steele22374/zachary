@@ -9,6 +9,7 @@ import { buy, damage, freezyReduction, abilities, powers, initial, names, oppone
 import type { Fighter, Item, Move, Side, Special } from './game'
 import { impact, itemSound, launch } from './sound'
 import './style.css'
+import { OnlineBar, useOnline } from './Online'
 
 type Dialog = 'powers' | 'help' | 'restart'
 const items = Object.keys(store) as Item[]
@@ -50,17 +51,30 @@ function Unit({ unit, turn, shielded, shortcut, power, hit }: {
   </>
 }
 
-export default function GameOne({ muted, toggleSound }: GameControls) {
-  const [game, setGame] = useState(initial)
+export default function GameOne(controls: GameControls) {
+  const net=useOnline()
+  const [local,setLocal]=useState(initial)
+  return <Battle key={net.seat?.token??'local'} {...controls} net={net} local={local} setLocal={setLocal}/>
+}
+
+function Battle({ muted, toggleSound, net, local, setLocal }:GameControls & {
+  net:ReturnType<typeof useOnline>, local:typeof initial, setLocal:(g:typeof initial)=>void
+}) {
+  const {seat,room}=net
+  const [online,setOnline]=useState(room?.game??initial)
+  const game=seat?online:local
+  const setGame=seat?setOnline:setLocal
+  const applied=useRef(room?.rev??-1)
   const [move, setMove] = useState<Move | null>(null)
   const [effect, setEffect] = useState<Effect | null>(null)
-  const busy = effect !== null
+  const busy = effect !== null || net.pending
   const [hint, setHint] = useState('')
   const modal = useRef<HTMLDialogElement>(null)
   const shortcuts = useRef<Record<string, HTMLButtonElement | null>>({})
   const [dialog, setDialog] = useState<Dialog>('help')
   const result = winner(game)
-  const locked = busy || !!result
+  const locked = busy || !!result || (!!seat && (!room?.ready || net.closed || !!net.message ||
+    game.active!==room.side || room.rev!==applied.current))
   const side = game.active
   const other = opponent(side)
   const numberedRow = move ? other : side
@@ -76,7 +90,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat || event.isComposing || modal.current?.open) return
+      if (event.defaultPrevented || event.repeat || event.isComposing || document.querySelector('dialog[open]')) return
       if (event.altKey || event.ctrlKey || event.metaKey || locked) return
       if (event.key === 'Escape') {
         setMove(null)
@@ -113,7 +127,8 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
     setMove(same ? null : choice)
   }
 
-  function purchase(item: Item) {
+  async function purchase(item: Item) {
+    if (locked) return
     const after = buy(game, item)
     if (after === game) {
       const need = store[item].cost - game[side].diamonds
@@ -121,7 +136,9 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
       setMove(null)
       return
     }
-    setGame(after)
+    if(seat) {
+      if(!await net.send({action:'buy',item}))return
+    } else setLocal(after)
     itemSound(item)
     setMove({ item })
     setHint('')
@@ -145,7 +162,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
 
   async function attack(target: number) {
     if (!move || locked) return
-    const after = play(game, move, target)
+    const after = play(game, move, target, seat?()=>0:Math.random)
     if (after === game) {
       setHint(game[other].units[target].freezies === 1
         ? 'Only 1 more Freezy fits!'
@@ -154,6 +171,10 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
     }
     setHint('')
     setMove(null)
+    if(seat){
+      await net.send({action:'attack',move,target})
+      return
+    }
     const enemy = game[other].units[target]
     const source = 'fighter' in move ? game[side].units[move.fighter] : move.item
     await animateHit({
@@ -164,6 +185,27 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
     }, after)
     setEffect(null)
   }
+
+  // Play each authoritative strike once on both boards. On refresh, jump to
+  // the latest state instead of replaying an attack from a previous turn.
+  useEffect(()=>{
+    if(!room || effect || applied.current===room.rev || net.closed)return
+    const previous=applied.current
+    applied.current=room.rev
+    const hit=room.hit
+    setHint('')
+    if(previous>=0 && hit && game.active===hit.side && document.visibilityState==='visible'){
+      setMove(null)
+      const attacker=game[hit.side]
+      const source='fighter' in hit.move?attacker.units[hit.move.fighter]:hit.move.item
+      void animateHit({side:hit.side,source,target:game[opponent(hit.side)].units[hit.target],
+        special:typeof source==='string'?null:special(source,attacker.turn),
+        amount:room.game.lastHit,reward:hit.reward},room.game).then(()=>setEffect(null))
+    } else {
+      if(hit||room.again||winner(game)) setMove(null)
+      setOnline(room.game)
+    }
+  },[room,effect,net.closed])
 
   function open(type: Dialog) {
     setDialog(type)
@@ -254,6 +296,8 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
   }
   if (equipped) prompt = `Use ${store[equipped].name} on ${names[other]} or tap the item in your bag to save it!`
   if (canDouble) prompt = `Aim ${double ? '2 Freezies' : '1 Freezy'} at ${names[other]}!`
+  if (room?.ready && !effect && room.side!==side) prompt = `Waiting for ${names[side]} to play…`
+  else if (room?.ready && !effect && !move) prompt = `Your turn, ${names[side]}! Pick a fighter.`
   if (effect) {
     if (effect.phase !== 'out' && effect.reward) prompt = `+${effect.reward} diamond${effect.reward === 1 ? '' : 's'} for ${names[effect.side]}!`
     else if (effect.special === 'distract') prompt = 'Woof! Cuddles!'
@@ -271,13 +315,14 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
         <h1><em>Purple</em> vs <span>Red</span></h1>
         <SoundButton muted={muted} toggleSound={toggleSound}/>
         <button className="circle" aria-label="How to play" disabled={busy} onClick={() => open('help')}>?</button>
-        <button className="circle" aria-label="Restart" disabled={busy} onClick={() => open('restart')}><Icon name="restart"/></button>
+        {!seat && <button className="circle" aria-label="Restart" disabled={busy} onClick={() => open('restart')}><Icon name="restart"/></button>}
       </header>
+      <OnlineBar net={net} busy={busy}/>
       <div className="arena">
         {team('red')}
         <div className="divide">
           <button className="powers-link" disabled={busy} onClick={() => open('powers')}><Icon name="bolt"/>Powers</button>
-          <strong role="status">{hint || prompt}</strong>
+          <strong role="status">{(seat&&net.message) || hint || prompt}</strong>
           {canDouble && <button className="quantity" onClick={toggleFreezies}>
             Use {double ? 1 : 2} (F)
           </button>}
@@ -344,13 +389,21 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
         </div>
         <button className="primary guide-close" onClick={() => modal.current?.close()}>{dialog === 'restart' ? 'Keep playing' : 'Got it!'}</button>
       </dialog>
-      {result && !busy && <div className="overlay">
+      {result && !effect && !net.closed && <div className="overlay">
         <article>
           <Icon name="star"/>
           <h2>{names[result]} wins!</h2>
           <p><Icon name="diamond"/> {game[result].diamonds} diamonds left</p>
-          <a href="#hub">Game Hub</a>
-          <button autoFocus className="primary" onClick={restart}>Play again</button>
+          {seat ? <>
+            {net.message&&<p role="alert">{net.message}</p>}
+            {room?.again&&<p>{names[room.again]} wants a rematch!</p>}
+            <button disabled={net.pending} onClick={net.leave}>Leave match</button>
+            <button disabled={net.pending || !!room?.again && room.again===room.side} className="primary"
+              onClick={()=>net.send({action:'again'})}>{room?.again===room?.side?'Waiting…':'Rematch'}</button>
+          </> : <>
+            <a href="#hub">Game Hub</a>
+            <button autoFocus className="primary" onClick={restart}>Play again</button>
+          </>}
         </article>
       </div>}
     </main></div>

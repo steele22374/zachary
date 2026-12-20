@@ -1,0 +1,24 @@
+.battle .net-bar {
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  margin:6px auto 4px; background:#fffdf2; border:2px solid; border-radius:30px;
+  padding:3px 4px 3px 16px; box-shadow:0 3px var(--ink); font-size:clamp(14px,3.8vw,18px)
+}
+.battle .net-bar button { padding:7px 13px; background:#ffe073; border:2px solid; border-radius:20px; font-weight:700 }
+.battle .net-purple,.battle .net-red { font-weight:750;color:var(--purple) }
+.battle .net-red { color:var(--red) }
+.battle .net-dialog form { margin:18px auto 12px; padding:16px 0 10px; background:#fff0ec; border-radius:20px }
+.battle .net-dialog label { font-weight:650 }
+.battle .net-dialog input,.battle .net-code {
+  display:block; margin:8px auto; width:6em; padding:6px 0 6px .3em;
+  border:3px solid var(--ink); border-radius:16px; background:white; text-align:center;
+  color:var(--ink); font:400 30px 'Lilita One',sans-serif; letter-spacing:.3em
+}
+.battle .net-code { font-size:clamp(34px,9vw,54px); max-width:100%; background:#ffed9d }
+.battle .net-dialog .net-host,.battle .net-dialog .net-join {
+  font-weight:650; color:white; border-color:var(--ink); background:var(--purple)
+}
+.battle .net-dialog .net-join { background:var(--red) }
+.battle .net-dialog button:disabled { opacity:.55 }
+.battle .net-lobby small { display:block; margin-bottom:18px }
+.battle .net-lobby article { max-height:92dvh; overflow:auto }
+.battle .net-dialog [role=alert] { color:#ab2338 }
