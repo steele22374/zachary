@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { games } from './games'
 import { Icon } from '../shared/Icons'
@@ -32,6 +32,35 @@ export function Creator({ home = false }: {home?: boolean}) {
     try { setIdeas(read()) } catch { setMessage('Storage is unavailable. Copy your idea before leaving.') }
     dialog.current?.showModal()
   }
+  useEffect(()=>{
+    if(!home)return
+    function retry(){
+      if(!location.hash.startsWith('#retry='))return
+      const name=new URLSearchParams(location.hash.slice(1)).get('retry')?.trim()
+      if(!name)return
+      history.replaceState(null,'',location.pathname+location.search+'#hub')
+      setGame('')
+      start('')
+      try{
+        const all=read()
+        const matches=all.filter(i=>!i.game && i.title.trim()===name)
+        setIdeas(all)
+        if(matches.length===1){
+          setDraft(matches[0])
+          setMessage('Check this saved idea, then choose Review & build. A new build uses API credits.')
+        }else if(matches.length){
+          setMessage('Several ideas have this title. Choose one under Saved ideas on this device.')
+        }else{
+          setMessage('Could not find “'+name+'” here. Open this link in the browser where you saved it.')
+        }
+      }catch{setMessage('Storage unavailable. Open this link in the original browser.')}
+      dialog.current?.showModal()
+    }
+    retry()
+    const onHash=()=>window.setTimeout(retry,0)
+    window.addEventListener('hashchange',onHash)
+    return ()=>window.removeEventListener('hashchange',onHash)
+  },[home])
   function save(item: Idea) {
     try {
       const next = [item, ...read().filter(i => i.id !== item.id)]

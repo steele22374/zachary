@@ -1,7 +1,7 @@
 import { activity } from './activity.mjs'
 import { match } from './match.mjs'
 import { family } from './family.mjs'
-import { guidance, ledger, parent } from './parents.mjs'
+import { guidance, ledger, parent, preferences } from './parents.mjs'
 import { dashboard } from './dashboard.mjs'
 import { authorize } from './device.mjs'
 import { build, check, validate } from './agent.mjs'
@@ -17,6 +17,8 @@ export async function enqueue(db, draft, id) {
   await db.exec(schema.replace(/\n/g,' '))
   await ledger(db)
   const clean=validate(draft)
+  // Capture the parent choice at submission, ignoring any client-supplied settings.
+  clean.ai=(await preferences(db))[clean.game?'edit':'create']
   // One atomic statement prevents simultaneous submissions bypassing quotas.
   const queued=await db.prepare(`INSERT INTO jobs(id,payload) SELECT ?,?
     WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE ${busy})

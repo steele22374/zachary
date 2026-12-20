@@ -1,21 +1,33 @@
 import { overview } from './activity.mjs'
 import { authorize, fingerprint } from './device.mjs'
 
+const models=['gpt-6.3-astra','gpt-6.1-terra']
+const efforts=['low','medium','high','xhigh','max']
+const valid=choice=>models.includes(choice?.model)&&efforts.includes(choice?.effort)
+const standard={model:models[0],effort:'medium'}
+export async function preferences(db){
+  const row=await db.prepare('SELECT choices FROM ai_settings WHERE id=1').first()
+  return row?JSON.parse(row.choices):{create:standard,edit:standard}
+}
+
 // Independent tables keep existing jobs and trusted devices intact.
 export async function ledger(db) {
+  await db.exec('CREATE TABLE IF NOT EXISTS ai_settings (id INTEGER PRIMARY KEY,choices TEXT)')
+  await db.exec('CREATE TABLE IF NOT EXISTS ai_runs (id TEXT PRIMARY KEY,model TEXT,effort TEXT)')
   await db.exec('CREATE TABLE IF NOT EXISTS charges (id TEXT PRIMARY KEY, game TEXT, title TEXT, author TEXT, kind TEXT, input INTEGER, cached INTEGER, output INTEGER, usd REAL)')
   await db.exec('CREATE TABLE IF NOT EXISTS parents (id INTEGER PRIMARY KEY, verifier TEXT, budget REAL DEFAULT 50, paused INTEGER DEFAULT 0)')
 }
 
-export async function record(db,id,usage) {
+export async function record(db,id,usage,model) {
   if (!usage) return
   const {input_tokens:input,output_tokens:output}=usage
   const cached=usage.input_tokens_details?.cached_tokens??0
   const writes=usage.input_tokens_details?.cache_write_tokens??0
   if (![input,output,cached,writes].every(n=>Number.isSafeInteger(n)&&n>=0) || cached+writes>input) return
-  // GPT-6.1 Terra standard USD rates per million tokens. Persist at request time.
+  // Standard USD rates per million tokens. Both models use the same cache multipliers.
+  const rate=model==='gpt-6.3-astra'?8:1
   const long=input>272000
-  const usd=((input-cached-writes+cached*0.05+writes*1.25)*(long?2:1)+output*(long?7.5:5))/1e6
+  const usd=rate*((input-cached-writes+cached*0.05+writes*1.25)*(long?2:1)+output*(long?7.5:5))/1e6
   await db.prepare('UPDATE charges SET input=?,cached=?,output=?,usd=? WHERE id=?')
     .bind(input,cached,output,usd,id).run()
 }
@@ -23,7 +35,7 @@ export async function record(db,id,usage) {
 export function guidance(row) {
   if(row.state!=='Needs attention'||row.error!=='OpenAI 404'||row.pr)return row
   const start=row.kind==='Edit'?'Open the game and tap the wand':'Open Create a Game'
-  return {...row,help:'The AI model was unavailable. Nothing was published. '+start+' in the original browser, then choose Saved ideas on this device → your idea → Review & build. A new build uses API credits. If this happens again, check project access to GPT-6.1 Terra.'}
+  return {...row,help:'The AI model was unavailable. Nothing was published. '+start+' in the original browser, then choose Saved ideas on this device → your idea → Review & build. A new build uses API credits. If this happens again, check project access to the model selected in Parent Hub.'}
 }
 
 export async function parent(request,env,route,data,reply) {
@@ -52,6 +64,12 @@ export async function parent(request,env,route,data,reply) {
   if (!allowed) return reply({error:'Too many tries. Wait 15 minutes or reset the PIN with the parent key.'},429)
   if (settings.verifier!==verifier) return denied()
   await db.prepare("DELETE FROM attempts WHERE source='dashboard'").run()
+  if(data.action==='ai'){
+    if(!valid(data.ai?.create)||!valid(data.ai?.edit))return reply({error:'Choose a supported model and reasoning effort.'},400)
+    const pick=({model,effort})=>({model,effort})
+    await db.prepare('INSERT OR REPLACE INTO ai_settings VALUES(1,?)')
+      .bind(JSON.stringify({create:pick(data.ai.create),edit:pick(data.ai.edit)})).run()
+  }
   if (data.action==='limits') {
     if (!Number.isFinite(data.budget) || data.budget<0.01 || data.budget>10000 || typeof data.paused!=='boolean') return reply({error:'Check the monthly limit.'},400)
     settings.budget=data.budget
@@ -61,7 +79,7 @@ export async function parent(request,env,route,data,reply) {
   await db.exec('CREATE TABLE IF NOT EXISTS devices (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL)')
   if (data.action==='revoke') await db.exec('DELETE FROM devices')
   const devices=await db.prepare('SELECT count(*) AS total FROM devices WHERE expires>unixepoch()').first()
-  const {results}=await db.prepare(`SELECT stamp,state,pr,error,game,title,author,kind,input,cached,output,usd
-    FROM jobs LEFT JOIN charges USING(id) ORDER BY stamp DESC`).all()
-  return reply({...await overview(db),rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
+  const {results}=await db.prepare(`SELECT stamp,state,pr,error,game,title,author,kind,input,cached,output,usd,model,effort
+    FROM jobs LEFT JOIN charges USING(id) LEFT JOIN ai_runs USING(id) ORDER BY stamp DESC`).all()
+  return reply({...await overview(db),ai:await preferences(db),models,efforts,rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
 }
