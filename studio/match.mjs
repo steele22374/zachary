@@ -1,3 +1,4 @@
+import { nickname } from './nickname.mjs'
 import { initial, buy, play, store, winner } from '../src/games/game-one/game.ts'
 import { fingerprint } from './device.mjs'
 
@@ -27,6 +28,7 @@ export async function match(request,env,reply) {
      (action!=='host' && (typeof code!=='string'||!/^\d{4}$/.test(code)))) return send({error:'Enter four digits.'},400)
   const key=await fingerprint(env.PARENT_KEY,'pvr:'+token)
   if(action==='host'||action==='join'){
+    const label=nickname(data.nickname)
     const source=await fingerprint(env.PARENT_KEY,'lobby:'+request.headers.get('CF-Connecting-IP'))
     await db.exec('CREATE TABLE IF NOT EXISTS attempts (source TEXT PRIMARY KEY, tries INTEGER, until INTEGER)')
     await db.prepare('DELETE FROM attempts WHERE until<=unixepoch()').run()
@@ -39,13 +41,13 @@ export async function match(request,env,reply) {
       for(let i=0;i<8;i++){
         const number=String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0')
         const row=await db.prepare('INSERT OR IGNORE INTO matches(code,purple,expires,state) VALUES (?,?,unixepoch()+600,?) RETURNING *')
-          .bind(number,key,JSON.stringify(initial)).first()
+          .bind(number,key,JSON.stringify({...initial,players:{purple:label}})).first()
         if(row)return send(view(row,'purple'))
       }
       return send({error:'No free rooms. Try again later.'},503)
     }
-    const joined=await db.prepare(`UPDATE matches SET red=?,rev=rev+1,expires=unixepoch()+3600
-      WHERE code=? AND red IS NULL AND purple<>? AND expires>unixepoch() RETURNING *`).bind(key,code,key).first()
+    const joined=await db.prepare(`UPDATE matches SET red=?,state=json_set(state,'$.players.red',?),rev=rev+1,expires=unixepoch()+3600
+      WHERE code=? AND red IS NULL AND purple<>? AND expires>unixepoch() RETURNING *`).bind(key,label,code,key).first()
     if(!joined){
       const existing=await db.prepare('SELECT * FROM matches WHERE code=? AND red=? AND expires>unixepoch()').bind(code,key).first()
       if(existing)return send(view(existing,'red'))
@@ -65,7 +67,7 @@ export async function match(request,env,reply) {
   const game=JSON.parse(row.state)
   let next=game,hit=null,again=null
   if(action==='again' && winner(game)){
-    if(row.again && row.again!==side) next=initial
+    if(row.again && row.again!==side) next={...initial,players:game.players}
     else again=side
   }else if(!winner(game)&&game.active===side){
     if(action==='buy' && validItem(item))next=buy(game,item)

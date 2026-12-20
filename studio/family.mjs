@@ -1,8 +1,8 @@
+import { nickname } from './nickname.mjs'
 import { fingerprint } from './device.mjs'
 
 const hub='https://steele22374.github.io'
 const games=['dream-house','frosty']
-const labels=['Becca','Zachary','Family']
 const random=()=>crypto.randomUUID().replaceAll('-','')
 function check(ok) { if(!ok) throw Error('Invalid picture') }
 function index(n,max){check(Number.isInteger(n)&&n>=0&&n<max);return n}
@@ -47,6 +47,7 @@ export function clean(game,p){
 
 async function tables(db){
   await db.exec('CREATE TABLE IF NOT EXISTS invitations (code TEXT PRIMARY KEY,device TEXT,expires INTEGER)')
+  await db.exec('CREATE TABLE IF NOT EXISTS book_links (digest TEXT PRIMARY KEY,issuer TEXT UNIQUE,device TEXT,expires INTEGER)')
   await db.exec('CREATE TABLE IF NOT EXISTS readers (owner TEXT PRIMARY KEY,device TEXT)')
   await db.exec('CREATE TABLE IF NOT EXISTS gallery (id TEXT PRIMARY KEY,game TEXT,owner TEXT,signature TEXT,author TEXT,picture TEXT,UNIQUE(game,owner,signature))')
 }
@@ -81,15 +82,40 @@ export async function family(request,env,reply){
       if(!link)return send({error:'Get a fresh code from Game Studio.'},403)
       await db.prepare('INSERT OR REPLACE INTO readers VALUES (?,?)').bind(owner,link.device).run()
     }
-    const member=await db.prepare('SELECT 1 FROM readers JOIN devices ON device=hash WHERE owner=? AND expires>unixepoch()').bind(owner).first()
+    const member=await db.prepare('SELECT device,expires FROM readers JOIN devices ON device=hash WHERE owner=? AND expires>unixepoch()').bind(owner).first()
+    if(action==='accept'){
+      check(typeof code==='string'&&/^[0-9a-f]{32}$/.test(code))
+      if(member)return send({connected:true,already:true})
+      // Only the first explicit acceptance wins. The existing Studio trust is
+      // checked again, but no Studio cookie or build capability is issued.
+      const link=await db.prepare(`DELETE FROM book_links WHERE digest=? AND expires>unixepoch()
+        AND EXISTS (SELECT 1 FROM devices JOIN readers ON readers.device=devices.hash
+          WHERE devices.hash=book_links.device AND readers.owner=book_links.issuer AND devices.expires>unixepoch())
+        RETURNING device`).bind(await fingerprint(env.PARENT_KEY,'book-link:'+code)).first()
+      if(!link)return send({error:'This link was used, expired or canceled. Ask for a new one.'},410)
+      await db.prepare('INSERT OR REPLACE INTO readers VALUES (?,?)').bind(owner,link.device).run()
+      return send({connected:true})
+    }
     if(!member)return send({error:'Connect this browser to the family book.'},401)
     if(action==='connect')return send({connected:true})
+    if(action==='invite'){
+      const pass=random()
+      const expires=Math.min(member.expires,Math.floor(Date.now()/1000)+86400)
+      await db.prepare('DELETE FROM book_links WHERE expires<=unixepoch()').run()
+      await db.prepare('INSERT OR REPLACE INTO book_links VALUES (?,?,?,?)')
+        .bind(await fingerprint(env.PARENT_KEY,'book-link:'+pass),owner,member.device,expires).run()
+      return send({pass,expires})
+    }
+    if(action==='cancelInvite'){
+      await db.prepare('DELETE FROM book_links WHERE issuer=?').bind(owner).run()
+      return send({canceled:true})
+    }
     if(action==='share'){
-      check(labels.includes(author))
+      check(nickname(author))
       const snapshot=clean(game,photo)
       const signature=await fingerprint(env.PARENT_KEY,JSON.stringify({...snapshot,taken:0}))
       const insert=await db.prepare('INSERT OR IGNORE INTO gallery VALUES (?,?,?,?,?,?) RETURNING id')
-        .bind(random(),game,owner,signature,author,JSON.stringify(snapshot)).first()
+        .bind(random(),game,owner,signature,nickname(author),JSON.stringify(snapshot)).first()
       return send({added:!!insert})
     }
     if(action==='remove'){

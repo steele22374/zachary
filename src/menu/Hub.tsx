@@ -1,3 +1,4 @@
+import { Device } from '../shared/Device'
 import { studio } from './studio'
 import { Creator } from './Creator'
 import { Activity, useEffect, useState } from 'react'
@@ -24,6 +25,8 @@ export default function Hub() {
   useEffect(() => {
     function navigate() {
       const game = currentGame()
+      // Hidden games stay mounted. An open dialog would block the next screen.
+      document.querySelectorAll<HTMLDialogElement>("dialog[open]:not(.device-card)").forEach(dialog => dialog.close())
       setActive(game)
       if (game) setOpened(previous => new Set(previous).add(game.id))
       window.scrollTo(0, 0)
@@ -43,6 +46,7 @@ export default function Hub() {
         <span>Zachary and Becca’s</span>{' '}
         <span><Icon name="star"/>Game Hub<Icon name="star"/></span>
       </h1>
+      <Device/>
       <nav className="games" aria-label="Choose a game">
         {games.map(({ id, title, players, creator, Cover }) =>
           <a className="tile" key={id} href={'#' + id} aria-label={`${title} by ${creator}, ${players}, Play`}>
