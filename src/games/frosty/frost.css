@@ -160,3 +160,23 @@
 .frost-trash, .frost-delete button { padding:10px 15px; border-radius:18px; background:#ffd9df; color:#87213e; margin:6px }
 .frost-delete strong { display:block; margin-top:12px }
 .frost-delete button:first-of-type { background:#a4f3db; color:var(--ink) }
+
+.frost-shovel {
+  position: absolute; top: 8px; left: 0; display: grid; justify-items: center;
+  color: #302b59; background: #fff9e5; border: 3px solid; border-radius: 18px;
+  box-shadow: 0 4px #302b59; padding: 4px 8px 6px; font: 400 15px 'Lilita One', sans-serif;
+}
+.frost-shovel svg { width: 34px }
+.frost-shovel:active { transform: translateY(3px); box-shadow: 0 1px #302b59 }
+.frost-restart {
+  width: min(92vw, 380px); color: #302b59; background: #fff9ec; border: 4px solid;
+  border-radius: 26px; box-shadow: 0 6px #302b59; padding: 22px 16px;
+}
+.frost-restart::backdrop { background: #211545a8 }
+.frost-restart h2 { font: 400 27px 'Lilita One', sans-serif }
+.frost-restart form { display: flex; gap: 8px }
+.frost-restart button {
+  flex: 1; min-height: 50px; border: 3px solid #302b59; border-radius: 16px;
+  background: white; box-shadow: 0 3px #302b59; font-weight: 700; font-size: 16px;
+}
+.frost-restart .frost-go { background: #88edb6 }
