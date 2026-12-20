@@ -33,6 +33,7 @@ export function Frosty(controls: GameControls) {
   const [tints, paint] = useState<Paint>({})
   const color = shades(outfit, tints)[category]
   const [done, finish] = useState(false)
+  const restart = useRef<HTMLDialogElement>(null)
   const drag = useRef<Motion | null>(null)
   const count = radii.length
   const building = count < balls.length
@@ -97,6 +98,8 @@ export function Frosty(controls: GameControls) {
   }
 
   function reset() {
+    drag.current = null
+    setLift(undefined)
     finish(false)
     dress(plain)
     paint({})
@@ -136,6 +139,30 @@ export function Frosty(controls: GameControls) {
           </g>
         </>}
       </svg>
+      <button className="frost-shovel" aria-label="Restart snowman" title="Restart snowman"
+        onClick={() => {
+          if (count || r > fresh.r) restart.current?.showModal()
+          else reset()
+        }}>
+        <svg viewBox="0 0 40 40" aria-hidden="true" stroke="#302b59" strokeWidth="2.5" strokeLinejoin="round">
+          <g transform="rotate(38 20 20)">
+            <path d="M17.5 9h5v19h-5z" fill="#ffc46b"/>
+            <path d="M13 2h14v3a7 7 0 0 1-14 0z" fill="#ff7567"/>
+            <path d="M17 5h6a3 3 0 0 1-6 0" fill="#fff"/>
+            <path d="M9 23Q20 19 31 23L33 36Q20 40 7 36Z" fill="#54d5ff"/>
+            <path d="M14 26l-1 7m7-8v9m6-8 1 7" stroke="#d5faff" strokeLinecap="round"/>
+          </g>
+        </svg>
+        Start over
+      </button>
+      <dialog className="frost-restart" ref={restart} aria-label="Start over?">
+        <h2>Start a new snowman?</h2>
+        <p>This clears your snowman. Your saved pictures stay in the book.</p>
+        <form method="dialog">
+          <button>Keep playing</button>
+          <button className="frost-go" onClick={reset}>Start over</button>
+        </form>
+      </dialog>
     </div>
     {fallen ? <section className="frost-tools frost-build">
       <strong role="status">The base was too small! Try a bigger one.</strong>
