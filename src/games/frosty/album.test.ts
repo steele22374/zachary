@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readPhotos, savePhoto } from './album.ts'
+import { deletePhoto, readPhotos, savePhoto } from './album.ts'
 import { colors, plain } from './snow.ts'
 
 test('saved pictures keep their sizes and decorations, newest first', () => {
@@ -22,4 +22,21 @@ test('unreadable books are not overwritten', () => {
   const storage={getItem:()=> '[{}]',setItem:()=>{written=true}}
   assert.throws(()=>savePhoto(storage,{radii:[50,40,30],outfit:plain,color:colors.Blue,taken:1}))
   assert.equal(written,false)
+})
+
+test('duplicate checks compare visible colors across old and new albums', () => {
+  const original = { radii:[50,40,30], outfit:{...plain,Hats:1,Arms:2}, color:colors.Blue, taken:1 }
+  let raw = JSON.stringify([original,original])
+  const store = {getItem:()=>raw,setItem:(_:string,value:string)=>{raw=value}}
+  assert.equal(readPhotos(store).length,1)
+  const same = { radii:original.radii, outfit:original.outfit, taken:2,
+    tints:{Hats:colors.Blue, Arms:colors.Blue, Scarf:colors.Coral} }
+  assert.equal(savePhoto(store,same).added,false)
+  const changed = {...same,tints:{...same.tints,Arms:colors.Pink}}
+  assert.equal(savePhoto(store,changed).photos.length,2)
+  assert.equal(savePhoto(store,{...original,taken:3}).added,false)
+  assert.deepEqual(deletePhoto(store,changed),[original])
+  deletePhoto(store,original)
+  assert.deepEqual(readPhotos(store),[])
+  assert.equal(savePhoto(store,same).added,true)
 })

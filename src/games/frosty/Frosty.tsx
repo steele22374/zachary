@@ -6,14 +6,14 @@ import { chime, note } from '../../shared/audio'
 import type { GameControls } from '../../shared/types'
 import { Ball, Snowman } from './Snowman'
 import { Village } from './Village'
-import { balls, categories, colors, fresh, layout, limit, plain, roll, surprise, topHeavy, wardrobe, type Category } from './snow'
+import { balls, categories, colors, fresh, layout, limit, plain, roll, surprise, topHeavy, wardrobe, shades, type Paint, type Category } from './snow'
 import './frost.css'
 
 export function Cover() {
   return <span className="frost-cover">
     <Village/>
     <svg viewBox="30 0 340 214" aria-hidden="true">
-      <Snowman count={3} color={colors.Mint} outfit={{ ...plain, Hats: 1, Nose: 2, Scarf: 1, Arms: 2, Buttons: 2, Eyes: 2 }}/>
+      <Snowman count={3} outfit={{ ...plain, Hats: 1, Nose: 2, Scarf: 1, Arms: 2, Buttons: 2, Eyes: 2 }}/>
     </svg>
   </span>
 }
@@ -30,7 +30,8 @@ export function Frosty(controls: GameControls) {
   const [lift, setLift] = useState<{ x: number, y: number }>()
   const [category, choose] = useState<Category>('Hats')
   const [outfit, dress] = useState(plain)
-  const [color, paint] = useState<string>(colors.Mint)
+  const [tints, paint] = useState<Paint>({})
+  const color = shades(outfit, tints)[category]
   const [done, finish] = useState(false)
   const drag = useRef<Motion | null>(null)
   const count = radii.length
@@ -98,6 +99,7 @@ export function Frosty(controls: GameControls) {
   function reset() {
     finish(false)
     dress(plain)
+    paint({})
     choose('Hats')
     setRadii([])
     setBall(fresh)
@@ -108,7 +110,7 @@ export function Frosty(controls: GameControls) {
     <header>
       <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
       <h1>{title}</h1>
-      <PictureBook snowman={building || fallen ? undefined : { radii, outfit, color }}/>
+      <PictureBook snowman={building || fallen ? undefined : { radii, outfit, tints }}/>
       <SoundButton {...controls}/>
     </header>
     <div className="frost-stage">
@@ -118,7 +120,7 @@ export function Frosty(controls: GameControls) {
         {fallen ? pile.map(({y,r},i) => <g key={i} transform={`translate(200 ${y})`}>
           <g className="frost-fall" style={{ '--dx': [0,-125,125][i]+'px', '--dy': (475-r-y)+'px',
             animationDelay: i*.09+'s' } as CSSProperties}><Ball r={r}/></g>
-        </g>) : <Snowman count={count} stack={pile} outfit={outfit} color={color}/>}
+        </g>) : <Snowman count={count} stack={pile} outfit={outfit} tints={tints}/>}
         {done && [54,97,290,340,90,300].map((x,i) =>
           <text key={x} className="frost-spark" style={{animationDelay: i*.17+'s'}} x={x} y={[120,72,34,188,242,284][i]}
             fontSize="29" textAnchor="middle" fill={i%2 ? '#ff5482' : '#ffe04b'} stroke="#503463">{i%2 ? '♥' : '✦'}</text>)}
@@ -154,11 +156,11 @@ export function Frosty(controls: GameControls) {
         <button key={label} aria-label={label} aria-pressed={outfit[category] === i}
           onClick={() => { dress({...outfit,[category]: i}); note(520+i*70,920,.15) }}>
           <svg viewBox={crops[category]} aria-hidden="true">
-            <Snowman count={3} outfit={{...plain,[category]:i}} color={color}/>
+            <Snowman count={3} outfit={{...plain,[category]:i}} tints={tints}/>
           </svg>
         </button>)}</div>
       <div className="frost-colors">{Object.entries(colors).map(([name,c]) =>
-        <button key={name} aria-label={name} aria-pressed={color === c} style={{background:c}} onClick={() => paint(c)}>{color === c && '✓'}</button>)}</div>
+        <button key={name} aria-label={name} aria-pressed={color === c} style={{background:c}} onClick={() => paint({...tints,[category]:c})}>{color === c && '✓'}</button>)}</div>
       <div className="frost-actions">
         <button onClick={() => { dress(surprise()); chime(1) }}>Surprise me!</button>
         <button className="frost-go" onClick={() => { finish(true); chime(2) }}>Done!</button>

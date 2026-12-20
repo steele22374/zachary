@@ -1,4 +1,4 @@
-import { balls, type Outfit } from './snow'
+import { balls, shades, type Paint, type Outfit } from './snow'
 
 const ink = '#302b59'
 const honey = '#ffcd48'
@@ -20,7 +20,7 @@ export function Ball({ r }: { r: number }) {
 function Hat({ n, color }: { n: number, color: string }) {
   if (!n) return null
   if (n === 3) return <g transform="translate(205 44) rotate(10)">
-    <path d="M-29 4L-37 -25L-14 -13L0 -36L14 -13L37 -25L29 4Z" fill={honey}/>
+    <path d="M-29 4L-37 -25L-14 -13L0 -36L14 -13L37 -25L29 4Z" fill={color}/>
     <path d={heart} fill={rose} transform="translate(0 -9) scale(.7)"/>
   </g>
   if (n === 4) return <g fill={color}>
@@ -40,29 +40,29 @@ function Hat({ n, color }: { n: number, color: string }) {
   </g>
 }
 
-function Face({ Eyes: eyes, Nose: nose, Smile: smile }: Outfit) {
-  return <g transform="translate(200 85)" fill={ink} strokeWidth="3">
+function Face({ Eyes: eyes, Nose: nose, Smile: smile, tint }: Outfit & { tint: Paint }) {
+  return <g transform="translate(200 85)" fill={tint.Eyes} stroke={tint.Eyes} strokeWidth="3">
     {sides.map(s => <g key={s} transform={`translate(${s*20} 0)`}>
       <ellipse cy="11" cx={s*6} rx="9" ry="5" fill="#ffb4c2" stroke="none"/>
       {eyes === 1 || (eyes === 2 && s === 1) ? <path d="M-6 1Q0 -9 6 1" fill="none"/> :
-        eyes === 3 ? <path d={heart} fill={rose} transform="scale(.76)" stroke="none"/> :
+        eyes === 3 ? <path d={heart} fill={tint.Eyes} transform="scale(.76)" stroke="none"/> :
           <g stroke="none"><ellipse rx="5" ry="7"/><circle cx="-1" cy="-3" r="2.2" fill="white"/></g>}
       {eyes === 4 && <circle r="14" fill="none"/>}
       {eyes === 5 && <path d="M-16 -7H16Q15 13 0 11Q-15 13 -16 -7"/>}
       {eyes === 5 && <path d="M-9 2L-4 -3" stroke="white"/>}
     </g>)}
     {eyes >= 4 && <path d="M-6 -3H6"/>}
-    <g transform="translate(0 5)" strokeWidth="2">
-      {nose === 1 && <path d="M-3 -4Q-10 1 -3 6L16 1Z" fill="#ff9928"/>}
-      {(nose === 2 || nose === 4) && <circle r="6" fill={nose === 2 ? rose : ink}/>}
-      {(nose === 3 || nose === 5) && <path d={nose === 3 ? heart : star} transform="scale(.62)" fill={nose === 3 ? rose : honey}/>}
+    <g transform="translate(0 5)" stroke={ink} strokeWidth="2">
+      {nose === 1 && <path d="M-3 -4Q-10 1 -3 6L16 1Z" fill={tint.Nose}/>}
+      {(nose === 2 || nose === 4) && <circle r="6" fill={tint.Nose}/>}
+      {(nose === 3 || nose === 5) && <path d={nose === 3 ? heart : star} transform="scale(.62)" fill={tint.Nose}/>}
     </g>
-    <g transform="translate(0 19)" fill="none">
+    <g transform="translate(0 19)" fill="none" stroke={smile === 2 ? ink : tint.Smile}>
       {smile === 1 && <path d="M-10 -1Q0 10 10 -1"/>}
-      {smile === 2 && <path d="M-11 -2Q0 1 11 -2Q0 20 -11 -2" fill={rose}/>}
+      {smile === 2 && <path d="M-11 -2Q0 1 11 -2Q0 20 -11 -2" fill={tint.Smile}/>}
       {smile === 3 && <path d="M-10 0Q-6 8 0 0Q6 8 10 0"/>}
-      {smile === 4 && <circle r="5" fill={ink}/>}
-      {smile === 5 && [-2,-1,0,1,2].map(x => <circle key={x} cx={x*7} cy={5-x*x*2} r="1" fill={ink}/>)}
+      {smile === 4 && <circle r="5" fill={tint.Smile}/>}
+      {smile === 5 && [-2,-1,0,1,2].map(x => <circle key={x} cx={x*7} cy={5-x*x*2} r="1" fill={tint.Smile}/>)}
     </g>
   </g>
 }
@@ -91,40 +91,47 @@ function Wrap({ n, color }: { n: number, color: string }) {
 function Arms({ n, color }: { n: number, color: string }) {
   if (!n) return null
   return <g fill={color}>
+    {n >= 3 && <path d="M295 139L318 65" strokeWidth="4"/>}
     {sides.map(s => <g key={s} transform={`translate(200 165) scale(${s} 1)`}>
-      <path d="M41 0L80 -18L99 -46M80 -18L111 -22" fill="none" stroke="#734765" strokeWidth="7"/>
-      {n >= 2 && <path d="M81 -11Q64 -26 71 -32Q74 -35 81 -31C78 -54 109 -52 105 -30L93 -12Z"/>}
+      {n === 1 ? <path d="M41 0L80 -18L99 -46M80 -18L111 -22" fill="none" stroke={color} strokeWidth="7"/> :
+        <>
+          <path d="M41 0L86 -21" fill="none" stroke="#734765" strokeWidth="7"/>
+          <g transform="translate(80 -18) rotate(55)">
+            <path d="M-10 0L-18 -12Q-23 -23 -12 -20V-26C-12 -43 13 -43 13 -26Q15 -10 9 0Z"/>
+            <rect x="-13" y="-4" width="26" height="10" rx="4" fill="white"/>
+          </g>
+        </>}
     </g>)}
-    {n >= 3 && <path d="M296 143L318 65" strokeWidth="4"/>}
     {n === 3 && <path d={star} transform="translate(319 61) scale(1.75)" fill={honey} strokeWidth="2"/>}
     {n === 4 && <g transform="translate(318 47) rotate(12)"><ellipse rx="24" ry="32"/><path d="M-13 -11L-10 -16" stroke="white" strokeWidth="6"/></g>}
     {n === 5 && <path d="M316 63L358 88L309 93Z"/>}
   </g>
 }
 
-export function Snowman({ count, outfit, color, stack = balls }: {
-  count: number, outfit: Outfit, color: string, stack?: typeof balls
+export function Snowman({ count, outfit, color, tints, stack = balls }: {
+  count: number, outfit: Outfit, color?: string, tints?: Paint, stack?: typeof balls
 }) {
   const attach = (i: number) =>
     `translate(200 ${stack[i].y}) scale(${stack[i].r / balls[i].r}) translate(-200 ${-balls[i].y})`
+  const tint = shades(outfit, tints, color)
   const n = outfit.Buttons
   return <g stroke={ink} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
-    {count === 3 && <g transform={attach(1)}><Arms n={outfit.Arms} color={color}/></g>}
+    {count === 3 && <g transform={attach(1)}><Arms n={outfit.Arms} color={tint.Arms}/></g>}
     {stack.slice(0,count).map(({ y, r }) => <g key={y} transform={`translate(200 ${y})`}><Ball r={r}/></g>)}
     {count === 3 && <>
       {n > 0 && [162,191,230,263].map(y => <g key={y} transform={attach(y < 220 ? 1 : 0)}>
-        <g transform={`translate(200 ${y}) scale(.8)`} fill={color}>
-        {n === 1 ? <circle r="9" fill={ink}/> : n === 4 ? <>
+        <g transform={`translate(200 ${y}) scale(.8)`} fill={tint.Buttons}>
+        {n === 1 ? <circle r="9"/> : n === 4 ? <>
           <circle r="11"/><path d="M-5 -6L5 6M-5 6L5 -6" stroke="white"/>
-        </> : <path d={n === 2 ? heart : n === 3 ? star : 'M0 -12L10 0L0 12L-10 0Z'} fill={n === 3 ? honey : color}/>}
+        </> : <path d={n === 2 ? heart : n === 3 ? star : 'M0 -12L10 0L0 12L-10 0Z'}/>}
         </g>
       </g>)}
       <g transform={`translate(200 ${stack[2].y + stack[2].r*.76}) scale(${Math.min(stack[2].r, stack[1].r)/49}) translate(-200 -125)`}>
-        <Wrap n={outfit.Scarf} color={color}/>
+        <Wrap n={outfit.Scarf} color={tint.Scarf}/>
       </g>
       <g transform={attach(2)}>
-        <Face {...outfit}/>
-        <Hat n={outfit.Hats} color={color}/>
+        <Face {...outfit} tint={tint}/>
+        <Hat n={outfit.Hats} color={tint.Hats}/>
       </g>
     </>}
   </g>

@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from 'react'
 import { chime, note } from '../../shared/audio'
-import { readPhotos, savePhoto, type Photo } from './album'
+import { deletePhoto, readPhotos, savePhoto, type Photo } from './album'
 import { layout } from './snow'
 import { Snowman } from './Snowman'
 import { Village } from './Village'
@@ -14,7 +14,7 @@ function PhotoPrint({ photo }: {photo:Photo}) {
       <Village/>
       <svg viewBox={`${200-side/2} ${370-side} ${side} ${side}`} aria-hidden="true">
         <ellipse cx="200" cy="342" rx={stack[0].r*1.2} ry="12" fill="#6997d8" opacity=".4"/>
-        <Snowman count={3} stack={stack} outfit={photo.outfit} color={photo.color}/>
+        <Snowman count={3} stack={stack} outfit={photo.outfit} color={photo.color} tints={photo.tints}/>
       </svg>
     </span>
     <span>{new Date(photo.taken).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</span>
@@ -30,6 +30,8 @@ export function PictureBook({ snowman }: { snowman?: Omit<Photo,'taken'> }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [photos,setPhotos] = useState(load)
   const [page,turn] = useState<number|null>(null)
+  const [removing,confirm] = useState(false)
+  const [error,setError] = useState(false)
   const [notice,notify] = useState('')
   useEffect(() => {
     if (!notice) return
@@ -40,7 +42,12 @@ export function PictureBook({ snowman }: { snowman?: Omit<Photo,'taken'> }) {
   function snap() {
     if (!snowman) return
     try {
-      setPhotos(savePhoto(localStorage,{...snowman,taken:Date.now()}))
+      const result = savePhoto(localStorage,{...snowman,taken:Date.now()})
+      setPhotos(result.photos)
+      if (!result.added) {
+        notify('Already in your book!')
+        return
+      }
       note(1400,260,.07)
       chime(1,.1)
       notify('Saved to your book!')
@@ -49,7 +56,20 @@ export function PictureBook({ snowman }: { snowman?: Omit<Photo,'taken'> }) {
     }
   }
 
+  function remove() {
+    if (!photos || page===null) return
+    try {
+      setPhotos(deletePhoto(localStorage,photos[page]))
+      turn(null)
+      confirm(false)
+    } catch {
+      setError(true)
+    }
+  }
+
   function open() {
+    confirm(false)
+    setError(false)
     setPhotos(load())
     turn(null)
     notify('')
@@ -75,11 +95,18 @@ export function PictureBook({ snowman }: { snowman?: Omit<Photo,'taken'> }) {
           </button>)}
         </div> : <>
           <PhotoPrint photo={photos[page]}/>
+          {removing ? <div className="frost-delete">
+            <strong>{error ? 'Couldn’t delete. Check browser storage.' : 'Delete this picture?'}</strong>
+            <button onClick={()=>{ confirm(false); setError(false) }}>Keep it</button>
+            <button onClick={remove}>Yes, delete</button>
+          </div> : <>
           <div className="frost-pages">
             <button className="circle" aria-label="Previous picture" disabled={!page} onClick={()=>turn(page-1)}>‹</button>
             <button onClick={()=>turn(null)}>All pictures</button>
             <button className="circle" aria-label="Next picture" disabled={page===photos.length-1} onClick={()=>turn(page+1)}>›</button>
           </div>
+          <button className="frost-trash" onClick={()=>confirm(true)}>Delete picture</button>
+          </>}
         </>}
     </dialog>
   </>

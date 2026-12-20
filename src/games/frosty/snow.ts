@@ -59,3 +59,20 @@ export function layout(radii: number[]) {
     return { y, r, name: balls[i].name }
   })
 }
+
+export type Paint = Partial<Record<Category,string>>
+
+// Original pictures used one tint for accessories and fixed colors for faces.
+export function shades(outfit: Outfit, paint: Paint = {}, tint: string = colors.Mint) {
+  const dark = '#302b59', gold = '#ffcd48', pink = '#ff547f'
+  return {
+    Hats: outfit.Hats === 3 ? gold : tint,
+    Eyes: outfit.Eyes === 3 ? pink : dark,
+    Nose: [dark,'#ff9928',pink,pink,dark,gold][outfit.Nose],
+    Smile: outfit.Smile === 2 ? pink : dark,
+    Scarf: tint,
+    Buttons: outfit.Buttons === 1 ? dark : outfit.Buttons === 3 ? gold : tint,
+    Arms: outfit.Arms === 1 ? '#734765' : tint,
+    ...paint,
+  }
+}
