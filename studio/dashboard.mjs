@@ -201,7 +201,7 @@ function draw(){
    for(const [name,value] of groups) line(id,name,value)
  }
  for(const r of items) line('history',(r.kind||'Build')+' · '+title(r),r.usd,
-   new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.input==null?'':' · '+fmt(r.input+r.output)+' tokens')+(r.error?' · '+r.error:'')+(r.pr?' · PR #'+r.pr:''))
+   new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.input==null?'':' · '+fmt(r.input+r.output)+' tokens')+(r.error?' · '+r.error:'')+(r.pr?' · PR #'+r.pr:'')+(r.help?' · '+r.help:''))
 }
 async function unlock(){
  const gen=version,pin=$('pin').value

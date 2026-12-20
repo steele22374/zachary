@@ -11,11 +11,19 @@ export async function record(db,id,usage) {
   if (!usage) return
   const {input_tokens:input,output_tokens:output}=usage
   const cached=usage.input_tokens_details?.cached_tokens??0
-  if (![input,output,cached].every(n=>Number.isSafeInteger(n)&&n>=0) || cached>input) return
-  // GPT-5 mini standard USD rates per million tokens. Persist at request time.
-  const usd=((input-cached)*0.25+cached*0.025+output*2)/1e6
+  const writes=usage.input_tokens_details?.cache_write_tokens??0
+  if (![input,output,cached,writes].every(n=>Number.isSafeInteger(n)&&n>=0) || cached+writes>input) return
+  // GPT-6.1 Terra standard USD rates per million tokens. Persist at request time.
+  const long=input>272000
+  const usd=((input-cached-writes+cached*0.05+writes*1.25)*(long?2:1)+output*(long?7.5:5))/1e6
   await db.prepare('UPDATE charges SET input=?,cached=?,output=?,usd=? WHERE id=?')
     .bind(input,cached,output,usd,id).run()
+}
+
+export function guidance(row) {
+  if(row.state!=='Needs attention'||row.error!=='OpenAI 404'||row.pr)return row
+  const start=row.kind==='Edit'?'Open the game and tap the wand':'Open Create a Game'
+  return {...row,help:'The AI model was unavailable. Nothing was published. '+start+' in the original browser, then choose Saved ideas on this device → your idea → Review & build. A new build uses API credits. If this happens again, check project access to GPT-6.1 Terra.'}
 }
 
 export async function parent(request,env,route,data,reply) {
@@ -55,5 +63,5 @@ export async function parent(request,env,route,data,reply) {
   const devices=await db.prepare('SELECT count(*) AS total FROM devices WHERE expires>unixepoch()').first()
   const {results}=await db.prepare(`SELECT stamp,state,pr,error,game,title,author,kind,input,cached,output,usd
     FROM jobs LEFT JOIN charges USING(id) ORDER BY stamp DESC`).all()
-  return reply({...await overview(db),rows:results,devices:devices.total,paused:!!settings.paused,budget:settings.budget})
+  return reply({...await overview(db),rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
 }

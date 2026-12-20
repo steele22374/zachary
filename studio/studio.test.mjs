@@ -61,6 +61,7 @@ for (const create of [true,false]) test('simulated GitHub and OpenAI '+(create?'
     const json=value=>Response.json(value)
     if (url.includes('api.openai.com')) {
       calls++
+      assert.equal(body.model,'gpt-6.1-terra')
       assert.equal(body.store,false)
       assert.ok(!body.input.includes('Becca'))
       const edits=[{file,before:create?'':'a',after:'b'}]
@@ -142,10 +143,10 @@ test('dashboard PIN is independent from browser trust, limits guesses and suppor
   assert.equal((await call('data',{pin})).status,429)
   assert.equal((await call('setup',{pin,key})).status,200)
   assert.ok(await enqueue(config.DB,draft,id))
-  await record(config.DB,id,{input_tokens:1000,input_tokens_details:{cached_tokens:500},output_tokens:6000})
+  await record(config.DB,id,{input_tokens:1000,input_tokens_details:{cached_tokens:500,cache_write_tokens:100},output_tokens:6000})
   config.DB.exec("UPDATE jobs SET state='Needs attention'")
   const result=await (await call('data',{pin,action:'limits',paused:false,budget:0.01})).json()
-  assert.equal(result.rows[0].usd,0.0121375)
+  assert.equal(result.rows[0].usd,0.03055)
   assert.equal(result.devices,1)
   assert.equal(result.rows[0].kind,'Edit')
   assert.ok(!JSON.stringify(result).includes(draft.idea))
@@ -260,4 +261,22 @@ test('parent hub aggregates game opens, distinguishes family and Studio, and pro
   const after=await (await post('parent-data',{pin})).json()
   assert.equal(after.members.length+after.trusted.length,0)
   assert.equal(after.opens[0].n,2)
+})
+
+test('unavailable model points to the original saved idea without returning private text',async t=>{
+  const config={...env,DB:db()}
+  await enqueue(config.DB,{game:'',idea:'private secret',title:'Pizza Party',author:'Becca'},id)
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(url.includes('api.openai.com'))return Response.json({}, {status:404})
+    if(url.endsWith('/commits/main'))return Response.json({sha:'main',commit:{tree:{sha:'tree'}}})
+    return Response.json({tree:[{type:'blob',path:'src/menu/games.ts',sha:'source'}],content:btoa('test')})
+  })
+  await processNext(config)
+  const data=JSON.stringify({id})
+  const res=await worker.fetch(new Request('https://example.org/status',{method:'POST',body:data,
+    headers:{Origin:'https://example.org','Content-Type':'application/json','Content-Length':String(data.length)}}),config)
+  const result=await res.json()
+  assert.equal(result.error,'OpenAI 404')
+  assert.match(result.help,/Create a Game.*Saved ideas on this device/)
+  assert.ok(!JSON.stringify(result).includes('private secret'))
 })
