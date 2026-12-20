@@ -12,7 +12,7 @@ export const reward=(streak:number)=>100+50*streak
 
 export function fresh(){
   return {
-    puppies:-5, started:-1, elapsed:0, mode:'table' as 'table'|'run'|'jump'|'over',
+    puppies:-5, pausedAt:-1, started:-1, elapsed:0, mode:'table' as 'table'|'run'|'jump'|'over',
     from:0, to:0, glide:0, launch:0, phase:0, slices:0, score:0, combo:0, best:0, hits:0,
     move:0, spin:0, target:0, deadline:0, misses:0, pop:0, message:'', bites:[] as number[],
   }
@@ -49,7 +49,19 @@ function aim(g:Round,now:number){
   g.deadline=now+windowFor(g.combo)
 }
 
+export function togglePause(g:Round,now:number){
+  if(g.mode!=='table')return
+  if(g.pausedAt>=0){
+    if(g.started>=0)g.started+=now-g.pausedAt
+    g.pausedAt=-1
+  }else{
+    advance(g,now)
+    if(g.mode==='table')g.pausedAt=now
+  }
+}
+
 export function tap(g:Round,pad:number,now:number){
+  if(g.pausedAt>=0)return
   advance(g,now)
   if(g.mode==='table'&&pad===0){
     if(g.started<0)g.started=now
@@ -78,7 +90,7 @@ export function tap(g:Round,pad:number,now:number){
 }
 
 export function advance(g:Round,now:number){
-  if(g.started<0||g.mode==='over')return
+  if(g.pausedAt>=0||g.started<0||g.mode==='over')return
   const elapsed=Math.max(g.elapsed,(now-g.started)/1000)
   if(elapsed>=partyLength){
     g.elapsed=partyLength

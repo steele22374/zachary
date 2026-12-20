@@ -69,3 +69,7 @@
 .pp-target text,.pp-target path{pointer-events:none}
 .pp-game .pp-action{min-height:clamp(46px,8vh,70px)}
 .pp-game .pp-eat svg{width:1.65em}
+.pp-station{display:grid;grid-template-columns:minmax(0,1fr) 6em;gap:10px;max-width:480px;margin:auto;font-size:clamp(15px,2.4vw,23px)}
+.pp-station .pp-eat{width:100%;gap:3px}
+.pp-station .pp-pause{background:#91dcff}
+.pp-station .pp-eat:disabled+.pp-pause:enabled{background:#71e6b1}
