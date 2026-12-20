@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {advance, clock, fresh, tap, tricks, windowFor} from './party.ts'
+import {advance, clock, fresh, tap, togglePause, tricks, windowFor} from './party.ts'
 
 function start(){
   const g=fresh()
@@ -69,4 +69,25 @@ test('late taps cannot score, and the two minute timer continues through misses'
   tap(g,0,120000)
   assert.equal(clock(g.elapsed),'4:00')
   assert.equal(g.mode,'over')
+})
+
+test('only the pizza station lets you pause and resume a partial refill',()=>{
+  const g=start()
+  togglePause(g,700)
+  assert.equal(g.pausedAt,-1)
+  tap(g,g.target,800)
+  advance(g,4000)
+  tap(g,0,4100)
+  togglePause(g,4500)
+  tap(g,0,9000)
+  advance(g,150000)
+  assert.equal(g.elapsed,4.5)
+  assert.equal(g.slices,1)
+  assert.equal(g.score,100)
+  togglePause(g,150000)
+  advance(g,151000)
+  assert.equal(g.elapsed,5.5)
+  tap(g,0,151100)
+  tap(g,0,151200)
+  assert.equal(g.mode,'run')
 })

@@ -3,7 +3,7 @@ import type { GameControls } from '../../shared/types'
 import { SoundButton } from '../../shared/SoundButton'
 import './Pizza.css'
 
-import { advance, clock, fresh, pads, refill, reward, spinTime, tap, tricks, windowFor, type Round } from './party'
+import { advance, clock, fresh, pads, refill, reward, spinTime, tap, togglePause, tricks, windowFor, type Round } from './party'
 
 const ink = '#382449'
 
@@ -291,7 +291,7 @@ export function Game(props: GameControls) {
     let frame=0
     function update(now:number){
       const g=state.current
-      if(g.started>=0&&g.mode!=='over'){
+      if(g.started>=0&&g.pausedAt<0&&g.mode!=='over'){
         const misses=g.misses, prevSecond=Math.floor(g.elapsed), moving=g.mode!=='table'||g.bites.length>0
         advance(g,now)
         if(misses!==g.misses)tone(145,.25)
@@ -320,7 +320,8 @@ export function Game(props: GameControls) {
     else if(g.slices!==slices)tone(275+g.slices*80)
     setGame({...g})
   }
-  const hint=game.mode==='run'?game.to?'Get ready for the glowing number!':'Miss! Back for pizza…':
+  const paused=game.pausedAt>=0
+  const hint=paused?'Party paused · The clock is stopped':game.mode==='run'?game.to?'Get ready for the glowing number!':'Miss! Back for pizza…':
     game.mode==='table'?game.started<0?'Eat 3 slices to start · Party ends at 4:00':`Eat ${refill-game.slices} more to bounce!`:
     game.target?'Tap the number before the ring runs out!':tricks[game.move]+'!'
   return <main className="pp-game">
@@ -340,10 +341,19 @@ export function Game(props: GameControls) {
     <section className="pp-panel" aria-label="Game controls">
       <div className="pp-hint">{hint}</div>
       {game.mode==='table'||(game.mode==='run'&&!game.to)?
-        <button className="pp-action pp-eat" disabled={game.mode!=='table'} onClick={()=>travel(0)}>
+        <div className="pp-station">
+        <button className="pp-action pp-eat" disabled={paused||game.mode!=='table'} onClick={()=>travel(0)}>
           Eat pizza
           {[0,1,2].map(i=><svg key={i} viewBox="-44 -44 88 88" style={{opacity:i<game.slices?1:.35}}><Slice/></svg>)}
-        </button>:
+        </button>
+        <button className="pp-action pp-pause" disabled={game.mode!=='table'} onClick={()=>{
+          togglePause(state.current,performance.now())
+          setGame({...state.current})
+        }}>
+          <svg viewBox="0 0 20 20" width="18" aria-hidden="true"><path fill={ink} d={paused?'M4 2L18 10 4 18Z':'M3 2H8V18H3ZM12 2H17V18H12Z'}/></svg>
+          {paused?'Resume':'Pause'}
+        </button>
+        </div>:
         <div className="pp-buttons">
           {pads.map((pad,i)=><button key={i} className="pp-action pp-pad" style={{background:pad.color}}
             disabled={!game.target} onClick={()=>travel(i+1)}>{pad.name}</button>)}
