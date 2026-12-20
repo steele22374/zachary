@@ -1,0 +1,66 @@
+import { build, check, validate } from './agent.mjs'
+import { page } from './page.mjs'
+
+const schema = `CREATE TABLE IF NOT EXISTS jobs (
+ id TEXT PRIMARY KEY, stamp INTEGER DEFAULT (unixepoch()), state TEXT DEFAULT 'Queued',
+ payload TEXT, pr INTEGER, sha TEXT, base TEXT, error TEXT
+)`
+const busy = "state IN ('Queued','Building','Testing','Publishing')"
+
+export async function enqueue(db, draft, id) {
+  await db.exec(schema.replace(/\n/g,' '))
+  // One atomic statement prevents simultaneous submissions bypassing quotas.
+  return db.prepare(`INSERT INTO jobs(id,payload) SELECT ?,?
+    WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE ${busy})
+    AND (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of day')) < 5
+    AND (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of month')) < 30
+    ON CONFLICT(id) DO NOTHING RETURNING id`).bind(id,JSON.stringify(validate(draft))).first()
+}
+
+export async function processNext(env) {
+  const db=env.DB
+  await db.exec(schema.replace(/\n/g,' '))
+  const job=await db.prepare(`SELECT * FROM jobs WHERE ${busy} LIMIT 1`).first()
+  if (!job) return
+  let next
+  try {
+    if (Date.now()/1000-job.stamp>1800) next={state:'Timed out'}
+    else if (job.state==='Queued') {
+      const claim=await db.prepare("UPDATE jobs SET state='Building', payload=NULL WHERE id=? AND state='Queued' RETURNING id").bind(job.id).first()
+      if (!claim) return
+      job.state='Building'
+      next=await build(env,job)
+    } else if (job.state!=='Building') next=await check(env,job)
+  } catch (e) {
+    next={state:'Needs attention', error:/^(GitHub|OpenAI) \d{3}$/.test(e.message)?e.message:'Build or validation failed'}
+  }
+  if (!next) return
+  await db.prepare('UPDATE jobs SET state=?,payload=NULL,pr=?,sha=?,base=?,error=? WHERE id=? AND state=?')
+    .bind(next.state,next.pr??job.pr,next.sha??job.sha,next.base??job.base,next.error??null,job.id,job.state).run()
+}
+
+const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
+  'Content-Security-Policy':"default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
+export default {
+  scheduled(_event,env,ctx) { ctx.waitUntil(processNext(env)) },
+  async fetch(request,env) {
+    const url=new URL(request.url)
+    const reply=(body,status=200)=>Response.json(body,{status,headers})
+    if (request.method==='GET' && url.pathname==='/') return new Response(page,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
+    if (!env.DB || !env.OPENAI_API_KEY || !env.GITHUB_TOKEN || !(env.PARENT_KEY?.length>=24)) return reply({error:'Setup incomplete'},503)
+    if (request.method!=='POST' || request.headers.get('Origin')!==url.origin ||
+        request.headers.get('Content-Type')!=='application/json' ||
+        !(Number(request.headers.get('Content-Length'))>0 && Number(request.headers.get('Content-Length'))<=10000)) return reply({},403)
+    try {
+      const {key,draft,id}=await request.json()
+      if (!/^[0-9a-f]{32}$/.test(id)) return reply({},400)
+      if (url.pathname==='/status') {
+        const job=await env.DB.prepare('SELECT state,pr,error FROM jobs WHERE id=?').bind(id).first()
+        return job ? reply(job) : reply({},404)
+      }
+      if (url.pathname!=='/build' || key!==env.PARENT_KEY) return reply({error:'Check the parent key.'},403)
+      const queued=await enqueue(env.DB,draft,id)
+      return queued ? reply({state:'Queued'},202) : reply({error:'A build is active, already submitted or over the request limit.'},429)
+    } catch { return reply({error:'Check the game name and idea, then try again.'},400) }
+  }
+}

@@ -1,0 +1,22 @@
+# Family Game Studio
+
+The hub works without setup. Ideas stay in this browser on this device. Use keyboard dictation for speech. Save before closing. Each game has its own idea book.
+
+## Connect the family account once
+
+Use a Mac with Node 22+ and a fresh copy of this repository. You can download the main branch ZIP and unzip it without configuring Git.
+
+1. In [OpenAI](https://platform.openai.com/api-keys), create a dedicated project key with Responses API access. Verify the linked organization's credits and payment settings. For credit-only use, keep paid billing and automatic recharge off and verify no purchased balance can be spent.
+2. Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) restricted to steele22374/zachary. Select repository Contents and Pull requests read/write and Actions read. Keep the expiration short. No workflow write or administration permissions are needed.
+3. From the repository root run `bash studio/setup.sh`. Sign in to Cloudflare in your browser. This creates or updates the zb-game-studio Worker and binds zb-game-requests D1. Set up workers.dev if prompted. Enter the keys at the hidden prompts. Keep your random parent password in a password manager. Never put secrets in the repo, chat or game. Review mode is the default. Opt in to automatic publishing only if you accept the risks of running generated code.
+4. Supply only the public Worker origin to the hub maintainer. Set the string in src/menu/studio.ts to that HTTPS origin with no trailing slash and deploy the hub. Verify the exact origin before entering a parent key. For the first test, submit a small color change with automatic merging off.
+
+## Operation
+
+Open a saved idea, choose Parent review & build and remove private details before approving. The review page receives the draft via a URL fragment and removes it from browser history on load. Do not include child personal data. Only the game request and relevant source go into the model input. No game saves are sent. The resulting code, title and creator badge will be public. Bookmark the build status page to revisit. The link contains a random job identifier. No login is needed to read that status.
+
+A minute timer picks up a single request, removes the queued text, calls the Responses API once and opens a PR. It checks the existing GitHub Actions run for the exact commit. With AUTO_MERGE=yes, it merges a successful PR only if main and the PR head still match, then waits for the Pages workflow. Review mode or a changed base leaves the PR for human review. Failed builds require a new request or manual repair. A timeout after 30 minutes does not cancel an existing GitHub run. Job metadata remains in D1.
+
+Limits are five submissions per UTC day and 30 per UTC month, one active at a time. These are request counts, not a dollar cap. Output is limited to 8,000 tokens per edit or 16,000 per new game. A free Worker can exceed CPU limits on large games. Single-pass generation is best for focused changes. The generator cannot modify shared infrastructure, dependencies, existing tests or workflows. File checks and tests do not guarantee safe generated behavior. Review public code before merging, especially changes affecting saved games. Use GitHub Revert on a merged PR to undo it.
+
+To pause jobs, disable the cron trigger in Cloudflare and remove the API key. Rotate secrets with Wrangler or the Cloudflare dashboard. Keep the same D1 database when redeploying. Run `node --test studio/studio.test.mjs` for local checks. The workflow id and repository name in agent.mjs are specific to this hub.
