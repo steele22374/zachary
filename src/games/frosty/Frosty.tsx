@@ -1,3 +1,4 @@
+import { PictureBook } from './PictureBook'
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Icon } from '../../shared/Icons'
 import { SoundButton } from '../../shared/SoundButton'
@@ -107,6 +108,7 @@ export function Frosty(controls: GameControls) {
     <header>
       <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
       <h1>{title}</h1>
+      <PictureBook snowman={building || fallen ? undefined : { radii, outfit, color }}/>
       <SoundButton {...controls}/>
     </header>
     <div className="frost-stage">
