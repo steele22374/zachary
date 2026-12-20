@@ -1,3 +1,4 @@
+import { family } from './family.mjs'
 import { ledger, parent } from './parents.mjs'
 import { dashboard } from './dashboard.mjs'
 import { authorize } from './device.mjs'
@@ -61,6 +62,7 @@ export default {
     const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}})
     if (request.method==='GET' && ['/','/parents'].includes(url.pathname)) return new Response(url.pathname==='/parents'?dashboard:page,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
     if (!env.DB || !env.OPENAI_API_KEY || !env.GITHUB_TOKEN || !(env.PARENT_KEY?.length>=12)) return reply({error:'Setup incomplete'},503)
+    if (url.pathname==='/albums') return family(request,env,reply)
     if (request.method!=='POST' || request.headers.get('Origin')!==url.origin ||
         request.headers.get('Content-Type')!=='application/json' ||
         !(Number(request.headers.get('Content-Length'))>0 && Number(request.headers.get('Content-Length'))<=10000)) return reply({},403)
@@ -71,7 +73,7 @@ export default {
         return await parent(request,env,url.pathname,data,reply)
       }
       const {key,draft,id}=data
-      if (['/session','/forget','/trust','/build'].includes(url.pathname)) {
+      if (['/album-pass','/session','/forget','/trust','/build'].includes(url.pathname)) {
         const response=await authorize(request,env,url.pathname,key,reply)
         if (response) return response
       }

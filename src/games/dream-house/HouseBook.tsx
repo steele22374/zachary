@@ -1,3 +1,4 @@
+import { FamilyBook } from '../../shared/FamilyBook'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { chime, note } from '../../shared/audio'
 import { deletePicture, photosFrom, savePicture, type Photo } from './album'
@@ -26,6 +27,12 @@ function Print({photo}: {photo:Photo}) {
   </span>
 }
 
+// Strip hidden interiors and other rooms before sending a picture.
+function sharedView({house,room,taken}:Photo):Photo {
+  if(room) return {taken,room:[0,0],house:{...starter,yard:house.yard,columns:[[house.columns[room[0]][room[1]]],[],[]]}}
+  return {taken,house:house.outside?{...house,columns:house.columns.map(c=>c.map(()=>rooms[rooms.length-1]))}:house}
+}
+
 function loadBook() {
   try { return photosFrom(localStorage) }
   catch { return null }
@@ -35,6 +42,7 @@ export function HouseBook({house,room,replace,ref}: {
   ref:Ref<{newHouse:()=>void}>
   house:House, room?:[number,number], replace:(house:House)=>boolean
 }) {
+  const [family,setFamily]=useState<'browse'|Photo>()
   const dialog=useRef<HTMLDialogElement>(null)
   const [photos,setPhotos]=useState(loadBook)
   const [page,turn]=useState<number|null>(null)
@@ -55,6 +63,7 @@ export function HouseBook({house,room,replace,ref}: {
     turn(null)
     setError('')
     notify('')
+    setFamily(undefined)
     dialog.current?.showModal()
   }
 
@@ -107,12 +116,15 @@ export function HouseBook({house,room,replace,ref}: {
     </button>
 
     {notice && <span className="dh-notice" role="status">{notice}</span>}
-    <dialog className="dh-album" ref={dialog} aria-label="Dream house pictures">
+    <dialog onClose={()=>setFamily(undefined)} className="dh-album" ref={dialog} aria-label="Dream house pictures">
       <div className="dh-line">
-        <h2>{mode==='delete'?'Delete this picture?':mode==='new'?'Start a new house?' : mode==='copy'?'Build from this picture?' : 'My picture book'}</h2>
+        <h2>{family?'Family pictures':mode==='delete'?'Delete this picture?':mode==='new'?'Start a new house?' : mode==='copy'?'Build from this picture?' : 'My picture book'}</h2>
         <button className="circle" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button>
       </div>
       {error && <p role="alert">{error}</p>}
+      {family ? <FamilyBook game="dream-house" photo={family==='browse'?undefined:family} Print={Print}
+        read={raw=>photosFrom({getItem:()=>raw})[0]} back={()=>setFamily(undefined)}/> : <>
+      {mode==='book' && !selected && <button className="family-open" onClick={()=>setFamily('browse')}>💛 Family pictures</button>}
       {mode==='delete' && selected ? <>
         <Print photo={selected}/>
         <div className="dh-line">
@@ -138,12 +150,14 @@ export function HouseBook({house,room,replace,ref}: {
             <button onClick={()=>setMode('copy')}>Edit house</button>
             <button aria-label="Next picture" disabled={page===photos.length-1} onClick={()=>turn(page+1)}>›</button>
           </div>
+          <button className="family-open" onClick={()=>setFamily(sharedView(selected))}>Share with family</button>
           <button className="dh-trash" onClick={()=>setMode('delete')}>Delete picture</button>
         </> : <div className="dh-prints">
           {photos.map((photo,i)=><button key={i} aria-label={`Open picture ${photos.length-i}`} onClick={()=>turn(i)}>
             <Print photo={photo}/>
           </button>)}
         </div>}
+      </>}
     </dialog>
   </>
 }
