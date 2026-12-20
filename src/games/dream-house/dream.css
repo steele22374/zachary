@@ -168,3 +168,28 @@
 .dh .yard-1::before { background:#fffcd1; border-color:#fffcdf }
 .dh .dh-garden i::after { max-height:220% }
 .dh-garden.yard-1 { background:linear-gradient(#9775dd,#ffbfea 75%) }
+
+.dh-bar .dh-house-done {
+  background: #73ec91;
+  box-shadow: inset 0 -4px #37c876, 0 3px;
+  font-weight: 700;
+}
+.dh-catalog { grid-template-rows: repeat(2,minmax(54px,1fr)); flex:1 }
+.dh-catalog button {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.dh-catalog button svg { min-height:0; flex:1; pointer-events:none }
+.dh-floating, .dh-ghost { pointer-events:none; z-index:4; filter:drop-shadow(0 4px 4px #32204455) }
+.dh-floating { position:fixed; width:clamp(60px,16vmin,116px); translate:-50% -85% }
+.dh-floating svg { width:100% }
+.dh-zoom[data-drop=true] { outline:4px solid #42e795 }
+@media (max-width:360px) {
+  .dh-bar { gap:4px }
+  .dh-bar .dh-house-done { font-size:13px }
+  .dh-bar button { min-width:34px }
+}

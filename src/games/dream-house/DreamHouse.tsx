@@ -5,7 +5,7 @@ import { Icon } from '../../shared/Icons'
 import { chime, note } from '../../shared/audio'
 import { Art } from './Furniture'
 import { Garden, Interior, itemStyle, Outside, Roof } from './Scene'
-import { groups, key, maxFloors, palette, patterns, piece, place, readHouse, rooms, starter, type House, type Item, type Room } from './house'
+import { dropInRoom, groups, key, maxFloors, palette, patterns, piece, place, readHouse, rooms, starter, type House, type Item, type Room } from './house'
 import './dream.css'
 
 export function Cover() {
@@ -31,6 +31,14 @@ function Tabs({labels, current, pick}:{labels:string[],current:string,pick:(s:st
     <button key={label} aria-pressed={current===label} onClick={()=>pick(label)}>{label}</button>)}</div>
 }
 
+// Pointer events handle both taps and drags here. Suppress the browser’s follow-up gestures.
+function captureTouches(el: HTMLDivElement | null) {
+  if (!el) return
+  const prevent = (event: TouchEvent) => event.preventDefault()
+  el.addEventListener("touchstart", prevent, { passive:false })
+  return () => el.removeEventListener("touchstart", prevent)
+}
+
 type Drag = {id:number, index:number, x:number, y:number, start:Item, moved?:Item}
 const finishes = ['Walls','Floor','Pattern']
 const colors = ['siding','roof','door'] as const
@@ -53,6 +61,9 @@ export function DreamHouse(controls:GameControls) {
   const [tab,setTab] = useState('Cozy')
   const [remove,confirmRemove] = useState(false)
   const [preview,show] = useState<Item>()
+  const canvas = useRef<HTMLDivElement>(null)
+  const pickup = useRef<{id:number, x:number, y:number, item:Item, moved:boolean} | null>(null)
+  const [carried,carry] = useState<{item:Item, x:number, y:number, inside?:Item}>()
   const drag = useRef<Drag|null>(null)
   const room = row===null ? undefined : house.columns[col][row]
   const item = selected===null ? undefined : room?.items[selected]
@@ -77,6 +88,8 @@ export function DreamHouse(controls:GameControls) {
   function focus(x:number,y:number|null) {
     column(x); floor(y); select(null); confirmRemove(false); setTab('Cozy')
     drag.current=null
+    pickup.current=null
+    carry(undefined)
     show(undefined)
   }
   function undo(redo:boolean) {
@@ -110,8 +123,36 @@ export function DreamHouse(controls:GameControls) {
     edit({items:[...room.items,it]})
     note(630,920,.12)
   }
+  function pickUp(e:PointerEvent<HTMLButtonElement>, item:Item) {
+    if (!e.isPrimary || e.button!==0 || drag.current) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    pickup.current={id:e.pointerId,x:e.clientX,y:e.clientY,item,moved:false}
+  }
+  function moveFromMenu(e:PointerEvent<HTMLButtonElement>) {
+    const d=pickup.current
+    const el=canvas.current
+    if (!d || d.id!==e.pointerId || !el) return
+    const {clientX:x,clientY:y}=e
+    if (!d.moved && Math.hypot(x-d.x,y-d.y)<8) return
+    d.moved=true
+    const rect=el.getBoundingClientRect()
+    const inside=dropInRoom(d.item,x-rect.left-el.clientLeft,y-rect.top-el.clientTop,el.clientWidth,el.clientHeight)
+    carry({item:d.item,x,y,inside})
+    return inside
+  }
+  function drop(e:PointerEvent<HTMLButtonElement>) {
+    const d=pickup.current
+    if (!d || d.id!==e.pointerId) return
+    if (e.type==='pointerup') {
+      const inside=moveFromMenu(e)
+      if (!d.moved) add(d.item)
+      else if (inside) add(inside)
+    }
+    pickup.current=null
+    carry(undefined)
+  }
   function start(e:PointerEvent<HTMLButtonElement>,index:number,start:Item) {
-    if (!e.isPrimary || e.button!==0) return
+    if (!e.isPrimary || e.button!==0 || pickup.current) return
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current={id:e.pointerId,index,start,x:e.clientX,y:e.clientY}
     select(index)
@@ -148,18 +189,19 @@ export function DreamHouse(controls:GameControls) {
       <SoundButton {...controls}/>
     </header>
     <div className="dh-bar">
-      {room && <button onClick={()=>focus(col,null)}>‹ House</button>}
+      {room && <button className="dh-house-done" onClick={()=>focus(col,null)}>✓ Done · House</button>}
       <button onClick={wall}>{outside?'See inside':'See outside'}</button>
       <button aria-label="Undo" disabled={!past.length} onClick={()=>undo(false)}>↶</button>
       <button aria-label="Redo" disabled={!future.length} onClick={()=>undo(true)}>↷</button>
     </div>
     <div className="dh-stage">
-      {room ? <div className="dh-zoom" onClick={e=>{if(e.target===e.currentTarget) select(null)}}>
+      {room ? <div className="dh-zoom" ref={canvas} data-drop={!!carried?.inside} onClick={e=>{if(e.target===e.currentTarget) select(null)}}>
         <Interior room={room} empty/>
         {room.items.map((it,i)=><button className="dh-piece" aria-label={it.kind} key={i}
           aria-pressed={i===selected} style={itemStyle(i===selected && preview?preview:it)} data-moving={i===selected && !!preview}
           onClick={()=>select(i)} onPointerDown={e=>start(e,i,it)} onPointerMove={move}
           onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}><Art {...it}/></button>)}
+        {carried?.inside && <span className="dh-piece dh-ghost" style={itemStyle(carried.inside)}><Art {...carried.item}/></span>}
       </div> : <div className="dh-house" style={{width:`min(95cqw, ${425/(height+.67)}cqh, 900px)`}}>
         {house.columns.map((c,x)=><div key={x} className="dh-column">
           {!!c.length && <Roof house={house}/>}
@@ -172,6 +214,9 @@ export function DreamHouse(controls:GameControls) {
         </div>)}
       </div>}
     </div>
+    {carried && !carried.inside && <span className="dh-floating" style={{left:carried.x,top:carried.y}}>
+      <Art {...carried.item}/>
+    </span>}
     <section className="dh-panel">
       {outside ? <>
         <Tabs labels={exterior} current={tab} pick={setTab}/>
@@ -211,9 +256,14 @@ export function DreamHouse(controls:GameControls) {
         <small>Drag to move. Tap Done to add more.</small>
       </> : <>
         <Tabs labels={['Room',...Object.keys(groups)]} current={tab} pick={setTab}/>
-        {group ? <div className="dh-grid" key={tab}>{group.map((kind,i)=>
-          <button key={kind} aria-label={'Add '+kind} onClick={()=>add(piece(kind,110+room.items.length%4*26,108,92,i))}>
-            <Art kind={kind} color={i}/>{kind}</button>)}</div> :
+        {group ? <div className="dh-grid dh-catalog" key={tab} ref={captureTouches}>{group.map((kind,i)=>{
+          const it=piece(kind,110+room.items.length%4*26,108,92,i)
+          return <button key={kind} aria-label={'Add '+kind}
+            onPointerDown={e=>pickUp(e,it)} onPointerMove={moveFromMenu}
+            onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop}
+            onClick={e=>{if (e.detail===0) add(it)}}>
+            <Art kind={kind} color={i}/>{kind}</button>
+        })}</div> :
           <Finishes room={room} edit={edit} remove={house.columns.flat().length>1?()=>confirmRemove(true):undefined}/>}
       </>}
     </section>
