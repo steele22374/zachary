@@ -1,0 +1,35 @@
+.hub .make-tile .cover {
+  display:grid; place-items:center; font-size:24cqw;
+  background:radial-gradient(circle at 24% 30%,#ffef9e 0 1%,transparent 1.5%),
+    radial-gradient(circle at 77% 65%,white 0 1.4%,transparent 2%),
+    repeating-conic-gradient(from 10deg,#ffffff19 0 14deg,transparent 14deg 30deg),
+    linear-gradient(145deg,#4322ae,#b255fd 58%,#ff89cf);
+}
+.hub .make-tile .cover span { filter:drop-shadow(0 5px 1px #37106080) }
+header .circle.idea-wand { background:#ffda65; flex:none }
+.idea-book {
+  width:min(93vw,460px); max-height:88dvh; overscroll-behavior:contain;
+  color:#272054; border:4px solid; border-radius:28px; padding:20px;
+  box-shadow:0 7px #211245; background:linear-gradient(#eee6ff,#fff 42%);
+}
+.idea-book::backdrop { background:#160b45a8; backdrop-filter:blur(3px) }
+.idea-book .circle { float:right }
+.idea-book h2 { font:400 30px/1.1 'Lilita One',sans-serif; margin:6px 0 16px }
+.idea-book small { color:#584584; display:block; font-size:15px }
+.idea-book label { display:block; margin:12px 0 6px; font-weight:650 }
+.idea-book :is(input,textarea,select) {
+  width:100%; display:block; margin-top:5px; padding:10px;
+  border:2px solid #6e56a4; border-radius:12px; color:inherit; background:white;
+  font:500 17px 'Fredoka Variable',sans-serif;
+}
+.idea-actions { display:flex; gap:10px; margin:16px 0 }
+.idea-actions button { padding:11px; border-radius:16px; background:#ede4ff; flex:1; border:2px solid; box-shadow:0 3px }
+.idea-actions button:first-child { background:#84ed97 }
+.idea-actions button:disabled { opacity:.55 }
+.idea-book summary,.idea-book a { display:block; cursor:pointer; color:#6330af; margin-top:14px; text-decoration:underline }
+.idea-book details button { display:block; border-top:1px solid #ccc; width:100%; margin-top:8px; padding:8px; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+@media(max-width:540px) {
+  header:has(.idea-wand) { flex-wrap:wrap }
+  body header:has(.idea-wand) .circle { width:36px; height:36px; font-size:18px; flex:none }
+}
+.zoo header h1 { flex:1; min-width:0 }
