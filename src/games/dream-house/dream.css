@@ -224,3 +224,4 @@
   .dh header { gap:4px }
   .dh header .circle { width:40px; height:40px }
 }
+.dh-album .dh-trash { margin-top:12px; border-radius:14px; background:#ffd9df; color:#87213e; padding:10px 16px }

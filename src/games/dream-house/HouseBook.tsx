@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { chime, note } from '../../shared/audio'
-import { photosFrom, savePicture, type Photo } from './album'
+import { deletePicture, photosFrom, savePicture, type Photo } from './album'
 import { Garden, Interior, Outside, Roof } from './Scene'
 import { rooms, starter, type House } from './house'
 
@@ -38,7 +38,7 @@ export function HouseBook({house,room,replace,ref}: {
   const dialog=useRef<HTMLDialogElement>(null)
   const [photos,setPhotos]=useState(loadBook)
   const [page,turn]=useState<number|null>(null)
-  const [mode,setMode]=useState<'book'|'new'|'copy'>('book')
+  const [mode,setMode]=useState<'book'|'new'|'copy'|'delete'>('book')
   const [notice,notify]=useState('')
   const [error,setError]=useState('')
   const selected=page===null ? undefined : photos?.[page]
@@ -62,7 +62,12 @@ export function HouseBook({house,room,replace,ref}: {
 
   function snap(automatic=false) {
     try {
-      setPhotos(savePicture(localStorage,{house,room:automatic?undefined:room,taken:Date.now()},automatic))
+      const {photos,added}=savePicture(localStorage,{house,room:automatic?undefined:room,taken:Date.now()})
+      setPhotos(photos)
+      if (!added) {
+        if (!automatic) notify('Already in your book!')
+        return true
+      }
       if (!automatic) {
         note(1400,260,.07)
         chime(1,.1)
@@ -75,6 +80,15 @@ export function HouseBook({house,room,replace,ref}: {
       else notify(message)
       return false
     }
+  }
+
+  function remove() {
+    if (!selected) return
+    try {
+      setPhotos(deletePicture(localStorage,selected))
+      turn(null)
+      setMode('book')
+    } catch { setError('Couldn’t delete. Check browser storage.') }
   }
 
   function switchTo(next:House) {
@@ -95,11 +109,17 @@ export function HouseBook({house,room,replace,ref}: {
     {notice && <span className="dh-notice" role="status">{notice}</span>}
     <dialog className="dh-album" ref={dialog} aria-label="Dream house pictures">
       <div className="dh-line">
-        <h2>{mode==='new'?'Start a new house?' : mode==='copy'?'Build from this picture?' : 'My picture book'}</h2>
+        <h2>{mode==='delete'?'Delete this picture?':mode==='new'?'Start a new house?' : mode==='copy'?'Build from this picture?' : 'My picture book'}</h2>
         <button className="circle" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button>
       </div>
       {error && <p role="alert">{error}</p>}
-      {mode!=='book' ? <>
+      {mode==='delete' && selected ? <>
+        <Print photo={selected}/>
+        <div className="dh-line">
+          <button onClick={()=>{setError(''); setMode('book')}}>Keep it</button>
+          <button onClick={remove}>Yes, delete</button>
+        </div>
+      </> : mode!=='book' ? <>
         <p>We’ll save your current house in the picture book first.</p>
         <div className="dh-line">
           <button onClick={()=>dialog.current?.close()}>Cancel</button>
@@ -118,6 +138,7 @@ export function HouseBook({house,room,replace,ref}: {
             <button onClick={()=>setMode('copy')}>Edit house</button>
             <button aria-label="Next picture" disabled={page===photos.length-1} onClick={()=>turn(page+1)}>›</button>
           </div>
+          <button className="dh-trash" onClick={()=>setMode('delete')}>Delete picture</button>
         </> : <div className="dh-prints">
           {photos.map((photo,i)=><button key={i} aria-label={`Open picture ${photos.length-i}`} onClick={()=>turn(i)}>
             <Print photo={photo}/>
