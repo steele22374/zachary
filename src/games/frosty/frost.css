@@ -153,7 +153,10 @@
 .frost-photo > svg { width:92%; margin:4% }
 .frost .frost-photo .frost-village svg { position:static; height:100% }
 .frost-photo .frost-village i { animation:none }
-.frost-album > .frost-print { width:min(100%,max(135px, 90dvh - 176px)); margin:auto; padding:8px }
+.frost-album > .frost-print { width:min(100%,max(135px, 90dvh - 228px)); margin:auto; padding:8px }
 .frost-pages { max-width:360px; margin:12px auto 6px }
 .frost-pages button:disabled { opacity:.35 }
 .frost-pages button:nth-child(2) { padding:10px 16px; border-radius:20px; background:#ffde6a; border:2px solid }
+.frost-trash, .frost-delete button { padding:10px 15px; border-radius:18px; background:#ffd9df; color:#87213e; margin:6px }
+.frost-delete strong { display:block; margin-top:12px }
+.frost-delete button:first-of-type { background:#a4f3db; color:var(--ink) }
