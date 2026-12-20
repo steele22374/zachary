@@ -374,3 +374,30 @@
   .battle header h1 { font-size:5.6vw; white-space:nowrap }
   .battle .power { font-size:2.65vw }
 }
+.battle .timer, .battle .powers-link {
+  display: flex;
+  align-items: center;
+  gap: .15em;
+  white-space: nowrap;
+  background: var(--ink);
+  color: white;
+  font-weight: 650;
+}
+.battle .timer { transform:none; padding:2px 5px; font-size:clamp(10px, 2.9vw, 15px); bottom:-12px }
+.battle .timer svg, .battle .powers-link svg { color:var(--gold); width:1em; height:1em }
+.battle .powers-link { position:relative; margin-right:6px; border-radius:22px; padding:10px; font-size:16px }
+.battle .powers-link:hover { background:var(--purple) }
+.battle .divide { margin-top: 21px }
+.battle .battle-guide > div > svg { flex:none }
+.battle .battle-guide strong { display:inline-flex; align-items:center; gap:3px; border-radius:12px; background:#eee8ff; padding:1px 7px; font-size:.88em }
+.battle .battle-guide strong[data-ready=true] { background:var(--gold) }
+.battle .battle-guide strong svg { width:1em; height:1em }
+.battle .battle-guide small { display:block; color:#594b74 }
+.battle .guide-body { max-height:calc(90svh - 125px); overflow-y:auto; overscroll-behavior:contain }
+.battle dialog .guide-close { margin-top:10px }
+@media (max-width:540px) {
+  .battle .powers-link { flex-direction:column; font-size:13px; padding:5px 9px; border-radius:15px }
+  .battle .divide strong { font-size:15px; padding:6px 9px }
+  .battle .quantity { padding:6px; font-size:13px }
+  .battle dialog { padding:14px }
+}

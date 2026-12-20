@@ -5,12 +5,12 @@ import { FighterArt } from './Art'
 import { Icon } from '../../shared/Icons'
 import { ItemIcon } from './ItemIcon'
 import { aim, BattleEffects, type Effect, type Strike } from './BattleEffects'
-import { buy, damage, freezyReduction, abilities, powers, initial, names, opponent, play, special, store, waitingFor, winner } from './game'
+import { buy, damage, freezyReduction, abilities, powers, initial, names, opponent, play, special, store, turnsUntilPower, waitingFor, winner } from './game'
 import type { Fighter, Item, Move, Side, Special } from './game'
 import { impact, itemSound, launch } from './sound'
 import './style.css'
 
-type Dialog = 'help' | 'restart'
+type Dialog = 'powers' | 'help' | 'restart'
 const items = Object.keys(store) as Item[]
 const storeKeys: Record<Item, string> = { freezy: '7', bomb: '8', dynamite: '9', nuke: '0' }
 const itemKeys: Record<Item, string> = { freezy: 'F', bomb: 'B', dynamite: 'D', nuke: 'N' }
@@ -20,8 +20,15 @@ function badge(power: NonNullable<Special>) {
   return power === 'miss' ? 'Cuddles!' : powers[power].label + '!'
 }
 
-function Unit({ unit, selected, shortcut, power, hit }: {
-  unit: Fighter, selected: boolean, shortcut?: string, power: Special, hit: number
+function timing(unit: Fighter, turn: number) {
+  if (!unit.hp) return 'Out'
+  if (unit.distracted) return 'Next attack misses'
+  const left = turnsUntilPower(unit, turn)
+  return left ? left === 1 ? '1 turn' : `${left} turns` : 'Ready'
+}
+
+function Unit({ unit, turn, shielded, shortcut, power, hit }: {
+  unit: Fighter, turn: number, shielded: boolean, shortcut?: string, power: Special, hit: number
 }) {
   return <>
     <span className="stats">
@@ -35,7 +42,7 @@ function Unit({ unit, selected, shortcut, power, hit }: {
     </span>
     {power ? <span className="tag power">
       <Icon name={power === 'miss' || power === 'distract' ? 'heart' : 'bolt'}/>{badge(power)}
-    </span> : selected && <span className="tag">Ready!</span>}
+    </span> : !!unit.hp && !(shielded && !turnsUntilPower(unit, turn)) && <span className="tag timer"><Icon name="bolt"/>{timing(unit, turn)}</span>}
     {unit.freezies > 0 && <span className="ice">
       <ItemIcon name="freezy"/>
       {unit.freezies === 2 && <b>×2</b>}
@@ -161,6 +168,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
   function open(type: Dialog) {
     setDialog(type)
     modal.current?.showModal()
+    modal.current?.firstElementChild?.scrollTo(0, 0)
   }
 
   function restart() {
@@ -209,7 +217,8 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
             const defending = unit.name === effect?.target.name && effect.phase === 'hit' && effect.special !== 'miss' && !effect.cuddle
             const hit = damage(unit, team.turn)
             const power = !waiting && (unit.distracted || (current && !locked)) ? special(unit, team.turn) : null
-            const status = power === 'miss' ? 'Cuddles! Next attack will miss' : power ? badge(power) : ''
+            const ability = powers[abilities[unit.name]]
+            const status = `${ability.label} · ${waiting && !turnsUntilPower(unit, team.turn) ? 'Shielded' : timing(unit, team.turn)}. ${ability.text}`
             return (
               <button key={unit.name} className={`unit ${unit.rank} ${unit.hp ? '' : 'gone'}`}
                 ref={button => { if (shortcut) shortcuts.current[shortcut] = button }}
@@ -221,10 +230,10 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
                 data-motion={striking ? 'attack' : defending ? 'defend' : undefined}
                 aria-pressed={current ? chosen : undefined}
                 aria-label={`${unit.name}, ${unit.title}, ${unit.hp} life, ${hit} damage${unit.freezies ? ', frozen ×' + unit.freezies : ''}${waiting ? ', ' + reason : ''}${status ? ', ' + status : ''}`}
-                title={reason || status || unit.title}
+                title={reason ? reason + '. ' + status : status}
                 disabled={!active || !unit.hp || !!waiting}
                 onClick={() => current ? choose({fighter: i}) : attack(i)}>
-                <Unit unit={unit} selected={chosen} shortcut={shortcut} power={power} hit={hit}/>
+                <Unit unit={unit} turn={team.turn} shielded={!!waiting} shortcut={shortcut} power={power} hit={hit}/>
                 {waiting && <span className="shield"><Icon name="lock"/></span>}
               </button>
             )
@@ -239,11 +248,9 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
   if (selected !== null) {
     const fighter = game[side].units[selected]
     const power = special(fighter, game[side].turn)
+    const ability = powers[abilities[fighter.name]]
     if (power === 'miss') prompt = 'Cuddles! This fighter will miss. Attack to break free or pick another.'
-    else if (power === 'distract') prompt = 'Pick someone to cuddle! They’ll miss their next attack.'
-    else if (power === 'charge') prompt = `Throw both horns! Pick a target for ${damage(fighter, game[side].turn)} damage.`
-    else if (power) prompt = `${badge(power)} ${powers[power].text} Pick a target!`
-    else prompt = `Hit a ${names[other]} fighter without a shield!`
+    else prompt = `${ability.label} · ${timing(fighter, game[side].turn)}! ${ability.text} Pick a target.`
   }
   if (equipped) prompt = `Use ${store[equipped].name} on ${names[other]} or tap the item in your bag to save it!`
   if (canDouble) prompt = `Aim ${double ? '2 Freezies' : '1 Freezy'} at ${names[other]}!`
@@ -269,6 +276,7 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
       <div className="arena">
         {team('red')}
         <div className="divide">
+          <button className="powers-link" disabled={busy} onClick={() => open('powers')}><Icon name="bolt"/>Powers</button>
           <strong role="status">{hint || prompt}</strong>
           {canDouble && <button className="quantity" onClick={toggleFreezies}>
             Use {double ? 1 : 2} (F)
@@ -294,7 +302,9 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
       </footer>
       {effect && <BattleEffects key={effect.origin} effect={effect}/>}
       <dialog ref={modal}>
-        {dialog === 'help' ? <>
+        <div className="guide-body">
+        {dialog !== 'restart' ? <>
+          {dialog === 'help' && <>
           <h2>How to play</h2>
           <p><Icon name="heart"/> Life left <Icon name="sword"/> Attack power</p>
           <ol>
@@ -308,13 +318,20 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
             <li>Choose one move per turn. Attack with a fighter or use an item. You can still buy and save items before you make your move.</li>
             <li>One Freezy takes {freezyReduction} off the next hit. With two in your bag, select Freezy and tap <b>Use 2</b> or press <b>F</b> again to take off {2 * freezyReduction} in one move!</li>
           </ol>
+          </>}
           <h2>Special powers</h2>
-          {(['purple','red'] as const).map(color=><div className="battle-guide" key={color}>
-            <h3>{names[color]}</h3>
-            {initial[color].units.map(unit=>{
+          <p>Count only your team’s turns. Attack when ready to use a power. Shields block powers until they break.</p>
+          {([side,other] as const).map(color=><div className="battle-guide" key={color}>
+            <h3>{names[color]} · Turn {game[color].turn}</h3>
+            {game[color].units.map(unit=>{
+              const waiting = waitingFor(unit, game[color].units)
+              const when = timing(unit, game[color].turn)
               const ability = powers[abilities[unit.name]]
               return <div key={unit.name}><FighterArt name={unit.name}/>
-                <span><b>{ability.label} · Every {unit.interval} turns</b><br/>{ability.text}</span>
+                <span><b>{ability.label}</b> <strong data-ready={!waiting && when === 'Ready'}>
+                  {waiting && <Icon name="lock"/>}{when === 'Ready' && waiting ? 'Shielded' : when}
+                </strong><br/>{ability.text}
+                <small>Every {unit.interval} turns.{waiting && <> Defeat {waiting} on this team to unlock.</>}</small></span>
               </div>
             })}
           </div>)}
@@ -324,7 +341,8 @@ export default function GameOne({ muted, toggleSound }: GameControls) {
           <p>This resets both teams, diamonds and items.</p>
           <button onClick={restart}>Start over</button>
         </>}
-        <button className="primary" onClick={() => modal.current?.close()}>{dialog === 'help' ? 'Got it!' : 'Keep playing'}</button>
+        </div>
+        <button className="primary guide-close" onClick={() => modal.current?.close()}>{dialog === 'restart' ? 'Keep playing' : 'Got it!'}</button>
       </dialog>
       {result && !busy && <div className="overlay">
         <article>

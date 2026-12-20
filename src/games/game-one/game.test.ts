@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { initial, play, buy, winner, damage, special, opponent, waitingFor } from './game.ts'
+import { initial, play, buy, winner, damage, turnsUntilPower, special, opponent, waitingFor } from './game.ts'
 import type { Game, Side } from './game.ts'
 
 const funded = { ...initial, purple: { ...initial.purple, diamonds: 30 } }
@@ -338,4 +338,18 @@ test('mini bosses and bosses hit and heal without exceeding full life',()=>{
   assert.equal(play(g,{fighter:2},2).lastHit,18)
   g.red.units[2].freezies=2
   assert.equal(play(g,{fighter:2},2).lastHit,14)
+})
+
+test('power countdown matches each team’s own turns and resets after a power turn', () => {
+  for (const unit of initial.purple.units) {
+    for (let turn = 1; turn <= 12; turn++) {
+      const left = turnsUntilPower(unit, turn)
+      assert.ok(left >= 0 && left < unit.interval)
+      assert.ok(special(unit, turn + left))
+      assert.equal(left === 0, !!special(unit, turn))
+    }
+  }
+  const game = play(initial, {fighter:0}, 0)
+  assert.equal(turnsUntilPower(game.purple.units[0], game.purple.turn), 0)
+  assert.equal(turnsUntilPower(game.red.units[0], game.red.turn), 1)
 })

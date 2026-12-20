@@ -46,7 +46,7 @@ export const initial: Game = {
 }
 
 export const powers = {
-  distract: { label:'Cuddles', text:'Their next attack misses.', bonus:0 },
+  distract: { label:'Cuddles', text:'The target misses its next attack.', bonus:0 },
   chill: { label:'Frost', text:'+2 damage and add a Freezy.', bonus:2 },
   jackpot: { label:'Jackpot', text:'Earn 3 extra diamonds.', bonus:0 },
   drain: { label:'Drain', text:'Heal up to 2 life when attacking.', bonus:0 },
@@ -64,10 +64,14 @@ export const abilities = {
 
 export type Special = keyof typeof powers | 'miss' | null
 
+export function turnsUntilPower(unit: Fighter, turn: number) {
+  return (unit.interval - turn % unit.interval) % unit.interval
+}
+
 export function special(unit: Fighter, turn: number): Special {
   if (!unit.hp) return null
   if (unit.distracted) return 'miss'
-  return turn % unit.interval === 0 ? abilities[unit.name] : null
+  return turnsUntilPower(unit, turn) === 0 ? abilities[unit.name] : null
 }
 
 export function damage(unit: Fighter, turn: number) {
