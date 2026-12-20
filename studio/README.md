@@ -35,6 +35,10 @@ Dream House and Frosty share a family connection. In either book select Family p
 
 Only photos explicitly shared appear in D1. The gallery is a read-only snapshot for viewers. Room pictures omit other rooms and outside pictures omit the interior. Removing the local original does not unshare the copy. Use Stop sharing in the original browser before clearing browser data. Forgetting a trusted device or revoking it in the parent dashboard blocks its linked gallery access. Reconnect when trust expires. For a different host update both the allowed origin and the Studio message target.
 
+In Family pictures, any connected browser can open Invite family and create a one-use link for both books. A new link replaces that browser’s last unused link. Cancel unused link also works after closing the book. The link expires after 24 hours or when the original Studio trust ends, whichever comes first. Opening the link does not claim it. The first new browser that taps Join family books claims it. All descendants depend on the original trusted device. Only send links to people who should also be able to invite others.
+
+Name this device saves a nickname in the current browser. A player can change it before sharing a picture or entering an online match. Previous pictures keep their labels. Nicknames are display labels only and may repeat.
+
 ## Purple vs Red multiplayer
 
 The /pvr endpoint runs the same game.ts rules as local play, with D1 holding temporary matches. Deploy this Worker with Wrangler whenever game-one/game.ts changes so both sides stay in sync. The Worker import resolves relative to the repository. Run `node --test studio/*.test.mjs` from the root with Node 24.

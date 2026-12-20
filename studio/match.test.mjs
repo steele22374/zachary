@@ -47,8 +47,9 @@ test('private seats, simultaneous joins, turn checks, revisions, purchases, reco
 })
 test('complete online game, items and mutual rematch',async()=>{
   const {call,sql}=lobby()
-  const {code}=await call('host','a')
-  let state=await call('join','b',{code})
+  const {code}=await call('host','a',{nickname:'River'})
+  let state=await call('join','b',{code,nickname:'Sky'})
+  assert.deepEqual(state.game.players,{purple:'River',red:'Sky'})
   let bought=false
   for(let n=0;n<120;n++){
     const seat=state.game.active==='purple'?'a':'b'
@@ -71,6 +72,7 @@ test('complete online game, items and mutual rematch',async()=>{
   const vote=await call('again','a',{code,rev:state.rev})
   assert.equal(vote.again,'purple')
   const restart=await call('again','b',{code,rev:vote.rev})
+  assert.deepEqual(restart.game.players,{purple:'River',red:'Sky'})
   assert.equal(restart.game.purple.turn,1)
   assert.equal(restart.game.red.diamonds,0)
   sql.exec('UPDATE matches SET expires=0')

@@ -1,0 +1,13 @@
+.hub .device-label { border:3px solid #342159; border-radius:22px; color:#281a46; background:#ffe68c; box-shadow:0 4px #281a46; padding:9px 18px; font-size:18px; overflow-wrap:anywhere }
+.device-card { border:4px solid; border-radius:24px; padding:22px; background:#fff9ee; color:#312356; width:min(92vw,420px); text-align:center; font:550 17px/1.4 'Fredoka Variable',sans-serif }
+.device-card h2 { font:400 29px 'Lilita One',sans-serif }
+.device-card::backdrop { background:#110937bc; backdrop-filter:blur(4px) }
+.device-card button,.device-card a { color:inherit; text-decoration:none; background:#90ecc6; display:block; width:100%; padding:11px; border-radius:16px; margin-top:10px; border:2px solid; font-weight:700 }
+.device-card .dismiss { background:#ede5ff }
+.device-card [role=alert] { color:#a32145 }
+.hub-name { display:block; margin:12px auto 4px; font-size:16px; font-weight:650 }
+body .hub-name input,.battle .net-dialog .hub-name input { display:block; width:min(100%,270px); max-width:100%; margin:6px auto; border:2px solid; border-radius:12px; padding:9px; letter-spacing:normal; font:550 17px 'Fredoka Variable',sans-serif; text-align:center; color:inherit }
+.family-book .invite-panel { background:#efe5ff; border-radius:16px; border:2px solid; padding:10px; margin:14px auto; max-width:440px }
+.invite-panel summary { font-weight:700 }
+.family-book .invite-panel input { width:100%; max-width:100%; font-size:16px }
+.fb-grid b { overflow-wrap:anywhere }

@@ -227,6 +227,7 @@ function Battle({ muted, toggleSound, net, local, setLocal }:GameControls & {
     const name = names[color]
     return (
       <section className={color} aria-label={name}>
+        {room?.game.players?.[color] && <div className="player-name">{room.game.players[color]}{room.side===color?' (you)':''}</div>}
         <div className="team-bar">
           <h2 aria-current={current && !busy}>{name}</h2>
           <div className="balance" aria-label={`${name}, ${team.diamonds} diamonds`}>
@@ -296,7 +297,7 @@ function Battle({ muted, toggleSound, net, local, setLocal }:GameControls & {
   }
   if (equipped) prompt = `Use ${store[equipped].name} on ${names[other]} or tap the item in your bag to save it!`
   if (canDouble) prompt = `Aim ${double ? '2 Freezies' : '1 Freezy'} at ${names[other]}!`
-  if (room?.ready && !effect && room.side!==side) prompt = `Waiting for ${names[side]} to play…`
+  if (room?.ready && !effect && room.side!==side) prompt = `Waiting for ${room.game.players?.[side]||names[side]} to play…`
   else if (room?.ready && !effect && !move) prompt = `Your turn, ${names[side]}! Pick a fighter.`
   if (effect) {
     if (effect.phase !== 'out' && effect.reward) prompt = `+${effect.reward} diamond${effect.reward === 1 ? '' : 's'} for ${names[effect.side]}!`
@@ -392,7 +393,7 @@ function Battle({ muted, toggleSound, net, local, setLocal }:GameControls & {
       {result && !effect && !net.closed && <div className="overlay">
         <article>
           <Icon name="star"/>
-          <h2>{names[result]} wins!</h2>
+          <h2>{room?.game.players?.[result]||names[result]} wins!</h2>
           <p><Icon name="diamond"/> {game[result].diamonds} diamonds left</p>
           {seat ? <>
             {net.message&&<p role="alert">{net.message}</p>}

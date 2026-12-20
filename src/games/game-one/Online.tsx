@@ -1,3 +1,4 @@
+import { deviceName, NameInput, saveName } from '../../shared/Device'
 import { useEffect, useRef, useState } from 'react'
 import { studio } from '../../menu/studio'
 import { names, winner, type Game, type Item, type Move, type Side } from './game'
@@ -6,7 +7,7 @@ import './online.css'
 type Seat = {code:string,token:string}
 type Hit = {side:Side,move:Move,target:number,reward:number}
 export type Match = {
-  side:Side, code:string, ready:boolean, rev:number, game:Game, hit:Hit|null, again:Side|null
+  side:Side, code:string, ready:boolean, rev:number, game:Game & {players?:Partial<Record<Side,string>>}, hit:Hit|null, again:Side|null
 }
 type Command = {action:'attack',move:Move,target:number}|{action:'buy',item:Item}|{action:'again'}
 const storage='pvr-online-seat-v1'
@@ -41,6 +42,7 @@ async function request(data:object) {
 }
 
 export function useOnline(){
+  const [nickname,setNickname]=useState(deviceName)
   const [seat,setSeat]=useState(restore)
   const [room,setRoom]=useState<Match>()
   const [pending,setPending]=useState(false)
@@ -107,7 +109,12 @@ export function useOnline(){
     setMessage('')
     const token=(crypto.randomUUID()+crypto.randomUUID()).replaceAll('-','')
     try{
-      const join=()=>request({action:code?'join':'host',token,code})
+      let label
+      try{label=saveName(nickname)}catch{
+        setMessage('Use a short nickname starting with a letter or number.')
+        return
+      }
+      const join=()=>request({action:code?'join':'host',token,code,nickname:label})
       // Retry a lost guest response with the same private seat credential.
       const next=await join().catch(error=>{
         if(!code || error instanceof RoomError)throw error
@@ -141,11 +148,12 @@ export function useOnline(){
     reset()
   }
   function open(){
+    setNickname(deviceName())
     setMessage('')
     dialog.current?.showModal()
   }
 
-  return {seat,room,pending,message,closed,enter,send,leave,dialog,open}
+  return {seat,room,pending,message,closed,enter,send,leave,dialog,open,nickname,setNickname}
 }
 
 export function OnlineBar({net,busy}:{net:ReturnType<typeof useOnline>,busy:boolean}){
@@ -176,7 +184,8 @@ export function OnlineBar({net,busy}:{net:ReturnType<typeof useOnline>,busy:bool
         <button onClick={leave}>Leave match</button>
         <button className="primary" onClick={()=>dialog.current?.close()}>Keep playing</button></>:
         <><h2>Play online</h2>
-          <p>Play a friend on another device.</p>
+          <NameInput value={net.nickname} change={net.setNickname}/>
+          <small>Your opponent sees this nickname. Leave it blank to play by team color.</small>
           <button className="net-host" disabled={pending} onClick={()=>enter()}>Start a game as Purple</button>
           <form onSubmit={e=>{e.preventDefault();if(digits.length===4)void enter(digits)}}>
             <label>Have a code?<input aria-label="Four-digit code" type="text" inputMode="numeric" autoComplete="off"

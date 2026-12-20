@@ -1,14 +1,16 @@
+import { albumKey as storageKey, deviceName, Invite, NameInput, saveName } from './Device'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { studio } from '../menu/studio'
 import './family.css'
 
 type Entry<T> = { id:string, cursor:number, mine:number, author:string, photo:T }
 type Game = 'dream-house'|'frosty'
-const storageKey='family-books-v1'
+
 
 export function FamilyBook<T>({game,photo,Print,read,back}:{
   game:Game, photo?:T, Print:ComponentType<{photo:T}>, read:(raw:string)=>T, back:()=>void
 }) {
+  const [name,changeName]=useState(deviceName)
   const [status,setStatus]=useState<'link'|'ready'|'loading'|'error'>('loading')
   const [items,setItems]=useState<Entry<T>[]>([])
   const [selected,select]=useState<Entry<T>>()
@@ -99,8 +101,12 @@ export function FamilyBook<T>({game,photo,Print,read,back}:{
         <Print photo={photo}/>
         <h3>Share this picture with family?</h3>
         <p>Only linked family browsers can see this copy. It stays shared until you remove it from Family.</p>
-        <div className="fb-actions">{['Becca','Zachary','Family'].map(author=>
-          <button className="fb-main" key={author} onClick={()=>run('share',{photo,author})}>By {author}</button>)}</div>
+        <NameInput value={name} change={changeName}/>
+        {name.trim()?<button className="fb-main" onClick={()=>{
+          try {void run('share',{photo,author:saveName(name)})}
+          catch{say('Enter a short nickname starting with a letter or number.')}
+        }}>Share as {name.trim()}</button>:<div className="fb-actions">{['Becca','Zachary','Family'].map(author=>
+          <button className="fb-main" key={author} onClick={()=>run('share',{photo,author})}>By {author}</button>)}</div>}
       </> : selected? <>
         <Print photo={selected.photo}/>
         <h3>By {selected.author}</h3>
@@ -110,6 +116,7 @@ export function FamilyBook<T>({game,photo,Print,read,back}:{
           <div className="fb-actions"><button onClick={()=>select(undefined)}>All family pictures</button>
             {!!selected.mine&&<button className="fb-remove" onClick={()=>confirm(true)}>Stop sharing</button>}</div>}
       </> : <>
+        <Invite game={game}/>
         {published&&<p role="status">{published}</p>}
         {!items.length&&<p>No family pictures here yet. Open a saved picture and tap Share with family.</p>}
         <div className="fb-grid">{items.map(item=><button key={item.id} onClick={()=>select(item)}>
