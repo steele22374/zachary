@@ -20,25 +20,17 @@
 .pp-card>span{display:block;text-transform:uppercase;font-size:clamp(11px,1.5vw,14px);font-weight:750;color:#784066;letter-spacing:.06em}
 .pp-card strong{font:400 clamp(20px,3vw,29px)/1.1 'Lilita One',sans-serif}
 .pp-chain{background:#ffe17b}
-.pp-slices{display:flex;justify-content:center}
-.pp-slices svg{width:min(19%,30px);height:clamp(22px,3vw,31px)}
 .pp-play{position:relative;flex:1;min-height:0}
 .pp-game .pp-scene{position:absolute;inset:0;width:100%;height:100%;display:block;font-family:'Lilita One',sans-serif}
 .pp-tap{cursor:pointer}
-.pp-prize{animation:pp-prize-bob 1s ease-in-out infinite alternate}
-@keyframes pp-prize-bob{from{transform:translateY(-78px) rotate(-9deg)}to{transform:translateY(-92px) rotate(9deg)}}
 .pp-panel{position:relative;background:#fff7df;border-top:4px solid #382449;padding:26px 10px max(9px,env(safe-area-inset-bottom));text-align:center}
 .pp-hint{position:absolute;top:0;left:50%;transform:translate(-50%,-55%);font-size:clamp(13px,1.95vw,19px);line-height:1.05;font-weight:700;background:#382449;color:white;border-radius:24px;padding:8px 18px;max-width:96%;width:max-content}
-.pp-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:920px;margin:auto}
+.pp-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:920px;margin:auto}
 .pp-action,.pp-again{font:400 clamp(16px,2.4vw,23px)/1 'Lilita One',sans-serif;border:3px solid #382449;border-radius:16px;box-shadow:0 5px #382449,inset 0 4px #ffffff65;display:flex;justify-content:center;gap:4px;align-items:center;min-height:49px;padding:4px 1px}
 .pp-action:enabled:active,.pp-again:active{transform:translateY(4px);box-shadow:0 1px #382449}
 .pp-action:disabled{filter:saturate(.54);opacity:.75;box-shadow:0 3px #382449}
-.pp-pad[aria-pressed=true]{outline:3px solid white;outline-offset:-6px;opacity:1;filter:none}
-.pp-eat{background:#ff976a}
+.pp-eat{background:#ff976a;width:min(340px,90%);margin:auto;gap:10px}
 .pp-eat svg{width:1.3em}
-.pp-move{min-height:68px}
-.pp-move b{font:900 1.4em/1 sans-serif}
-.pp-move small{font:650 .67em 'Fredoka Variable',sans-serif}
 .pp-panel p{font-size:clamp(12px,1.6vw,16px);margin:13px 0 0;font-weight:650;line-height:1.15}
 @media(max-width:710px){
 .pp-header{gap:6px;padding:6px 10px}
@@ -46,7 +38,6 @@
 .pp-header .circle{width:38px;height:38px}
 .pp-buttons{gap:10px 6px}
 .pp-action{border-radius:12px;font-size:clamp(14px,4vw,20px);border-width:2px;gap:2px}
-.pp-move{flex-direction:column;padding:6px 0}
 .pp-hint{padding:7px 9px}
 .pp-card{border-radius:13px;border-width:2px}
 .pp-panel{padding-top:24px}
@@ -57,8 +48,6 @@
 .pp-header h1{font-size:25px}
 .pp-card{padding:2px}
 .pp-action{min-height:40px;font-size:15px}
-.pp-move{flex-direction:row}
-.pp-move small,.pp-panel p{display:none}
 .pp-buttons{gap:8px}
 .pp-panel{padding:19px 7px 10px}
 .pp-hint{font-size:13px;padding:6px 10px}
@@ -71,9 +60,12 @@
 .pp-hud{width:56%;margin:3px auto}
 .pp-card>span{font-size:10px}
 .pp-card strong{font-size:16px}
-.pp-slices svg{height:16px}
 .pp-panel{padding-top:15px}
 .pp-action{min-height:32px;font-size:14px}
 .pp-result{padding:12px}
 .pp-result>svg{height:54px}
 }
+.pp-target{cursor:pointer;touch-action:manipulation}
+.pp-target text,.pp-target path{pointer-events:none}
+.pp-game .pp-action{min-height:clamp(46px,8vh,70px)}
+.pp-game .pp-eat svg{width:1.65em}
