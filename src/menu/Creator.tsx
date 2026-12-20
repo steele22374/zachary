@@ -36,7 +36,7 @@ export function Creator({ home = false }: {home?: boolean}) {
       const next = [item, ...read().filter(i => i.id !== item.id)]
       localStorage.setItem(key, JSON.stringify(next))
       setIdeas(next)
-      setMessage('Saved on this device. ' + (studio ? 'Ask a grown-up to review it.' : 'Online building isn’t connected yet.'))
+      setMessage('Saved on this device. ' + (studio ? 'Ready to review and build.' : 'Online building isn’t connected yet.'))
     } catch { setMessage('Couldn’t save here. Copy your idea before leaving.') }
   }
   function change(fields: Partial<Idea>) {
@@ -72,7 +72,7 @@ export function Creator({ home = false }: {home?: boolean}) {
         </div>
         <div role="status">{message}</div>
         {studio && ideas.includes(draft) &&
-          <a href={studio + '/#' + encodeURIComponent(JSON.stringify(draft))} rel="noreferrer" target="_blank">Parent review &amp; build ↗</a>}
+          <a href={studio + '/#' + encodeURIComponent(JSON.stringify(draft))} rel="noreferrer" target="_blank">Review &amp; build ↗</a>}
         {ideas.some(i=>i.game===game) && <details><summary>Saved ideas on this device</summary>
           {ideas.filter(i=>i.game===game).map(item=><button type="button" key={item.id}
             onClick={()=>{setDraft(item);setMessage('');dialog.current?.scrollTo(0,0)}}>{item.title || item.idea}</button>)}

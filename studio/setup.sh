@@ -12,11 +12,11 @@ read -rs -p 'Dedicated OpenAI project API key: ' api
 echo
 read -rs -p 'Fine-grained GitHub token for steele22374/zachary: ' github
 echo
-read -rs -p 'New parent key (use a random password of at least 24 characters and save it): ' parent
+read -rs -p 'New parent key (use a random password of at least 12 characters and save it): ' parent
 echo
 read -rs -p 'Repeat parent key: ' again
 echo
-[[ -n "$api" && -n "$github" && "${#parent}" -ge 24 && "$again" == "$parent" ]] || { echo 'Missing secret or invalid parent key'; exit 1; }
+[[ -n "$api" && -n "$github" && "${#parent}" -ge 12 && "$again" == "$parent" ]] || { echo 'Missing secret or invalid parent key'; exit 1; }
 read -r -p 'Automatically merge AI-generated game code after tests? Type yes to enable, otherwise review PRs manually: ' mode
 if [[ "$mode" != yes ]]; then mode=no; fi
 printf '%s\0' "$api" "$github" "$parent" "$mode" | node -e '

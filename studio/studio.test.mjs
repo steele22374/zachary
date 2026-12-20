@@ -93,3 +93,33 @@ for (const create of [true,false]) test('simulated GitHub and OpenAI '+(create?'
   await processNext(config)
   assert.equal(row().state,'Live')
 })
+
+test('trust, revoke, expire and rotate without storing the password in the cookie',async()=>{
+  const config={...env,DB:db(),PARENT_KEY:'longerKey123'}
+  const call=(path,cookie='',key='')=>{
+    const r=request(key)
+    r.headers.set('Cookie',cookie)
+    return worker.fetch(new Request('https://example.org/'+path,r),config)
+  }
+  const trust=async()=>{
+    const res=await call('trust','',config.PARENT_KEY)
+    assert.equal(res.status,200)
+    const c=res.headers.get('set-cookie')
+    assert.match(c,/Secure; HttpOnly; SameSite=Strict/)
+    assert.ok(!c.includes(config.PARENT_KEY))
+    return c.split(';')[0]
+  }
+  const c=await trust()
+  assert.equal((await call('build')).status,403)
+  assert.equal((await call('build',c)).status,202)
+  await call('forget',c)
+  assert.equal((await call('build',c)).status,403)
+  const expired=await trust()
+  config.DB.exec('UPDATE devices SET expires=0')
+  assert.equal((await call('build',expired)).status,403)
+  const rotated=await trust()
+  config.PARENT_KEY+='new'
+  assert.equal((await call('build',rotated)).status,403)
+  for(let i=0;i<5;i++) assert.equal((await call('trust','','wrong')).status,403)
+  assert.equal((await call('trust','',config.PARENT_KEY)).status,429)
+})

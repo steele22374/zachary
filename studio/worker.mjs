@@ -1,3 +1,4 @@
+import { authorize } from './device.mjs'
 import { build, check, validate } from './agent.mjs'
 import { page } from './page.mjs'
 
@@ -45,20 +46,24 @@ export default {
   scheduled(_event,env,ctx) { ctx.waitUntil(processNext(env)) },
   async fetch(request,env) {
     const url=new URL(request.url)
-    const reply=(body,status=200)=>Response.json(body,{status,headers})
+    const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}})
     if (request.method==='GET' && url.pathname==='/') return new Response(page,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
-    if (!env.DB || !env.OPENAI_API_KEY || !env.GITHUB_TOKEN || !(env.PARENT_KEY?.length>=24)) return reply({error:'Setup incomplete'},503)
+    if (!env.DB || !env.OPENAI_API_KEY || !env.GITHUB_TOKEN || !(env.PARENT_KEY?.length>=12)) return reply({error:'Setup incomplete'},503)
     if (request.method!=='POST' || request.headers.get('Origin')!==url.origin ||
         request.headers.get('Content-Type')!=='application/json' ||
         !(Number(request.headers.get('Content-Length'))>0 && Number(request.headers.get('Content-Length'))<=10000)) return reply({},403)
     try {
       const {key,draft,id}=await request.json()
+      if (['/session','/forget','/trust','/build'].includes(url.pathname)) {
+        const response=await authorize(request,env,url.pathname,key,reply)
+        if (response) return response
+      }
       if (!/^[0-9a-f]{32}$/.test(id)) return reply({},400)
       if (url.pathname==='/status') {
         const job=await env.DB.prepare('SELECT state,pr,error FROM jobs WHERE id=?').bind(id).first()
         return job ? reply(job) : reply({},404)
       }
-      if (url.pathname!=='/build' || key!==env.PARENT_KEY) return reply({error:'Check the parent key.'},403)
+      if (url.pathname!=='/build') return reply({},404)
       const queued=await enqueue(env.DB,draft,id)
       return queued ? reply({state:'Queued'},202) : reply({error:'A build is active, already submitted or over the request limit.'},429)
     } catch { return reply({error:'Check the game name and idea, then try again.'},400) }
