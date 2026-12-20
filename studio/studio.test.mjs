@@ -221,3 +221,43 @@ test('one-use family link, duplicate protection, ownership, separate games and r
   assert.equal((await album(fourth,'list')).status,401)
   assert.equal((await accept('e'.repeat(64),outstanding)).status,410)
 })
+
+test('parent hub aggregates game opens, distinguishes family and Studio, and protects the roster',async()=>{
+  const config={...env,DB:db()}
+  const hub='https://steele22374.github.io',studio='https://example.org'
+  const pin='086132',key=config.PARENT_KEY,secret='c'.repeat(64)
+  async function post(path,body,origin=studio,cookie=''){
+    const data=JSON.stringify(body)
+    return worker.fetch(new Request(studio+'/'+path,{method:'POST',body:data,
+      headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json','Content-Length':String(data.length)}}),config)
+  }
+  for(const path of ['/parent','/parent/','/parents']){
+    const page=await worker.fetch(new Request(studio+path),config)
+    assert.equal(page.headers.get('Cache-Control'),'no-store')
+    assert.match(await page.text(),/Parent hub/)
+  }
+  const cookie=(await post('trust',{key,label:'Builder'})).headers.get('set-cookie').split(';')[0]
+  const {code}=await (await post('album-pass',{},studio,cookie)).json()
+  const game='frosty'
+  await post('albums',{secret,code,game,action:'connect',label:'Guest'},hub)
+  assert.equal((await post('activity',{game})).status,403)
+  assert.equal((await post('activity',{game:'unknown'},hub)).status,400)
+  assert.equal((await post('activity',{game,label:'Anonymous'},hub)).status,200)
+  assert.equal((await post('activity',{game,secret,label:'River'},hub)).status,200)
+  await post('activity',{secret,label:'River'},hub)
+  await post('parent-setup',{key,pin})
+  assert.equal((await post('parent-data',{pin},hub)).status,403)
+  assert.equal((await post('parent-data',{},studio,cookie)).status,403)
+  const report=await (await post('parent-data',{pin})).json()
+  assert.equal(report.opens.length,1)
+  assert.equal(report.opens[0].n,2)
+  assert.equal(report.members.length,1)
+  assert.equal(report.members[0].label,'River')
+  assert.equal(report.trusted[0].label,'Builder')
+  assert.equal(report.trusted[0].linked,1)
+  for(const part of ['Anonymous',secret,'identity','owner','hash','verifier'])assert.ok(!JSON.stringify(report).includes(part))
+  await post('forget',{},studio,cookie)
+  const after=await (await post('parent-data',{pin})).json()
+  assert.equal(after.members.length+after.trusted.length,0)
+  assert.equal(after.opens[0].n,2)
+})

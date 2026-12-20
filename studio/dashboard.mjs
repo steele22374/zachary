@@ -1,6 +1,6 @@
 export const dashboard = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Parents · Game Studio</title>
+<title>Parent hub · Game Studio</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#221a49;color:#26204d;font:16px/1.45 system-ui}
 main{width:min(94%,640px);margin:5vh auto;background:#faf8ff;padding:clamp(16px,4vw,32px);border-radius:26px}
@@ -16,8 +16,37 @@ button.alt{color:#442887;background:white;border-color:#d3c6f4}
 progress{width:100%;accent-color:#79f3ca}label{display:block;margin:10px 0}
 #days{display:flex;align-items:end;height:60px;gap:3px}#days span{background:#7957d9;border-radius:5px 5px 0 0;flex:1}
 #days span:last-child{background:#118563}footer{margin-top:24px}details{margin:18px 0}summary{cursor:pointer;font-weight:bold}
+
+[hidden]{display:none!important}
+body{background:radial-gradient(circle at 12% 15%,#493482,transparent 42%),#19153b;min-height:100vh}
+main{width:min(94%,490px);margin:6vh auto;padding:clamp(18px,3vw,34px)}
+main:has(#panel:not([hidden])){width:min(96%,1080px);margin:3vh auto}
+h1{font-size:2rem;letter-spacing:-.04em}h2{margin:0 0 12px;font-size:1.2rem}
+h3{font-size:1rem;margin:18px 0 6px}
+.toolbar,.cards,.columns{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.toolbar{justify-content:space-between;margin:10px 0 18px}
+.toolbar label{margin:0;font-weight:600}
+.cards>div{flex:1;min-width:125px;border-radius:17px;padding:15px;background:#e4ddff;font-weight:600;font-size:.9rem}
+.cards>div:nth-child(2){background:#ccf4e8}.cards>div:nth-child(3){background:#ffe9ba}
+.cards b{display:block;font-size:1.65rem;letter-spacing:-.04em;overflow-wrap:anywhere}
+.columns{align-items:flex-start;margin:18px 0}
+.columns>div{flex:1;min-width:min(360px,100%)}
+.box,details{background:white;padding:18px;border:1px solid #e5dff6;border-radius:18px;margin:0 0 14px}
+.hero{margin:0 0 14px;background:linear-gradient(115deg,#452893,#6449bd)}
+#usage .row{position:relative;padding-bottom:15px}
+#usage .row:after{content:'';position:absolute;bottom:3px;width:var(--size);height:5px;border-radius:6px;background:#138168}
+#usage .row,#roster .row,#builders .row{border:0}
+#usage small,#roster small,#builders small{font-size:.8rem}
+#tokens{font-weight:650}#buildState{font-weight:650;color:#4b3492}
+#history{max-height:360px;overflow:auto}
+.row>div{min-width:0}.row strong{text-align:right}
+#plays{display:flex;gap:3px;height:76px;align-items:end;margin:16px 0 4px}
+#plays span{flex:1;background:#138168;border-radius:4px 4px 0 0}
+#plays span:last-child{background:#7249c1}
+#gate button{margin:6px 0}
+@media(max-width:620px){main{padding:14px}.box,details{padding:14px}.cards{gap:8px}.cards>div{padding:12px;min-width:110px}.columns{gap:0}.cards b{font-size:1.35rem}}
 </style>
-<main><button class="alt" id="lock" hidden>Lock</button><small>FAMILY GAME STUDIO</small><h1>Parent dashboard</h1>
+<main><button class="alt" id="lock" hidden>Lock</button><small>FAMILY GAME STUDIO</small><h1>Parent hub</h1>
 <section id="gate" hidden>
 <div id="setup" hidden>
 <p>Use your full parent key to set or reset a six-digit PIN. This won’t change access on trusted devices.</p>
@@ -27,20 +56,36 @@ progress{width:100%;accent-color:#79f3ca}label{display:block;margin:10px 0}
 <button id="enter">Unlock</button> <button id="reset" class="alt">Reset PIN</button></section>
 <p id="error" role="alert"></p>
 <section id="panel" hidden>
-<select id="month" aria-label="Month"></select>
-<div class="hero">Estimated API cost <b id="total"></b><progress id="meter"></progress><div id="left"></div></div>
-<p id="counts"></p>
-<small>Standard token prices before credits. UTC dates. A dash means usage was unavailable. Earlier builds may have no records.</small>
-<h2>Daily spend</h2><div id="days"></div><small id="range"></small>
-<h2>By creator</h2><div id="people"></div>
-<h2>By game</h2><div id="games"></div>
+<div class="toolbar"><label>Month <select id="month"></select></label><span id="buildState"></span></div>
+<div class="cards">
+<div>Game opens<b id="starts"></b></div><div>API tokens<b id="tokenCount"></b></div>
+<div>Requests<b id="requests"></b></div><div>Family browsers now<b id="members"></b></div>
+</div>
+<div class="columns"><div>
+<section class="box"><h2>Game activity</h2>
+<div id="plays"></div><small id="playRange"></small>
+<div id="usage"></div>
+<small>Each game entry or reload counts once. Includes guests. Tracking began with this update. Offline visits may be missing.</small></section>
+<section class="box"><h2>Registered browsers · now</h2>
+<small>One iPad can appear in both lists. Names are editable. Older browsers may show their last picture credit or stay unnamed until they reconnect.</small>
+<h3>Family picture books</h3><div id="roster"></div>
+<h3>Trusted for game builds</h3><div id="builders"></div>
+<small>Linked browsers share the expiration of the Studio registration that granted access. Activity times use your local time.</small></section>
+</div><div>
+<div class="hero">Estimated Studio API cost <b id="total"></b><progress id="meter"></progress><div id="left"></div></div>
+<section class="box"><h2>OpenAI usage</h2>
+<p id="tokens"></p><p id="counts"></p>
+<small>Game Studio requests only. Estimates use standard token prices before credits. Months and daily totals use UTC. A dash means usage was unavailable.</small>
+<h3>Daily spend</h3><div id="days"></div><small id="range"></small>
+<h3>Cost by creator</h3><div id="people"></div>
+<h3>Cost by game</h3><div id="games"></div></section>
 <details><summary>Build limits and trusted devices</summary>
 <label>Monthly Studio limit in USD<input id="budget" type="number" min=".01" max="10000" step=".01"></label>
 <label><input id="paused" type="checkbox"> Pause new requests</label>
 <p><small>Blocks new builds once the estimated limit is reached. An active build can exceed it. OpenAI billing settings are separate.</small></p>
 <button id="save">Save limits</button>
 <p id="devices"></p><button class="alt" id="revoke">Forget all trusted browsers</button></details>
-<h2>Request history</h2><div id="history"></div>
+</div></div><section class="box"><h2>Request history</h2><div id="history"></div></section>
 </section>
 <dialog id="verify" style="border:0;border-radius:16px;color:inherit">
 <label>Confirm with your parent PIN<input id="again" type="password" autocomplete="off" inputmode="numeric" maxlength="6"></label>
@@ -48,7 +93,7 @@ progress{width:100%;accent-color:#79f3ca}label{display:block;margin:10px 0}
 <footer><a href="https://steele22374.github.io/zachary/">Back to the hub</a></footer></main>
 <script>
 const $=id=>document.getElementById(id)
-let rows=[],budget=0,expiry,version=0,configured=false
+let overview,rows=[],budget=0,expiry,version=0,configured=false
 const monthOf=r=>new Date(r.stamp*1000).toISOString().slice(0,7)
 const money=n=>n==null?'—':'$'+n.toFixed(4)
 async function post(route,data){
@@ -69,9 +114,9 @@ function lock(){
  version++
  $('verify').close(); $('again').value=''
  clearTimeout(expiry)
- rows=[]
+ rows=[];overview=null
  $('panel').hidden=$('lock').hidden=true
- for(const id of ['people','games','history','devices','month','days','counts','total','left','range','error']) $(id).replaceChildren()
+ for(const id of ['starts','tokenCount','requests','members','plays','playRange','usage','roster','builders','tokens','buildState','people','games','history','devices','month','days','counts','total','left','range','error']) $(id).replaceChildren()
  $('budget').value=''
  $('meter').value=0
  $('paused').checked=false
@@ -82,20 +127,65 @@ function line(id,name,amount,info){
  row.className='row'
  left.textContent=name
  if(info){const note=document.createElement('small');note.textContent=info;left.append(document.createElement('br'),note)}
- cost.textContent=money(amount)
- row.append(left,cost); $(id).append(row)
+ cost.textContent=typeof amount==='string'?amount:money(amount)
+ row.append(left,cost); $(id).append(row);return row
+}
+const fmt=n=>n.toLocaleString()
+const when=t=>t?new Date(t*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'not recorded'
+function roster(){
+ const {members,trusted}=overview
+ $('members').textContent=members.length
+ $('buildState').textContent=overview.paused?'New builds paused':overview.devices+' trusted for builds'
+ for(const [id,list] of [['roster',members],['builders',trusted]]){
+   $(id).textContent=list.length?'':'No registered browsers.'
+   list.forEach((r,i)=>line(id,r.label||'Unnamed browser '+(i+1),
+     id==='roster'?r.pictures+(r.pictures===1?' photo':' photos'):r.linked+' linked',
+     'Last seen '+when(r.seen)+' · Expires '+new Date(r.expires*1000).toLocaleDateString()))
+ }
+}
+function activity(month,items,title,days){
+ const data=overview.opens.filter(r=>r.day.startsWith(month))
+ const totals=new Map(['game-one','restaurant','feed-the-animals','easter-eggs','frosty','dream-house',...overview.catalog.map(r=>r.game)].map(g=>[g,{n:0,last:0}]))
+ const daily=Array(days).fill(0)
+ for(const r of data){
+   daily[Number(r.day.slice(-2))-1]+=r.n
+   const old=totals.get(r.game)||{n:0,last:0}
+   totals.set(r.game,{n:old.n+r.n,last:Math.max(old.last,r.latest)})
+ }
+ $('plays').replaceChildren()
+ const peak=Math.max(...daily)
+ daily.forEach((n,i)=>{
+   const bar=document.createElement('span')
+   bar.title='Day '+(i+1)+' · '+n+' opens'
+   bar.style.height=(n?Math.max(5,76*n/peak):2)+'px'
+   $('plays').append(bar)
+ })
+ $('playRange').textContent='Day 1 – '+days+' · '+daily.filter(Boolean).length+' active days · Peak '+peak+' opens/day'
+ $('starts').textContent=fmt(daily.reduce((a,b)=>a+b,0))
+ $('usage').replaceChildren()
+ const ranked=[...totals].sort((a,b)=>b[1].n-a[1].n)
+ for(const [game,{n,last}] of ranked){
+   const row=line('usage',title({game}),fmt(n),last?'Last opened '+when(last):'')
+   row.style.setProperty('--size',100*n/(ranked[0][1].n||1)+'%')
+ }
+ const sum=field=>items.reduce((n,r)=>n+(r[field]||0),0)
+ const missing=items.filter(r=>r.usd==null).length
+ $('requests').textContent=items.length
+ $('tokenCount').textContent=missing&&missing===items.length?'—':fmt(sum('input')+sum('output'))
+ $('tokens').textContent=fmt(sum('input'))+' input ('+fmt(sum('cached'))+' cached) · '+fmt(sum('output'))+' output'+(missing?' · Usage missing for '+missing:'')
 }
 function draw(){
  const month=$('month').value,items=rows.filter(r=>monthOf(r)===month)
  const total=items.reduce((n,r)=>n+(r.usd||0),0)
- const names=new Map(rows.filter(r=>r.title).map(r=>[r.game,r.title]))
+ const names=new Map(overview.catalog.map(r=>[r.game,r.title]))
  const title=r=>names.get(r.game)||({'game-one':'Purple vs Red','dream-house':'Build a Dream House','feed-the-animals':'Zoo','easter-eggs':'Easter Eggs',restaurant:'Restaurant',frosty:'Frosty'})[r.game]||r.game||'Earlier request'
- $('total').textContent=money(total)
+ $('total').textContent=items.length&&items.every(r=>r.usd==null)?'—':money(total)
  $('meter').max=budget; $('meter').value=total
  $('left').textContent=money(Math.max(0,budget-total))+' left against the current $'+budget+' limit'
  $('counts').textContent=items.filter(r=>r.kind==='New').length+' new game requests · '+items.filter(r=>r.kind==='Edit').length+' edits · '+items.filter(r=>['Needs attention','Timed out'].includes(r.state)).length+' failed'
  const [year,m]=month.split('-').map(Number)
  const days=Array(new Date(Date.UTC(year,m,0)).getUTCDate()).fill(0)
+ activity(month,items,title,days.length)
  for(const r of items) days[new Date(r.stamp*1000).getUTCDate()-1]+=r.usd||0
  $('days').replaceChildren()
  days.forEach((usd,i)=>{const bar=document.createElement('span');bar.title='Day '+(i+1)+' · '+money(usd);bar.style.height=(usd?Math.max(4,60*usd/Math.max(...days)):2)+'px';$('days').append(bar)})
@@ -111,7 +201,7 @@ function draw(){
    for(const [name,value] of groups) line(id,name,value)
  }
  for(const r of items) line('history',(r.kind||'Build')+' · '+title(r),r.usd,
-   new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.pr?' · PR #'+r.pr:''))
+   new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.input==null?'':' · '+fmt(r.input+r.output)+' tokens')+(r.error?' · '+r.error:'')+(r.pr?' · PR #'+r.pr:''))
 }
 async function unlock(){
  const gen=version,pin=$('pin').value
@@ -127,10 +217,11 @@ async function unlock(){
   }
   const result=await post('data',{pin})
   if(gen!==version)return
+  overview=result;roster()
   rows=result.rows; budget=result.budget
   $('budget').value=budget; $('paused').checked=result.paused
   $('devices').textContent=result.devices+' trusted browsers'
-  const months=new Set([new Date().toISOString().slice(0,7),...rows.map(monthOf)])
+  const months=new Set([new Date().toISOString().slice(0,7),...rows.map(monthOf),...overview.opens.map(r=>r.day.slice(0,7))].sort().reverse())
   $('month').replaceChildren(...Array.from(months,m=>new Option(m,m)))
   draw()
   $('gate').hidden=true; $('panel').hidden=$('lock').hidden=false
@@ -158,6 +249,7 @@ $('cancel').onclick=()=>$('verify').close()
 $('save').onclick=()=>verify('limits')
 $('revoke').onclick=()=>verify('revoke')
 $('enter').onclick=unlock
+$('gate').onkeydown=e=>{if(e.key==='Enter'&&!$('enter').disabled){e.preventDefault();unlock()}}
 $('reset').onclick=()=>gate($('setup').hidden)
 $('lock').onclick=lock
 window.onpagehide=lock

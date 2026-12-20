@@ -1,3 +1,4 @@
+import { seen } from './activity.mjs'
 import { nickname } from './nickname.mjs'
 import { fingerprint } from './device.mjs'
 
@@ -71,7 +72,7 @@ export async function family(request,env,reply){
       !(Number(request.headers.get('Content-Length'))<=96000 && Number(request.headers.get('Content-Length'))>0))return send({error:'Picture too large or missing.'},400)
   try{
     const db=env.DB
-    const {secret,code,game,action,photo,author,id,before}=await request.json()
+    const {secret,code,game,action,photo,author,id,before,label}=await request.json()
     check(typeof secret==='string'&&/^[0-9a-f]{64}$/.test(secret)&&games.includes(game))
     const owner=await fingerprint(env.PARENT_KEY,'album:'+secret)
     await tables(db)
@@ -83,6 +84,7 @@ export async function family(request,env,reply){
       await db.prepare('INSERT OR REPLACE INTO readers VALUES (?,?)').bind(owner,link.device).run()
     }
     const member=await db.prepare('SELECT device,expires FROM readers JOIN devices ON device=hash WHERE owner=? AND expires>unixepoch()').bind(owner).first()
+    if(member)await seen(db,owner,label)
     if(action==='accept'){
       check(typeof code==='string'&&/^[0-9a-f]{32}$/.test(code))
       if(member)return send({connected:true,already:true})
@@ -94,6 +96,7 @@ export async function family(request,env,reply){
         RETURNING device`).bind(await fingerprint(env.PARENT_KEY,'book-link:'+code)).first()
       if(!link)return send({error:'This link was used, expired or canceled. Ask for a new one.'},410)
       await db.prepare('INSERT OR REPLACE INTO readers VALUES (?,?)').bind(owner,link.device).run()
+      await seen(db,owner,label)
       return send({connected:true})
     }
     if(!member)return send({error:'Connect this browser to the family book.'},401)

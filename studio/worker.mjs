@@ -1,3 +1,4 @@
+import { activity } from './activity.mjs'
 import { match } from './match.mjs'
 import { family } from './family.mjs'
 import { ledger, parent } from './parents.mjs'
@@ -61,9 +62,10 @@ export default {
   async fetch(request,env) {
     const url=new URL(request.url)
     const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}})
-    if (request.method==='GET' && ['/','/parents'].includes(url.pathname)) return new Response(url.pathname==='/parents'?dashboard:page,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
+    if (request.method==='GET' && ['/','/parent','/parent/','/parents'].includes(url.pathname)) return new Response(url.pathname==='/'?page:dashboard,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
     if (url.pathname==='/pvr' && env.DB && env.PARENT_KEY) return match(request,env,reply)
     if (!env.DB || !env.OPENAI_API_KEY || !env.GITHUB_TOKEN || !(env.PARENT_KEY?.length>=12)) return reply({error:'Setup incomplete'},503)
+    if (url.pathname==='/activity') return activity(request,env,reply)
     if (url.pathname==='/albums') return family(request,env,reply)
     if (request.method!=='POST' || request.headers.get('Origin')!==url.origin ||
         request.headers.get('Content-Type')!=='application/json' ||
@@ -76,7 +78,7 @@ export default {
       }
       const {key,draft,id}=data
       if (['/album-pass','/session','/forget','/trust','/build'].includes(url.pathname)) {
-        const response=await authorize(request,env,url.pathname,key,reply)
+        const response=await authorize(request,env,url.pathname,key,reply,data.label)
         if (response) return response
       }
       if (!/^[0-9a-f]{32}$/.test(id)) return reply({},400)

@@ -1,3 +1,4 @@
+import { overview } from './activity.mjs'
 import { authorize, fingerprint } from './device.mjs'
 
 // Independent tables keep existing jobs and trusted devices intact.
@@ -53,6 +54,6 @@ export async function parent(request,env,route,data,reply) {
   if (data.action==='revoke') await db.exec('DELETE FROM devices')
   const devices=await db.prepare('SELECT count(*) AS total FROM devices WHERE expires>unixepoch()').first()
   const {results}=await db.prepare(`SELECT stamp,state,pr,error,game,title,author,kind,input,cached,output,usd
-    FROM jobs LEFT JOIN charges USING(id) ORDER BY stamp DESC LIMIT 180`).all()
-  return reply({rows:results,devices:devices.total,paused:!!settings.paused,budget:settings.budget})
+    FROM jobs LEFT JOIN charges USING(id) ORDER BY stamp DESC`).all()
+  return reply({...await overview(db),rows:results,devices:devices.total,paused:!!settings.paused,budget:settings.budget})
 }

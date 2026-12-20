@@ -5,6 +5,7 @@ import { Icon } from '../shared/Icons'
 import './creator.css'
 
 // Only the public address belongs here. Parent approval lives on a separate origin.
+import { deviceName } from '../shared/Device'
 import { studio } from './studio'
 type Idea = { id: string, game: string, title: string, author: string, idea: string }
 const key = 'hub-ideas-v1'
@@ -72,7 +73,7 @@ export function Creator({ home = false }: {home?: boolean}) {
         </div>
         <div role="status">{message}</div>
         {studio && ideas.includes(draft) &&
-          <a href={studio + '/#' + encodeURIComponent(JSON.stringify(draft))} rel="noreferrer" target="_blank">Review &amp; build ↗</a>}
+          <a href={studio + '/#' + encodeURIComponent(JSON.stringify({...draft,label:deviceName()}))} rel="noreferrer" target="_blank">Review &amp; build ↗</a>}
         {ideas.some(i=>i.game===game) && <details><summary>Saved ideas on this device</summary>
           {ideas.filter(i=>i.game===game).map(item=><button type="button" key={item.id}
             onClick={()=>{setDraft(item);setMessage('');dialog.current?.scrollTo(0,0)}}>{item.title || item.idea}</button>)}
