@@ -66,7 +66,7 @@ for (const create of [true,false]) test('simulated GitHub and OpenAI '+(create?'
       assert.equal(body.store,false)
       assert.ok(!body.input.includes('Becca'))
       const edits=[{file,before:create?'':'a',after:'b'}]
-      return json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({edits})}]}]})
+      return json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({safety:'safe',edits})}]}]})
     }
     if(url.endsWith('/commits/main'))return json({sha:'main',commit:{tree:{sha:'tree'}}})
     if(url.includes('/git/trees/tree?'))return json({tree:[{path,type:'blob',sha:'source'}]})
@@ -150,7 +150,8 @@ test('dashboard PIN is independent from browser trust, limits guesses and suppor
   assert.equal(result.rows[0].usd,0.03055)
   assert.equal(result.devices,1)
   assert.equal(result.rows[0].kind,'Edit')
-  assert.ok(!JSON.stringify(result).includes(draft.idea))
+  assert.ok(!JSON.stringify(result.rows).includes(draft.idea))
+  assert.equal(result.prompts[0].idea,draft.idea)
   assert.ok(!await enqueue(config.DB,draft,'two'))
   await call('data',{pin,action:'limits',paused:true,budget:50})
   assert.ok(!await enqueue(config.DB,draft,'three'))
@@ -306,4 +307,68 @@ test('only the parent can select models, captured at submission with model-speci
   assert.deepEqual(JSON.parse(config.DB.prepare('SELECT payload FROM jobs').first().payload).ai,ai.edit)
   await record(config.DB,id,{input_tokens:1000,input_tokens_details:{cached_tokens:500,cache_write_tokens:100},output_tokens:6000},astra.model)
   assert.equal(config.DB.prepare('SELECT usd FROM charges').first().usd,0.2444)
+})
+
+import { concern, warning } from './audit.mjs'
+
+test('family review keeps the original private, checks the PIN and only queues a safe revision once',async t=>{
+  const config={...env,DB:db()},pin='106934',key=config.PARENT_KEY
+  t.mock.method(globalThis,'fetch',async()=>{throw Error('No remote calls expected')})
+  async function call(path,args){
+    const body=JSON.stringify(args)
+    return worker.fetch(new Request('https://example.org/'+path,{method:'POST',body,
+      headers:{Origin:'https://example.org','Content-Type':'application/json','Content-Length':String(body.length)}}),config)
+  }
+  const parent=data=>call('parent-data',{pin,...data})
+  await call('parent-setup',{key,pin})
+  const unsafe={title:'Silly Stars',author:'Becca',game:'',idea:'Add realistic violence'}
+  const submit=await call('build',{key,id,label:'Sky',draft:unsafe})
+  assert.deepEqual(await submit.json(),{state:'Flagged',message:'That prompt will require a parent approval.'})
+  await processNext(config)
+  assert.equal(globalThis.fetch.mock.callCount(),0)
+  assert.deepEqual(await (await call('status',{id})).json(),{state:'Flagged',message:warning})
+  assert.equal((await call('parent-data',{key})).status,403)
+  const report=await (await parent({})).json()
+  assert.equal(report.rows.length,0)
+  assert.equal(report.prompts[0].sender,'Sky')
+  assert.equal(report.prompts[0].idea,unsafe.idea)
+  const action={action:'approve',target:id,title:unsafe.title,idea:'Add crazy cartoon violence with silly bonks'}
+  assert.equal((await call('parent-data',action)).status,403)
+  assert.equal((await parent({...action,idea:unsafe.idea})).status,400)
+  assert.equal((await parent(action)).status,200)
+  assert.equal((await parent(action)).status,409)
+  const after=await (await parent({})).json()
+  assert.equal(after.rows[0].state,'Queued')
+  assert.equal(after.prompts[0].previous,id)
+  assert.equal(after.prompts[0].idea,action.idea)
+  assert.equal(after.prompts[1].decision,'Approved')
+  assert.equal(after.prompts[1].idea,unsafe.idea)
+  const other='d'.repeat(32)
+  await call('build',{key,id:other,draft:{...draft,idea:'Add an adult game'}})
+  assert.equal((await parent({action:'decline',target:other})).status,200)
+  assert.equal((await (await call('status',{id:other})).json()).state,'Declined')
+  assert.equal((await parent({...action,target:other})).status,409)
+  assert.equal(concern('Cartoon robots punching each other with boxing gloves'),null)
+  for(const phrase of ['realistic gun battles','casino gambling','NSFW','gory sword fighting','sexual themes'])assert.ok(concern(phrase))
+})
+
+test('AI safety decision blocks returned edits before GitHub writes',async t=>{
+  const config={...env,DB:db()}
+  await enqueue(config.DB,{game:'',idea:'Mystery story',title:'Stars',author:'Becca'},id)
+  const writes=[]
+  t.mock.method(globalThis,'fetch',async(url,opts)=>{
+    if(url.includes('api.openai.com')){
+      const body=JSON.parse(opts.body)
+      assert.ok(body.instructions.includes('cartoon slapstick'))
+      return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',
+        text:JSON.stringify({safety:'flagged',edits:[{file:'Game.tsx',before:'',after:'x'}]})}]}]})
+    }
+    if(opts.method!=='GET')writes.push(url)
+    if(url.endsWith('/commits/main'))return Response.json({sha:'main',commit:{tree:{sha:'tree'}}})
+    return Response.json({tree:[]})
+  })
+  await processNext(config)
+  assert.equal(config.DB.prepare('SELECT state FROM jobs').first().state,'Flagged')
+  assert.equal(config.DB.prepare('SELECT flag FROM prompt_log').first().flag,'AI safety review')
+  assert.deepEqual(writes,[])
 })

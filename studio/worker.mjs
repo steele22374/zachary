@@ -1,3 +1,4 @@
+import { concern, logPrompt, sender, warning } from './audit.mjs'
 import { activity } from './activity.mjs'
 import { match } from './match.mjs'
 import { family } from './family.mjs'
@@ -13,10 +14,13 @@ const schema = `CREATE TABLE IF NOT EXISTS jobs (
 )`
 const busy = "state IN ('Queued','Building','Testing','Publishing')"
 
-export async function enqueue(db, draft, id) {
+export async function enqueue(db, draft, id, who={source:'Studio'}) {
   await db.exec(schema.replace(/\n/g,' '))
   await ledger(db)
   const clean=validate(draft)
+  const flag=concern(clean.title+' '+clean.idea)
+  if(!await logPrompt(db,id,clean,who,flag))return null
+  if(flag)return {id,flagged:true}
   // Capture the parent choice at submission, ignoring any client-supplied settings.
   clean.ai=(await preferences(db))[clean.game?'edit':'create']
   // One atomic statement prevents simultaneous submissions bypassing quotas.
@@ -53,6 +57,7 @@ export async function processNext(env) {
     next={state:'Needs attention', error:/^(GitHub|OpenAI) \d{3}$/.test(e.message)?e.message:'Build or validation failed'}
   }
   if (!next) return
+  if(next.state==='Flagged')await db.prepare("UPDATE prompt_log SET flag='AI safety review' WHERE id=?").bind(job.id).run()
   await db.prepare('UPDATE jobs SET state=?,payload=NULL,pr=?,sha=?,base=?,error=? WHERE id=? AND state=?')
     .bind(next.state,next.pr??job.pr,next.sha??job.sha,next.base??job.base,next.error??null,job.id,job.state).run()
 }
@@ -76,7 +81,7 @@ export default {
       const data=await request.json()
       if (['/parent-info','/parent-setup','/parent-data'].includes(url.pathname)) {
         await env.DB.exec(schema.replace(/\n/g,' '))
-        return await parent(request,env,url.pathname,data,reply)
+        return await parent(request,env,url.pathname,data,reply,enqueue)
       }
       const {key,draft,id}=data
       if (['/album-pass','/session','/forget','/trust','/build'].includes(url.pathname)) {
@@ -85,11 +90,15 @@ export default {
       }
       if (!/^[0-9a-f]{32}$/.test(id)) return reply({},400)
       if (url.pathname==='/status') {
+        await ledger(env.DB)
+        const audit=await env.DB.prepare('SELECT flag,decision FROM prompt_log WHERE id=?').bind(id).first()
+        if(audit?.flag)return reply(audit.decision&&audit.decision!=='Reviewing'?{state:audit.decision}:{state:'Flagged',message:warning})
         const job=await env.DB.prepare('SELECT state,pr,error,kind FROM jobs LEFT JOIN charges USING(id) WHERE id=?').bind(id).first()
         return job ? reply(guidance(job)) : reply({},404)
       }
       if (url.pathname!=='/build') return reply({},404)
-      const queued=await enqueue(env.DB,draft,id)
+      const queued=await enqueue(env.DB,draft,id,await sender(request,env,data.label))
+      if(queued?.flagged)return reply({state:'Flagged',message:warning},202)
       return queued ? reply({state:'Queued'},202) : reply({error:'Builds are paused, busy, already submitted or over the limit.'},429)
     } catch { return reply({error:'Check the game name and idea, then try again.'},400) }
   }
