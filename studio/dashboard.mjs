@@ -48,6 +48,14 @@ h3{font-size:1rem;margin:18px 0 6px}
 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
 .choices label{margin:0;font-size:.88rem}.choices select{width:100%;margin-top:4px;background:white;color:inherit;font-size:16px}
 #history a{display:block;font-weight:650;padding:8px 0}
+#audit details{padding:12px;margin:10px 0;overflow-wrap:anywhere}
+#audit summary{color:#39276c}
+#audit .flag{border:2px solid #db973e;background:#fff8e9}
+#audit .flag summary{color:#82450d}
+#audit textarea{width:100%;font:inherit;border-radius:10px;padding:10px;resize:vertical}
+#audit p{white-space:pre-wrap;margin:10px 0}
+#audit button{margin:6px 8px 0 0}
+#pending{color:#833708;font-weight:650}
 </style>
 <main><button class="alt" id="lock" hidden>Lock</button><small>FAMILY GAME STUDIO</small><h1>Parent hub</h1>
 <section id="gate" hidden>
@@ -64,6 +72,10 @@ h3{font-size:1rem;margin:18px 0 6px}
 <div>Game opens<b id="starts"></b></div><div>API tokens<b id="tokenCount"></b></div>
 <div>Requests<b id="requests"></b></div><div>Family browsers now<b id="members"></b></div>
 </div>
+<section class="box" style="margin-top:16px"><h2>Prompt log &amp; parent review</h2>
+<p id="pending"></p>
+<small>Pending flags from any month appear first. Other submissions follow the selected month. Names are self-reported. Only submitted ideas are logged.</small>
+<div id="audit"></div></section>
 <div class="columns"><div>
 <section class="box"><h2>Game activity</h2>
 <div id="plays"></div><small id="playRange"></small>
@@ -125,11 +137,11 @@ function gate(setup){
 }
 function lock(){
  version++
- $('verify').close(); $('again').value=''
+ $('verify').close(); $('apply').onclick=null; $('again').value=''
  clearTimeout(expiry)
  rows=[];overview=null
  $('panel').hidden=$('lock').hidden=true
- for(const id of ['starts','tokenCount','requests','members','plays','playRange','usage','roster','builders','tokens','buildState','people','games','history','devices','month','days','counts','total','left','range','error']) $(id).replaceChildren()
+ for(const id of ['audit','pending','starts','tokenCount','requests','members','plays','playRange','usage','roster','builders','tokens','buildState','people','games','history','devices','month','days','counts','total','left','range','error']) $(id).replaceChildren()
  for(const k of ['create','edit'])for(const field of ['Model','Effort'])$(k+field).replaceChildren()
  $('budget').value=''
  $('meter').value=0
@@ -198,11 +210,61 @@ function showChoices(result){
    }
  }
 }
+function logPrompts(month,title){
+ const prompts=overview.prompts||[]
+ const pending=p=>p.flag&&!p.decision
+ const flagged=prompts.filter(pending)
+ $('pending').textContent=flagged.length?flagged.length+' flagged for review':'No pending approvals'
+ const visible=[...flagged,...prompts.filter(p=>!pending(p)&&monthOf(p)===month)]
+ $('audit').replaceChildren()
+ for(const p of visible){
+   const box=document.createElement('details')
+   if(pending(p))box.className='flag'
+   function add(tag,text){
+     const el=document.createElement(tag)
+     el.textContent=text
+     box.append(el)
+     return el
+   }
+   const state=p.flag?'Flagged · '+(p.decision||'Needs approval'):p.decision||p.state||'Not queued'
+   add('summary',(p.game?title(p):p.title)+' · '+p.sender+' · '+state)
+   add('small',new Date(p.stamp*1000).toLocaleString()+' · '+p.source+(p.author?' · Creator '+p.author:''))
+   if(p.flag)add('p','Reason · '+p.flag)
+   if(p.reviewed)add('small','Parent decision · '+new Date(p.reviewed*1000).toLocaleString())
+   if(p.previous){
+     const prior=prompts.find(x=>x.id===p.previous)
+     if(prior)add('p','From '+prior.sender+' · '+new Date(prior.stamp*1000).toLocaleString())
+   }
+   add('p',p.idea)
+   const canRetry=!p.decision&&!p.pr&&(!p.state||['Needs attention','Timed out'].includes(p.state))
+   if(pending(p)||canRetry){
+     let name
+     if(!p.game){
+       name=document.createElement('input')
+       name.value=p.title;name.maxLength=50
+       add('label','Game name').append(name)
+     }
+     const idea=document.createElement('textarea')
+     idea.rows=4;idea.maxLength=1200;idea.value=p.idea
+     add('label','Kid-friendly version to submit').append(idea)
+     add('small','The original stays in the log. Submitting uses current AI settings and API credits. Safety checks still apply.')
+     add('br','')
+     add('button',pending(p)?'Approve & build':'Retry build').onclick=()=>verify(pending(p)?'approve':'retry',{target:p.id,idea:idea.value,title:name?.value})
+     if(pending(p)){
+       const no=add('button','Decline')
+       no.className='alt'
+       no.onclick=()=>verify('decline',{target:p.id})
+     }
+   }
+   $('audit').append(box)
+ }
+}
 function draw(){
  const month=$('month').value,items=rows.filter(r=>monthOf(r)===month)
  const total=items.reduce((n,r)=>n+(r.usd||0),0)
  const names=new Map(overview.catalog.map(r=>[r.game,r.title]))
  const title=r=>names.get(r.game)||({'game-one':'Purple vs Red','dream-house':'Build a Dream House','feed-the-animals':'Zoo','easter-eggs':'Easter Eggs',restaurant:'Restaurant',frosty:'Frosty'})[r.game]||r.game||'Earlier request'
+ logPrompts(month,title)
  $('total').textContent=items.length&&items.every(r=>r.usd==null)?'—':money(total)
  $('meter').max=budget; $('meter').value=total
  $('left').textContent=money(Math.max(0,budget-total))+' left against the current $'+budget+' limit'
@@ -262,21 +324,21 @@ async function unlock(){
  }catch(e){$('error').textContent=e.message}
  finally{for(const id of ['key','pin','confirm']) $(id).value='';$('enter').disabled=false}
 }
-async function update(action){
+async function update(action,details){
  const pin=$('again').value
  $('verify').close()
  $('again').value=''
  if(!pin)return
  try{
   const choice=k=>({model:$(k+'Model').value,effort:$(k+'Effort').value})
-  await post('data',{pin,action,ai:{create:choice('create'),edit:choice('edit')},budget:Number($('budget').value),paused:$('paused').checked})
-  lock();$('error').textContent='Saved. Dashboard locked.'
- }catch(e){$('error').textContent=e.message}
+  await post('data',{pin,action,...details,ai:{create:choice('create'),edit:choice('edit')},budget:Number($('budget').value),paused:$('paused').checked})
+  lock();$('error').textContent=['approve','retry'].includes(action)?'Build queued. Dashboard locked.':'Saved. Dashboard locked.'
+ }catch(e){$('error').textContent=e.message;$('error').scrollIntoView()}
 }
 $('month').onchange=draw
-function verify(action){
+function verify(action,details={}){
  $('again').value=''
- $('apply').onclick=()=>update(action)
+ $('apply').onclick=()=>update(action,details)
  $('verify').showModal()
 }
 $('cancel').onclick=()=>$('verify').close()

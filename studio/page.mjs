@@ -13,6 +13,8 @@ button{background:#86eeab;font-weight:bold}a{color:#573bc4}#status{font-weight:b
 <button id="connect" hidden>Connect family books</button><p id="pass"></p></section>
 <p id="target"></p><section id="review" hidden>
 <label>Game idea<textarea rows="6" maxlength="1200" id="idea"></textarea></label>
+<label>Sending as<input id="sender" maxlength="20" placeholder="Your nickname" autocomplete="off"></label>
+<p>Make it fun for kids! Silly cartoon battles are OK. No realistic violence or grown-up content. A parent can see your submitted idea and nickname.</p>
 <p>Keep private details out of your idea. Building uses API credits and can publish your game.</p>
 <button id="submit" hidden>Build my game</button></section>
 <section id="login" hidden>
@@ -34,7 +36,7 @@ async function post(route,body){
 async function watch(id){
   try{
     const data=await post('status',{id})
-    el('status').textContent=data.state+(data.error?' · '+data.error:'')+(data.help?' · '+data.help:'')
+    el('status').textContent=data.message||data.state+(data.error?' · '+data.error:'')+(data.help?' · '+data.help:'')
     if(data.pr){el('pr').href='https://github.com/steele22374/zachary/pull/'+data.pr;el('pr').hidden=false}
     if(['Queued','Building','Testing','Publishing'].includes(data.state)) setTimeout(()=>watch(id),12000)
   } catch { el('status').textContent='Refresh to check this build.' }
@@ -83,21 +85,28 @@ else if(fragment){
   const draft=JSON.parse(decodeURIComponent(fragment))
   label=draft.label||undefined
   delete draft.label
+  el('sender').value=label||draft.author||''
   el('target').textContent=draft.game?'Improve '+draft.game:'Create '+draft.title+' by '+draft.author
   el('idea').value=draft.idea
   el('review').hidden=false
-  const id=crypto.randomUUID().replaceAll('-','')
+  let id=crypto.randomUUID().replaceAll('-','')
   el('once').onclick=el('submit').onclick=async()=>{
+    label=el('sender').value.trim()
+    if(!/^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} .’'_-]*$/u.test(label)){
+      el('status').textContent='Enter a short nickname starting with a letter or number.'
+      return
+    }
     el('once').disabled=true
     el('submit').disabled=true
     draft.idea=el('idea').value
     try{
-      await post('build',{id,label,key:el('key').value,draft})
+      const result=await post('build',{id,label,key:el('key').value,draft})
       el('review').hidden=true
       el('login').hidden=el('trusted').hidden=true
       history.replaceState(null,'','/#'+id)
-      watch(id)
-    } catch(e){ if(e.message.includes('parent password')) show(false); el('status').textContent=e.message; el('submit').disabled=el('once').disabled=false }
+      if(result.message)el('status').textContent=result.message
+      else watch(id)
+    } catch(e){ if(e.message.includes('over the limit'))id=crypto.randomUUID().replaceAll('-',''); if(e.message.includes('parent password')) show(false); el('status').textContent=e.message; el('submit').disabled=el('once').disabled=false }
     finally{ el('key').value='' }
   }
 } else el('target').textContent='Open a saved idea in the game hub to start.'

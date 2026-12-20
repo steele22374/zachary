@@ -1,6 +1,6 @@
 # Family Game Studio
 
-The hub works without setup. Ideas stay in this browser on this device. Use keyboard dictation for speech. Save before closing. Each game has its own idea book.
+The hub works without setup. Unsubmitted ideas stay in the browser on this device. Use keyboard dictation for speech. Save before closing. Each game has its own idea book.
 
 ## Connect the family account once
 
@@ -27,7 +27,7 @@ The parent password must be at least 12 characters. Use a unique random password
 
 Open /parents on the Worker, or follow Parent dashboard in the hub. Use the parent key once to set a six-digit PIN or to reset it after a key rotation. The PIN is checked on the server, independently of browser trust. Five wrong guesses trigger a shared cooldown of up to 15 minutes. Leaving the tab or waiting five minutes locks the dashboard.
 
-The dashboard groups requests by month. New requests retain game, creator selection, status and reported token usage, without keeping the full idea after processing begins. Parent Hub → AI settings controls new games and updates independently. Both default to GPT-6.3 Astra at medium reasoning. Each request captures the settings on submission. History records the model and effort for new generation attempts. Cost estimates use the selected model’s standard rates before credits. Failed new builds can reopen the saved idea by title on the original browser. Review the local text before resubmitting because the server discards the original prompt. Missing usage is shown as a dash. Keep the pricing in parents.mjs in sync when changing models. The local limit starts at $50 when a PIN is set. It pauses new builds once the estimate reaches the limit, separate from OpenAI billing. An in-flight build can exceed it. Pause and browser revocation do not cancel builds already in progress.
+The dashboard groups requests by month. The PIN-protected prompt log retains submitted ideas alongside game, creator, sender, time, status and review decisions. Parent Hub → AI settings controls new games and updates independently. Both default to GPT-6.3 Astra at medium reasoning. Each request captures the settings on submission. History records the model and effort for new generation attempts. Cost estimates use the selected model’s standard rates before credits. Failed new builds can reopen the saved idea by title on the original browser. For older requests that predate the log, recovery requires the original browser copy. Missing usage is shown as a dash. Keep the pricing in parents.mjs in sync when changing models. The local limit starts at $50 when a PIN is set. It pauses new builds once the estimate reaches the limit, separate from OpenAI billing. An in-flight build can exceed it. Pause and browser revocation do not cancel builds already in progress.
 
 ## Family picture books
 
@@ -50,3 +50,10 @@ A random four-digit room code is valid for the first guest only. Hosting and joi
 Open the hub’s /parent shortcut or the Worker’s /parent route. /parents remains available for older bookmarks. The PIN unlocks a snapshot for five minutes or until the page is hidden. Lock and reopen to refresh. The family roster lists active album registrations separately from trusted Studio browsers. Studio receives the nickname when trusting, connecting books or building. The same browser may be listed twice. Names and previous picture credits are display labels, not verified identities.
 
 Game activity counts entries and reloads by UTC day and game, including guests. The public counter is best effort, rate limited and independent of builds. It stores no individual play history. Family browsers also update their name and last visit. The dashboard excludes revoked registrations. API figures come from Studio’s recorded token usage and estimated cost at build time. Missing usage, other API projects and ChatGPT activity are outside these totals.
+
+
+## Prompt log and approvals
+
+Valid submissions from authenticated browsers are recorded in D1 before scheduling, including flagged requests and submissions blocked by limits. The nickname and creator are self-reported. The browser label is a separate pseudonymous reference derived from the trusted session. A one-time key submission is marked Parent key. Status links omit the text, identity and reason. The log has no automatic deletion. Never put secrets or private identifying information in a prompt.
+
+The local check holds clear cases before any model call. The generator also screens the content in context and must explicitly mark it safe. This second check can use API credits. Neither check guarantees detection. Cartoon slapstick and fantasy combat are allowed. Realistic violence, graphic injuries and mature content require review. In Parent Hub, expand a flag, decline it or submit a child-friendly version for a new build. Confirm with the PIN. The original stays in the log, linked to the new submission. Approval never bypasses safety checks, budget rules or quotas. A failed build without a pull request can also be retried from the log.

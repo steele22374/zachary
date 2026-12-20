@@ -1,3 +1,4 @@
+import { auditSchema, review } from './audit.mjs'
 import { overview } from './activity.mjs'
 import { authorize, fingerprint } from './device.mjs'
 
@@ -12,6 +13,7 @@ export async function preferences(db){
 
 // Independent tables keep existing jobs and trusted devices intact.
 export async function ledger(db) {
+  await auditSchema(db)
   await db.exec('CREATE TABLE IF NOT EXISTS ai_settings (id INTEGER PRIMARY KEY,choices TEXT)')
   await db.exec('CREATE TABLE IF NOT EXISTS ai_runs (id TEXT PRIMARY KEY,model TEXT,effort TEXT)')
   await db.exec('CREATE TABLE IF NOT EXISTS charges (id TEXT PRIMARY KEY, game TEXT, title TEXT, author TEXT, kind TEXT, input INTEGER, cached INTEGER, output INTEGER, usd REAL)')
@@ -38,7 +40,7 @@ export function guidance(row) {
   return {...row,help:'The AI model was unavailable. Nothing was published. '+start+' in the original browser, then choose Saved ideas on this device → your idea → Review & build. A new build uses API credits. If this happens again, check project access to the model selected in Parent Hub.'}
 }
 
-export async function parent(request,env,route,data,reply) {
+export async function parent(request,env,route,data,reply,enqueue) {
   const db=env.DB
   await ledger(db)
   const settings=await db.prepare('SELECT * FROM parents WHERE id=1').first()
@@ -64,6 +66,7 @@ export async function parent(request,env,route,data,reply) {
   if (!allowed) return reply({error:'Too many tries. Wait 15 minutes or reset the PIN with the parent key.'},429)
   if (settings.verifier!==verifier) return denied()
   await db.prepare("DELETE FROM attempts WHERE source='dashboard'").run()
+  if(['approve','decline','retry'].includes(data.action))return review(db,data,enqueue,reply)
   if(data.action==='ai'){
     if(!valid(data.ai?.create)||!valid(data.ai?.edit))return reply({error:'Choose a supported model and reasoning effort.'},400)
     const pick=({model,effort})=>({model,effort})
@@ -81,5 +84,7 @@ export async function parent(request,env,route,data,reply) {
   const devices=await db.prepare('SELECT count(*) AS total FROM devices WHERE expires>unixepoch()').first()
   const {results}=await db.prepare(`SELECT stamp,state,pr,error,game,title,author,kind,input,cached,output,usd,model,effort
     FROM jobs LEFT JOIN charges USING(id) LEFT JOIN ai_runs USING(id) ORDER BY stamp DESC`).all()
-  return reply({...await overview(db),ai:await preferences(db),models,efforts,rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
+  const {results:prompts}=await db.prepare(`SELECT p.*,j.state,j.pr FROM prompt_log p
+    LEFT JOIN jobs j USING(id) ORDER BY p.stamp DESC,p.rowid DESC`).all()
+  return reply({...await overview(db),prompts,ai:await preferences(db),models,efforts,rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
 }
