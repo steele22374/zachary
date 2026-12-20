@@ -92,7 +92,7 @@ export function HouseBook({house,room,replace,ref}: {
   }
 
   function switchTo(next:House) {
-    if (!snap(true) || !replace(next)) {
+    if ((house.columns.some(c=>c.length) && !snap(true)) || !replace(next)) {
       setError('Your house hasn’t changed. Check browser storage.')
       return
     }
@@ -101,7 +101,7 @@ export function HouseBook({house,room,replace,ref}: {
   }
 
   return <>
-    <button className="circle dh-camera" aria-label="Snap a picture" onClick={()=>snap()}>📸</button>
+    <button className="circle dh-camera" disabled={!house.columns.some(c=>c.length)} aria-label="Snap a picture" onClick={()=>snap()}>📸</button>
     <button className="circle dh-book" aria-label="Picture book" onClick={()=>open('book')}>
       📖{!!photos?.length && <b>{photos.length}</b>}
     </button>
@@ -120,7 +120,7 @@ export function HouseBook({house,room,replace,ref}: {
           <button onClick={remove}>Yes, delete</button>
         </div>
       </> : mode!=='book' ? <>
-        <p>We’ll save your current house in the picture book first.</p>
+        {house.columns.some(c=>c.length) && <p>We’ll save your current house in the picture book first.</p>}
         <div className="dh-line">
           <button onClick={()=>dialog.current?.close()}>Cancel</button>
           <button onClick={()=>switchTo(mode==='copy' && selected ? selected.house :
