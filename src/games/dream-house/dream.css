@@ -193,3 +193,34 @@
   .dh-bar .dh-house-done { font-size:13px }
   .dh-bar button { min-width:34px }
 }
+
+.dh header > div { flex:1 }
+.dh header h1 { font-size:clamp(17px,4.6vmin,38px) }
+.dh .dh-camera { background:#ffdf66 }
+.dh .dh-book { position:relative; background:#86efcb }
+.dh-book b { position:absolute; right:-4px; bottom:-6px; background:#ffde6c; padding:1px 5px; border-radius:20px; border:2px solid; font:14px 'Lilita One', sans-serif }
+.dh .dh-new { background:#96f1cf }
+.dh header { position:relative }
+.dh-notice { position:absolute; top:calc(100% + 56px); left:50%; translate:-50%; width:max-content; max-width:95%; background:#fffbd6; border:2px solid; padding:8px; border-radius:20px; z-index:5; pointer-events:none }
+.dh-album { width:min(94vw,740px); max-height:94dvh; text-align:center; padding:clamp(10px,3vw,24px); border:4px solid; border-radius:22px; color:#462950; background:#fff7e9; box-shadow:0 5px #a47ce6,0 9px; overscroll-behavior:contain }
+.dh-album::backdrop { background:#2e175c99 }
+.dh-album .dh-line:first-child { justify-content:space-between; margin-bottom:16px }
+.dh-album .dh-line button:not(.circle) { padding:8px; background:#ffdf66; border-radius:13px; border:2px solid; min-height:42px; font-size:16px }
+.dh-album .dh-line button:first-child { background:#d6c6fa }
+.dh-prints { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(44%,166px),1fr)); gap:12px; padding:5px }
+.dh-print-frame { display:block; background:white; padding:6px; border-radius:8px; box-shadow:0 3px 7px #45205640 }
+.dh-print-frame small { margin-top:6px }
+.dh-shot { display:grid; position:relative; aspect-ratio:1.4; container-type:inline-size; overflow:hidden; isolation:isolate; place-items:center }
+.dh-shot .dh-garden { inset:0 }
+.dh-shot .dh-garden::before { width:12%; border-width:1cqw; box-shadow:none }
+.dh-shot-house { display:flex; align-self:end; margin-bottom:7%; align-items:end }
+.dh-shot .dh-column { flex:1 }
+.dh-shot .dh-cell { border-width:1.6cqw }
+.dh-shot .dh-sample { width:94%; margin:0 }
+.dh-album > .dh-print-frame { margin:0 auto 14px; width:min(100%, max(180px, 125dvh - 250px)) }
+@media (max-width:395px) {
+  .dh .dh-new { font-size:13px; padding:4px }
+
+  .dh header { gap:4px }
+  .dh header .circle { width:40px; height:40px }
+}
