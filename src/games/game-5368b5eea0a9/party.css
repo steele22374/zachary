@@ -28,10 +28,8 @@
 .sup-finale p{margin:7px 0 0;font-size:18px}
 .sup-score{display:flex;align-items:center;gap:8px;font-size:26px;font-weight:750;background:#f1e4ff;padding:10px 15px;border-radius:22px;border:3px solid var(--sup-ink)}
 .sup-score svg{width:34px;height:34px}
-.sup-dancer{position:absolute;width:22%;bottom:9%;left:11%;transform-origin:bottom center;animation:sup-bop .7s infinite alternate ease-in-out;z-index:1}
+.sup-dancer{position:absolute;width:22%;bottom:9%;left:11%;z-index:1}
 .sup-dancer svg{display:block;width:100%;height:auto}
-.sup-d1{left:67%;animation-delay:-.45s}
-.sup-d2{left:40%;width:20%;bottom:2%;animation-delay:-.22s}
 .sup-jump{animation:sup-jump .42s ease-out}
 .sup-plus{position:absolute;top:-10%;left:20%;color:#fff7aa;white-space:nowrap;font-size:clamp(18px,3vw,34px);font-weight:800;-webkit-text-stroke:4px #432951;paint-order:stroke fill;animation:sup-plus .8s forwards;pointer-events:none}
 .sup-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
@@ -44,4 +42,13 @@
 .sup-cover .sup-room{width:100%;height:100%;min-height:0}
 @media(max-width:650px){.sup-game{padding:12px 9px 20px;gap:18px}.sup-head,.sup-board{width:100%;min-width:0}.sup-head h1{font-size:clamp(24px,6.8vw,39px);-webkit-text-stroke-width:4px;text-shadow:0 4px var(--sup-ink)}.sup-board{border-radius:21px;border-width:3px}.sup-panel{padding:16px 12px 9px}.sup-options{grid-template-columns:repeat(3,1fr);gap:13px 9px}.sup-option{font-size:clamp(14px,4vw,18px);border-radius:15px}.sup-option svg{height:62px}.sup-next{grid-column:1/-1;min-height:53px;width:100%;font-size:23px}.sup-instruction{margin-bottom:16px;gap:8px}.sup-step{font-size:15px;padding:3px 9px}.sup-hint{font-size:15px}.sup-finale{padding:5px 0 12px;gap:14px}.sup-finale p{font-size:16px}.sup-finale h2{font-size:27px}.sup-score{font-size:22px;padding:5px 15px}.sup-scene{border-width:3px}.sup-option b{width:24px;height:24px;line-height:20px;font-size:16px;right:-4px}}
 @media(max-height:570px) and (orientation:landscape){.sup-game{justify-content:flex-start;gap:10px;padding:9px 12px 18px}.sup-head,.sup-board{width:min(100%,940px);min-width:0}.sup-head h1{font-size:30px}.sup-board{display:grid;grid-template-columns:1.7fr 1fr;border-radius:18px}.sup-scene{display:grid;align-items:center;border-bottom:0;border-right:3px solid var(--sup-ink)}.sup-panel{padding:8px}.sup-panel h2{font-size:18px}.sup-instruction{gap:5px;margin-bottom:8px}.sup-step{font-size:13px;padding:2px 5px}.sup-options{grid-template-columns:repeat(3,1fr);gap:10px 5px}.sup-option{font-size:12px;border-width:2px;border-radius:10px}.sup-option svg{height:44px}.sup-option b{font-size:13px;width:19px;height:19px;line-height:15px;right:-3px}.sup-next{grid-column:1/-1;min-height:40px;font-size:19px;padding:4px}.sup-hint{font-size:12px;min-height:15px}.sup-finale{padding:2px;gap:10px}.sup-finale p{font-size:14px}.sup-score{font-size:18px;padding:3px 10px}}
-@media(prefers-reduced-motion:reduce){.sup-dancer,.sup-jump,.sup-confetti i{animation:none}.sup-option,.sup-next{transition:none}.sup-plus{animation-duration:.2s}}
+@media(prefers-reduced-motion:reduce){.sup-dancer svg,.sup-jump,.sup-confetti i{animation:none}.sup-option,.sup-next{transition:none}.sup-plus{animation-duration:.2s}}
+.sup-dancer:disabled{cursor:default}
+.sup-dancer svg{overflow:visible;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.sup-dancer:enabled svg{transform-origin:bottom center;animation:sup-bop .7s infinite alternate ease-in-out;animation-delay:inherit}}
+.sup-count{display:grid;place-items:center;font:400 36px/1 'Lilita One',sans-serif;color:#713fa0;height:61px}
+.sup-count small{font:600 15px/1 'Fredoka Variable',sans-serif}
+@media(max-height:570px) and (orientation:landscape){
+ .sup-count{height:44px;font-size:26px}
+ .sup-count small{font-size:12px}
+}
