@@ -298,3 +298,23 @@
 .restaurant [data-angry="true"] progress { accent-color: #c72126 }
 .restaurant [data-angry="true"] .ticket { background: #ffe0d4; border-color: #a22b22 }
 .restaurant [data-angry="true"] .patience { color: #9b251c; font-weight: 700 }
+.restaurant .restaurant-complaint {
+  color: #9b251c;
+  font-weight: 700;
+  margin: .2em 0 .4em;
+}
+.restaurant .pantry button.restaurant-wrong:disabled {
+  background: #ffd6ce;
+  border-color: #a22b22;
+}
+.restaurant .pantry .restaurant-wrong b { color: #9b251c }
+.restaurant .actions button.restaurant-fix { background: #ffdc55; border-color: #a22b22 }
+@media (prefers-reduced-motion: no-preference) {
+  .restaurant .customer[data-wrong="true"] > span {
+    animation: restaurant-grumble .4s ease-in-out;
+  }
+}
+@keyframes restaurant-grumble {
+  20%, 60% { transform: translateX(-6px) rotate(-8deg) }
+  40%, 80% { transform: translateX(6px) rotate(8deg) }
+}
