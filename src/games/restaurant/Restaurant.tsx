@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { chime, note } from '../../shared/audio'
-import { angryAt, patience, tick, order, play, price, remainingCost, restore, shops, start, toppings, upgradeReserve } from './game'
+import { angryAt, patience, tick, order, play, price, remainingCost, restore, shops, start, toppings, upgradeReserve, wrongTopping } from './game'
 import type { Action, State } from './game'
 import { Icon } from '../../shared/Icons'
 import { SoundButton } from '../../shared/SoundButton'
@@ -42,12 +42,13 @@ export function Restaurant(controls: GameControls) {
   const ticket = customers[active]
   const stack = ticket?.stack ?? []
   const departures = useRef(state.left)
-  const angry = ticket?.seconds <= angryAt
+  const wrong = ticket ? wrongTopping(ticket) : undefined
+  const angry = wrong !== undefined || ticket?.seconds <= angryAt
   const next = shops[level]
   const request = ticket ? order(ticket) : []
   const needed = ticket ? remainingCost(ticket) : 0
-  const complete = needed === 0
-  const total = price(level, [...new Set([...request, ...stack])])
+  const complete = needed === 0 && wrong === undefined
+  const total = price(level, request)
   const reserve = upgradeReserve(state)
 
   useEffect(() => {
@@ -76,17 +77,18 @@ export function Restaurant(controls: GameControls) {
     const result = play(state, action)
     if (result === state) return
     if (action === 'serve' || action === 'upgrade') chime(action === 'serve' ? 1 : 2)
+    else if (typeof action === 'number' && !request.includes(action)) note(360, 110, .3)
     else note(300, action === 'undo' ? 160 : 520 + stack.length * 90, .12)
     setReceipt(action === 'upgrade' && level ? 'New customer seated!' : action === 'serve' ? '+$' + total + ' earned!' : '')
     setState(result)
   }
 
   function hint() {
+    if (wrong !== undefined) return `No ${toppings[wrong].name.toLowerCase()}! Tap Undo!`
     if (active !== 0) return `Serve #${customers[0].number} first.`
     if (needed > cash) return customers.some(guest => guest.stack.length) ? 'Undo extra toppings.' : 'Waiting for a cheaper order.'
     if (receipt) return receipt
-    if (stack.length === level + 1) return 'Mega burger!'
-    return complete ? 'Extras earn $5 each!' : 'Tap a topping to add it.'
+    return complete ? 'Just right! Ready to serve!' : 'Add only the toppings I ordered.'
   }
 
   return (
@@ -112,18 +114,19 @@ export function Restaurant(controls: GameControls) {
           <b>{level} customers · Serve #{customers[0].number} first</b>
           <div>
             {customers.map((guest, i) => {
-              const status = remainingCost(guest) === 0 ? 'Ready' : guest.stack.length ? 'Started' : 'New'
-              const impatient = guest.seconds <= angryAt
+              const incorrect = wrongTopping(guest) !== undefined
+              const status = incorrect ? 'Wrong topping' : remainingCost(guest) === 0 ? 'Ready' : guest.stack.length ? 'Started' : 'New'
+              const impatient = incorrect || guest.seconds <= angryAt
               return <button key={guest.number} data-angry={impatient} aria-pressed={active === i}
                 aria-label={`Order ${guest.number}, ${i === 0 ? 'first in line, ' : ''}${status}, ${guest.seconds} seconds left`} onClick={() => act({ select: i })}>
                 <span>{impatient ? '😡' : friends[(guest.number - 1) % friends.length]}</span>
-                {status === 'Ready' ? '✓' : status === 'Started' ? '•' : '#'}{guest.number}
+                {incorrect ? '!' : status === 'Ready' ? '✓' : status === 'Started' ? '•' : '#'}{guest.number}
                 <progress aria-label="Patience" max={patience(guest.menu)} value={guest.seconds}/>
               </button>
             })}
           </div>
         </nav>}
-        <div className="customer" data-angry={angry} key={ticket.number}>
+        <div className="customer" data-angry={angry} data-wrong={wrong !== undefined} key={ticket.number}>
           <span aria-hidden="true">{angry ? '😡' : friends[(ticket.number - 1) % friends.length]}</span>
           <div className="ticket">
             <b>Order #{ticket.number} · ${total}</b>
@@ -131,9 +134,10 @@ export function Restaurant(controls: GameControls) {
               <span key={id} aria-label={toppings[id].name} className={stack.includes(id) ? 'added' : ''}>
                 {toppings[id].icon}
               </span>)}</div>
+            {wrong !== undefined && <div className="restaurant-complaint">I didn't order {toppings[wrong].icon}!</div>}
             <div className="patience">
               <progress aria-label="Patience" max={patience(ticket.menu)} value={ticket.seconds}/>
-              {angry ? 'Leaving in ' : ''}{ticket.seconds}s
+              {ticket.seconds <= angryAt ? 'Leaving in ' : ''}{ticket.seconds}s
             </div>
           </div>
         </div>
@@ -143,16 +147,16 @@ export function Restaurant(controls: GameControls) {
             <h2>Ordering table</h2>
             <div role="status">{hint()}</div>
             <div className="buttons">
-              <button disabled={!stack.length} onClick={() => act('undo')}>Undo</button>
+              <button className={wrong !== undefined ? 'restaurant-fix' : undefined} disabled={!stack.length} onClick={() => act('undo')}>Undo{wrong !== undefined ? ` ${toppings[wrong].icon}` : ''}</button>
               <button className="go" disabled={active !== 0 || !complete} onClick={() => act('serve')}>Serve · ${total}</button>
             </div>
           </div>
         </div>
         <div className="pantry" style={{ gridTemplateColumns: `repeat(${Math.min(level + 1, 5)}, minmax(0, 1fr))` }}>
           {toppings.slice(0, level + 1).map(({ name, icon, cost }, id) =>
-            <button key={id} className={request.includes(id) ? 'requested' : undefined}
+            <button key={id} className={request.includes(id) ? 'requested' : stack.includes(id) ? 'restaurant-wrong' : undefined}
               disabled={play(state, id) === state} onClick={() => act(id)}>
-              <span>{icon}</span>{name}<b>{stack.includes(id) ? '✓ Added' : 'Buy $' + cost}</b>
+              <span>{icon}</span>{name}<b>{stack.includes(id) ? request.includes(id) ? '✓ Added' : '✗ Wrong!' : 'Buy $' + cost}</b>
             </button>)}
         </div>
         <footer>

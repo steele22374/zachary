@@ -79,6 +79,11 @@ export function remainingCost(ticket: Customer) {
   return cost(order(ticket).filter(id => !ticket.stack.includes(id)))
 }
 
+export function wrongTopping(ticket: Customer) {
+  const requested = order(ticket)
+  return ticket.stack.find(id => !requested.includes(id))
+}
+
 export function upgradeReserve({ level, customers, sold, left }: State) {
   if (!shops[level]) return 0
   const newcomer = customer(sold + left + level + 1, level + 1)
@@ -102,7 +107,7 @@ export function play(state: State, action: Action): State {
   const { stack } = ticket
   const updated = customers.slice()
   if (action === 'serve') {
-    if (active !== 0 || remainingCost(ticket)) return state
+    if (active !== 0 || remainingCost(ticket) || wrongTopping(ticket) !== undefined) return state
     updated.shift()
     updated.push(customer(arrival, level))
     return { ...state, sold: sold + 1, customers: updated, active: 0,
@@ -110,8 +115,9 @@ export function play(state: State, action: Action): State {
   }
   if (action === 'undo') {
     if (!stack.length) return state
-    updated[active] = { ...ticket, stack: stack.slice(0, -1) }
-    return { ...state, customers: updated, cash: cash + toppings[stack[stack.length - 1]].cost }
+    const removed = wrongTopping(ticket) ?? stack[stack.length - 1]
+    updated[active] = { ...ticket, stack: stack.filter(id => id !== removed) }
+    return { ...state, customers: updated, cash: cash + toppings[removed].cost }
   }
   if (!Number.isInteger(action) || action < 0 || action > level || stack.includes(action)) return state
   const remaining = cash - toppings[action].cost
