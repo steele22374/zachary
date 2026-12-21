@@ -72,10 +72,6 @@
 @media(prefers-reduced-motion:reduce){.bt-doll g[class]{animation:none}}
 .bt-ghost{position:absolute;top:50%;transform:translate(-50%,-50%);height:141%;width:10px;border-radius:8px;border:2px solid #28123b;box-shadow:0 0 0 1px white;opacity:.65;pointer-events:none}
 .bt-score>div:not(:last-child){flex-direction:column;gap:1px;width:min(34%,240px);padding:3px 5px}
-.bt-edit{display:flex;align-items:center;width:100%;background:#ffffff99;border-radius:18px;padding:0 5px}
-.bt-edit input{background:transparent;color:inherit;border:none;font:600 clamp(16px,2.25vh,23px) 'Fredoka Variable',sans-serif;text-align:center;width:100%;min-width:0;padding:3px 0}
-.bt-edit input::placeholder{color:#532c54;opacity:1}
-.bt-edit b{font-size:17px}
 .bt-doll{height:68%}
 .bt-name{position:absolute;bottom:min(100%,43cqw);font-size:clamp(12px,min(3.8cqw,6cqh),23px);font-weight:650;line-height:1.05;color:#41194c;background:#ffccdf;border-radius:14px;padding:3px 8px;max-width:92%;overflow-wrap:anywhere}
 .bt-side1 .bt-name{background:#acf4ff}
@@ -93,9 +89,44 @@
  .bt-winner{width:28%;font-size:clamp(12px,7cqh,16px);padding:2px}
 }
 .bt-next>div{gap:8px}
-.bt-edit input{text-overflow:ellipsis}
 @media(max-width:480px){
- .bt-edit.bt-long input:not(:focus){font-size:clamp(11px,3.3vw,16px)}
- .bt-edit.bt-long b{font-size:12px}
  .bt-next span{max-width:47%}
+}
+.bt-edit{background:#ffffff99;border-radius:16px;font-size:clamp(14px,2vw,20px);width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px}
+.bt-room{width:min(930px,96%);min-height:0;flex:1;display:grid;grid-template-columns:38% 1fr;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:0 0 max(16px,env(safe-area-inset-bottom));font-size:clamp(16px,2.3vh,22px)}
+.bt-mirror,.bt-wardrobe{border:3px solid #ffd87b;border-radius:24px;min-width:0}
+.bt-mirror{display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#fffadd,#ffbbdb 50%,#b84996);padding:10px;color:#481b4d}
+.bt-mirror svg{width:100%;max-height:75%;min-height:0;margin:10px auto}
+.bt-mirror strong{overflow-wrap:anywhere;max-width:100%;background:#fff1e8;border-radius:20px;padding:4px 12px}
+.bt-wardrobe{background:#fff4ec;color:#53204e;text-align:left;overflow:auto;padding:12px 5%;display:flex;flex-direction:column;gap:9px;justify-content:safe space-evenly}
+.bt-wardrobe h2,.bt-mirror h2{font:400 1.45em 'Lilita One',sans-serif;text-align:center}
+.bt-wardrobe input{display:block;background:white;border:2px solid #dda2c6;border-radius:12px;width:100%;padding:7px;color:inherit;font:inherit}
+.bt-options>div,.bt-room footer{display:flex;justify-content:center;gap:7px;margin-top:4px}
+.bt-options button,.bt-room footer button{background:#ecdaf9;flex:1;min-width:0;min-height:40px;border-radius:14px;font-weight:650;border:2px solid #51204730}
+.bt-options [style]{height:clamp(36px,5vh,52px);border-radius:50%;max-width:clamp(36px,5vh,52px);color:white;text-shadow:0 1px 4px #28112e,0 0 3px #28112e}
+.bt-options [aria-pressed=true]{outline:3px solid #8d3178;outline-offset:1px;background:#ffb8d2}
+.bt-room footer{grid-column:1/-1}
+.bt-room footer button{background:#ffcede;color:#421d4a;box-shadow:0 4px #aa5189;max-width:340px;min-height:46px}
+.bt-room footer button:last-child{background:#8cf2cd;box-shadow:0 4px #34a69b}
+@media(max-width:620px) and (orientation:portrait){
+ .bt-room{grid-template-columns:100%;grid-template-rows:minmax(125px,26%) minmax(0,1fr) auto;gap:7px}
+ .bt-mirror{display:grid;grid-template-columns:28% 41% 31%;padding:4px}
+ .bt-mirror svg{height:100%;max-height:100%;margin:0}
+ .bt-mirror h2{font-size:1.12em}
+ .bt-mirror strong{padding:4px}
+ .bt-wardrobe{padding:10px 4% 20px}
+ .bt-wardrobe h2{font-size:1.2em}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .bt-room{gap:5px;grid-template-columns:32% 1fr}
+ .bt-mirror{padding:3px}
+ .bt-mirror h2{font-size:1em}
+ .bt-mirror svg{margin:1px auto}
+ .bt-room footer button{min-height:36px}
+}
+@media(max-width:620px) and (orientation:portrait){
+ .bt-wardrobe{gap:5px;padding-block:6px 10px}
+ .bt-options>div{margin-top:2px}
+ .bt-options button{min-height:36px}
+ .bt-options [style]{height:36px;max-width:36px}
 }
