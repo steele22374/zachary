@@ -1,0 +1,72 @@
+.bt,.bt-cover{background:radial-gradient(ellipse at 50% 100%,#db84e1,#623895 55%,#241752);position:relative;overflow:hidden}
+.bt-cover,.bt-cover svg,.bt-set{width:100%;height:100%}
+.bt-cover>svg,.bt-set{position:absolute;inset:0}
+.bt{height:100dvh;min-height:480px;display:flex;flex-direction:column;align-items:center;color:#fff6ea;text-align:center;user-select:none;background:linear-gradient(#37154f,#67266c);font-size:clamp(16px,2.6vh,26px)}
+.bt header,.bt-score,.bt-controls{width:min(960px,100%)}
+.bt header{display:flex;align-items:center;gap:8px;padding:8px 12px 10px}
+.bt h1{flex:1;font:400 clamp(21px,4.4vw,39px)/1 'Lilita One',sans-serif;text-shadow:0 3px #a02b69}
+.bt small{display:block;font:600 .73em/1.2 'Fredoka Variable',sans-serif;color:#ffe18a}
+.bt h1 small{font-size:15px}
+.bt-score{display:flex;align-items:center;justify-content:space-evenly;padding:0 6px 9px;font-weight:650}
+.bt-score>div:not(:last-child){background:#ffb8d2;color:#431d46;padding:3px 14px;border:3px solid transparent;border-radius:22px;display:flex;align-items:center;gap:10px;line-height:1.15}
+.bt-score>div:nth-child(2){order:3;background:#9eeff6}
+.bt-score>div.bt-active{border-color:#ffdf53;box-shadow:0 0 9px #ffc555}
+.bt-score span{font-size:1.12em;-webkit-text-stroke:1px #703250}
+.bt-stage{position:relative;width:min(1080px,100%);flex:1;min-height:0;background:radial-gradient(ellipse at bottom,#c479df,#503084 65%,#26145c);overflow:hidden;container-type:size}
+.bt-doll{position:absolute;width:31%;height:78%;bottom:9%;display:flex;justify-content:center;align-items:end;opacity:.72}
+.bt-side0{left:9%}.bt-side1{right:9%}
+.bt-doll.lit{opacity:1;filter:drop-shadow(0 0 10px #fff5ae88)}
+.bt-doll:before{content:'';position:absolute;width:87%;height:12%;bottom:-1%;background:#85465554;border-radius:100%}
+.bt-doll.lit:before{background:#fffacb;box-shadow:0 0 23px #fff6a6}
+.bt-doll svg{width:100%;height:auto;max-height:100%;position:relative}
+.bt-doll g[class]{transform-origin:0 181px}
+.bt-poseIdle{animation:bt-breathe 2.2s ease-in-out infinite alternate}
+.bt-pose0{animation:bt-leap .78s ease-in-out}
+.bt-pose1{animation:bt-spin .94s ease-in-out}
+.bt-pose2{animation:bt-tilt .8s ease-in-out}
+.bt-pose3{animation:bt-bow .9s ease-in-out}
+@keyframes bt-breathe{to{transform:rotate(3deg) scaleY(.97)}}
+@keyframes bt-leap{50%{transform:translateY(-29px) rotate(-6deg)}}
+@keyframes bt-spin{25%,75%{transform:scaleX(.08)}50%{transform:scaleX(-1)}}
+@keyframes bt-tilt{45%{transform:rotate(-16deg)}}
+@keyframes bt-bow{50%{transform:scaleY(.8) rotate(8deg)}}
+.bt-cue{position:absolute;top:15%;left:50%;transform:translateX(-50%);width:min(22%,42cqh);border:3px solid #ffda77;border-radius:22px;background:#fff5df;color:#512152;box-shadow:0 5px #30144788;padding:4px 0;font-weight:700;font-size:min(4cqw,7.5cqh);line-height:1.1}
+.bt-cue span{display:block;color:#964070;font-size:.83em}
+.bt-cue svg{width:100%;height:min(24cqw,36cqh);display:block}
+.bt-controls{padding:1.3vh 4% max(14px,env(safe-area-inset-bottom));background:#38194f;border-top:4px solid #ffcb70}
+.bt-message{font-weight:650;font-size:1.12em}
+.bt-track{position:relative;margin:2.4vh auto;width:94%;height:clamp(20px,3.5vh,36px);border:3px solid #fff5dc;box-shadow:0 3px #1a0b32;border-radius:50px;background:linear-gradient(90deg,#aa64ca,#ff869e 40%,#ffdf57 40% 60%,#ff869e 60%,#aa64ca)}
+.bt-track:before{content:'★';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(24px,4vh,40px);color:#fff7bd;-webkit-text-stroke:2px #9b500c}
+.bt-track div{position:absolute;top:50%;transform:translate(-50%,-50%);height:190%;width:13px;border-radius:10px;background:#6cfff0;border:3px solid #20144c;box-shadow:0 0 0 2px white}
+.bt-choices,.bt-next{display:flex;gap:2%;height:clamp(90px,19vh,188px)}
+.bt-controls button{flex:1;background:#fff5e8;border-radius:18px;color:#421d4a;box-shadow:0 5px #d99cbc;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.bt-choices svg{height:74%;width:100%}
+.bt-next{flex-direction:column;align-items:center;justify-content:space-evenly}
+.bt-next div{display:flex;justify-content:space-evenly;width:100%;font-size:.92em}
+.bt-next button{flex:none;min-height:44px;height:48%;width:min(380px,90%);background:#8cf2cd;box-shadow:0 5px #34a69b}
+@media(max-width:660px){
+ .bt-score>div:not(:last-child){flex-direction:column;gap:0;padding:3px 9px}
+ .bt header{gap:4px;padding-inline:6px}
+ .bt header .circle{width:36px;height:36px}
+ .bt-choices,.bt-next{height:15vh;min-height:85px}
+ .bt-choices svg{height:68%}
+ .bt-message{font-size:clamp(15px,4.6vw,21px)}
+ .bt-doll{width:36%}.bt-side0{left:4%}.bt-side1{right:4%}
+ .bt-cue{width:25%;top:20%}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .bt{min-height:320px;font-size:15px}
+ .bt header{padding:3px 12px 6px}
+ .bt header .circle{height:32px;width:32px;font-size:18px}
+ .bt h1{font-size:20px}.bt h1 small{display:inline}
+ .bt-score{padding-bottom:4px}
+ .bt-score small{display:inline;margin-left:8px}
+ .bt-controls{padding:5px 5% 9px}
+ .bt-choices,.bt-next{height:19vh;min-height:54px}
+ .bt-choices button{flex-direction:row}
+ .bt-choices svg{width:46%;height:95%}
+ .bt-next{flex-direction:row}
+ .bt-next button{width:30%}
+ .bt-cue{padding:1px;border-radius:9px}
+}
+@media(prefers-reduced-motion:reduce){.bt-doll g[class]{animation:none}}

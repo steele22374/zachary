@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from 'react'
+import { Icon } from '../../shared/Icons'
+import { SoundButton } from '../../shared/SoundButton'
+import { note } from '../../shared/audio'
+import type { GameControls } from '../../shared/types'
+import { Dancer } from './Dancer'
+import { moves, position, judge, award, goal } from './dance'
+import './ballet.css'
+
+function Theatre(){
+  return <svg className="bt-set" viewBox="0 0 800 340" preserveAspectRatio="none" aria-hidden="true">
+    {Array.from({length:51},(_,i)=><path key={i} transform={`translate(${(i*137)%800} ${(i*i*17)%272}) scale(${.4+i%4*.26})`}
+      fill={i%2?'#ffe198':'#fff'} d="M0 -8Q1 0 6 0Q1 1 0 8Q-1 1 -6 0Q-1 0 0 -8"/>)}
+    <path fill="#ffd2ae" d="M0 272H800V340H0Z"/>
+    <path stroke="#e69381" strokeWidth="2" d="M0 287H800M0 310H800M0 337H800M400 272V340M200 272L130 340M600 272L670 340M310 272L280 340M490 272L520 340"/>
+    {[0,1].map(i=><g key={i} transform={i?'translate(800 0) scale(-1 1)':''}>
+      <path fill="#fff7cb" opacity=".14" d="M284 0H352L304 298H80Z"/>
+      <path fill="#a61559" stroke="#ffcc68" strokeWidth="6" d="M-6 -6H189Q154 134 56 183Q91 219 107 308Q45 338 -6 310Z"/>
+      <path fill="#ed3972" d="M-2 0H140Q121 109 43 184Q71 216 73 314L-2 311Z"/>
+      <path fill="none" stroke="#bd195d" strokeWidth="15" d="M83 0Q80 131 23 184Q42 217 33 315"/>
+      <path d="M0 196L60 178" stroke="#ffcd62" strokeWidth="15"/>
+      <path d="M0 0Q90 127 256 23Q336 79 405 35V-4H0" fill="#dc2362" stroke="#ffcd62" strokeWidth="5"/>
+      <path d="M0 0Q126 76 255 0Q325 43 404 0" fill="#fd5681"/>
+      <path d="M259 26V71" stroke="#ffdf80" strokeWidth="3"/>
+      <path d="M259 56L264 67 276 68 267 76 270 88 259 82 248 88 251 76 242 68 254 67Z" fill="#ffdb65"/>
+    </g>)}
+  </svg>
+}
+
+export function Cover(){
+  return <div className="bt-cover"><Theatre/>
+    <svg viewBox="0 0 450 210" aria-hidden="true">
+      <g transform="translate(146 30) scale(1.06)"><Dancer pose={0} player={0}/></g>
+      <g transform="translate(280 12)"><Dancer pose={1} player={1}/></g>
+    </svg>
+  </div>
+}
+
+function nextMove(previous:number){
+  return (previous+1+Math.floor(Math.random()*(moves.length-1)))%moves.length
+}
+
+export function Game(props:GameControls){
+  const [cue,setCue]=useState(()=>Math.floor(Math.random()*moves.length))
+  const [round,setRound]=useState(1)
+  const [stars,setStars]=useState([0,0])
+  const [scores,setScores]=useState<number[]>([])
+  const [poses,setPoses]=useState<number[]>([])
+  const [player,setPlayer]=useState(0)
+  const marker=useRef<HTMLDivElement>(null)
+  const shown=useRef(0)
+  const pressed=useRef(0)
+  const waiting=scores.length>player
+  const complete=scores.length===2
+  const over=stars.includes(goal)
+
+  useEffect(()=>{
+    if(waiting)return
+    const start=performance.now()
+    let frame:number
+    function swing(){
+      shown.current=position(performance.now()-start,round)
+      if(marker.current)marker.current.style.left=shown.current+'%'
+      frame=requestAnimationFrame(swing)
+    }
+    swing()
+    return ()=>cancelAnimationFrame(frame)
+  },[round,player,waiting])
+
+  function dance(index:number,mark:number){
+    if(waiting)return
+    const score=judge(index,cue,mark)
+    if(marker.current)marker.current.style.left=mark+"%"
+    const results=[...scores,score]
+    setScores(results)
+    setPoses([...poses,index])
+    if(player)setStars(award(stars,results))
+    const notes=score===0?[330,294]:score>=80?[523,659,784,1047]:[523,659,784]
+    notes.forEach((hz,i)=>note(hz,hz,.45,i*.11))
+  }
+
+  function proceed(){
+    if(complete){
+      if(over)setStars([0,0])
+      setRound(over?1:round+1)
+      setScores([])
+      setPoses([])
+      setCue(nextMove(cue))
+      setPlayer(0)
+    }else setPlayer(1)
+  }
+
+  const best=scores[0]===scores[1]?-1:scores[0]>scores[1]?0:1
+  const result=over?stars[0]===stars[1]?'You both win!':`Player ${stars.indexOf(goal)+1} wins!`:
+    best>=0?`Player ${best+1} earns a star!`:scores[0]?'A star each!':'Both missed! Try again.'
+  return <main className="bt">
+    <header>
+      <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
+      <h1>The Ballerina Test <small>by Rose</small></h1>
+      <SoundButton {...props}/>
+    </header>
+    <div className="bt-score">
+      {stars.map((count,i)=><div key={i} className={player===i&&!complete?'bt-active':''}>
+        Player {i+1}
+        <span aria-label={count+' stars'}>{Array.from({length:goal},(_,j)=><span key={j} style={{color:j<count?'#ffcf38':'#fff'}} >★</span>)}</span>
+      </div>)}
+      <div>Round {round}<small>First to {goal} ★</small></div>
+    </div>
+    <div className="bt-stage">
+      <Theatre/>
+      {stars.map((_,i)=><div key={i} className={'bt-doll bt-side'+i+(player===i||complete?' lit':'')}>
+        <svg viewBox="-76 -15 152 213" aria-hidden="true">
+          <g key={poses[i]??'idle'} className={'bt-pose'+(poses[i]??'Idle')}>
+            <Dancer player={i} pose={poses[i]}/>
+          </g>
+        </svg>
+      </div>)}
+      <div className="bt-cue">
+        <span>Match</span>
+        <svg viewBox="-78 -5 156 200" aria-hidden="true"><Dancer player={player} pose={cue}/></svg>
+        {moves[cue]}
+      </div>
+    </div>
+    <section className="bt-controls">
+      <div className="bt-message" aria-live="polite">
+        {complete?result:waiting?scores[0]? `Player 1 scored ${scores[0]} / 100!`:'Oops! Different move':
+          `Player ${player+1} • Tap ${moves[cue]} on the star!`}
+      </div>
+      <div className="bt-track" aria-hidden="true"><div ref={marker}/></div>
+      {!waiting?<div className="bt-choices">
+        {moves.map((name,i)=><button key={name} onPointerDown={e=>{
+          if(e.isPrimary&&e.button===0)pressed.current=shown.current
+        }} onClick={e=>dance(i,e.detail?pressed.current:shown.current)}>
+          <svg viewBox="-80 -4 160 204" aria-hidden="true"><Dancer player={player} pose={i}/></svg>
+          {name}
+        </button>)}
+      </div>:<div className="bt-next">
+        <div>{scores.map((score,i)=><span key={i}>P{i+1} · {moves[poses[i]]} · {score}</span>)}</div>
+        <button onClick={proceed}>{over?'Play again':complete?'Next round':'Player 2 ready'} ▶</button>
+      </div>}
+    </section>
+  </main>
+}
