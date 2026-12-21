@@ -70,3 +70,4 @@
  .bt-cue{padding:1px;border-radius:9px}
 }
 @media(prefers-reduced-motion:reduce){.bt-doll g[class]{animation:none}}
+.bt-ghost{position:absolute;top:50%;transform:translate(-50%,-50%);height:141%;width:10px;border-radius:8px;border:2px solid #28123b;box-shadow:0 0 0 1px white;opacity:.65;pointer-events:none}

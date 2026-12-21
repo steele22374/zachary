@@ -4,7 +4,7 @@ import { SoundButton } from '../../shared/SoundButton'
 import { note } from '../../shared/audio'
 import type { GameControls } from '../../shared/types'
 import { Dancer } from './Dancer'
-import { moves, position, judge, award, goal } from './dance'
+import { starter, moves, position, judge, award, goal } from './dance'
 import './ballet.css'
 
 function Theatre(){
@@ -44,14 +44,17 @@ export function Game(props:GameControls){
   const [cue,setCue]=useState(()=>Math.floor(Math.random()*moves.length))
   const [round,setRound]=useState(1)
   const [stars,setStars]=useState([0,0])
-  const [scores,setScores]=useState<number[]>([])
-  const [poses,setPoses]=useState<number[]>([])
-  const [player,setPlayer]=useState(0)
+  const [turn,setTurn]=useState(0)
+  const [taps,setTaps]=useState<Array<{pose:number,mark:number,score:number}|null>>([null,null])
+  const first=starter(round)
+  const player=turn===0?first:1-first
+  const scores=taps.map(tap=>tap?.score??0)
+  const poses=taps.map(tap=>tap?.pose)
   const marker=useRef<HTMLDivElement>(null)
   const shown=useRef(0)
   const held=useRef<number|null>(null)
-  const waiting=scores.length>player
-  const complete=scores.length===2
+  const waiting=taps[player]!==null
+  const complete=turn===1&&waiting
   const over=stars.includes(goal)
 
   useEffect(()=>{
@@ -75,10 +78,10 @@ export function Game(props:GameControls){
   function dance(index:number){
     if(waiting)return
     const score=judge(index,cue,shown.current)
-    const results=[...scores,score]
-    setScores(results)
-    setPoses([...poses,index])
-    if(player)setStars(award(stars,results))
+    const results=[...taps]
+    results[player]={pose:index,mark:shown.current,score}
+    setTaps(results)
+    if(turn===1)setStars(award(stars,results.map(tap=>tap?.score??0)))
     const notes=score===0?[330,294]:score>=80?[523,659,784,1047]:[523,659,784]
     notes.forEach((hz,i)=>note(hz,hz,.45,i*.11))
   }
@@ -87,11 +90,10 @@ export function Game(props:GameControls){
     if(complete){
       if(over)setStars([0,0])
       setRound(over?1:round+1)
-      setScores([])
-      setPoses([])
+      setTaps([null,null])
       setCue(nextMove(cue))
-      setPlayer(0)
-    }else setPlayer(1)
+      setTurn(0)
+    }else setTurn(1)
   }
 
   const best=scores[0]===scores[1]?-1:scores[0]>scores[1]?0:1
@@ -127,10 +129,13 @@ export function Game(props:GameControls){
     </div>
     <section className="bt-controls">
       <div className="bt-message" aria-live="polite">
-        {complete?result:waiting?scores[0]? `Player 1 scored ${scores[0]} / 100!`:'Oops! Different move':
+        {complete?result:waiting?scores[first]? `Player ${first+1} scored ${scores[first]} / 100!`:'Oops! Different move':
           `Player ${player+1} • Tap ${moves[cue]} on the star!`}
       </div>
-      <div className="bt-track" aria-hidden="true"><div ref={marker}/></div>
+      <div className="bt-track" aria-hidden="true">
+        {turn===1&&taps[first]&&<span className="bt-ghost" style={{left:taps[first].mark+'%',background:first?'#9eeff6':'#ffb8d2'}}/>}
+        <div ref={marker}/>
+      </div>
       {!waiting?<div className="bt-choices">
         {moves.map((name,i)=><button key={name} onPointerDown={e=>{
           // Freeze immediately, but keep the button mounted until the tap finishes.
@@ -144,8 +149,8 @@ export function Game(props:GameControls){
           {name}
         </button>)}
       </div>:<div className="bt-next">
-        <div>{scores.map((score,i)=><span key={i}>P{i+1} · {moves[poses[i]]} · {score}</span>)}</div>
-        <button onClick={proceed}>{over?'Play again':complete?'Next round':'Player 2 ready'} ▶</button>
+        <div>{taps.map((tap,i)=>tap&&<span key={i}>P{i+1} · {moves[tap.pose]} · {tap.score}</span>)}</div>
+        <button onClick={proceed}>{over?'Play again':complete?'Next round':`Player ${2-first} ready`} ▶</button>
       </div>}
     </section>
   </main>

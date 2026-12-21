@@ -15,3 +15,7 @@ export function award(stars:number[], scores:number[]){
   const best=Math.max(...scores)
   return stars.map((n,i)=>n+Number(best>0 && scores[i]===best))
 }
+
+export function starter(round:number){
+  return (round-1)%2
+}
