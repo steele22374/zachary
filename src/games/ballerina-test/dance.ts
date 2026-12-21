@@ -19,3 +19,9 @@ export function award(stars:number[], scores:number[]){
 export function starter(round:number){
   return (round-1)%2
 }
+
+// Exclude the picture actually tapped too, even when the dancer missed the cue.
+export function nextMove(previous:number, tapped?:number){
+  const choices=moves.map((_,i)=>i).filter(i=>i!==previous && i!==tapped)
+  return choices[Math.floor(Math.random()*choices.length)]
+}
