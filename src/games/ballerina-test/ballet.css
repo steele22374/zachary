@@ -103,6 +103,7 @@
 .bt-wardrobe input{display:block;background:white;border:2px solid #dda2c6;border-radius:12px;width:100%;padding:7px;color:inherit;font:inherit}
 .bt-options>div,.bt-room footer{display:flex;justify-content:center;gap:7px;margin-top:4px}
 .bt-options button,.bt-room footer button{background:#ecdaf9;flex:1;min-width:0;min-height:40px;border-radius:14px;font-weight:650;border:2px solid #51204730}
+.bt-options button:not([style]){padding:4px 2px;line-height:1.1;overflow-wrap:anywhere}
 .bt-options [style]{height:clamp(36px,5vh,52px);border-radius:50%;max-width:clamp(36px,5vh,52px);color:white;text-shadow:0 1px 4px #28112e,0 0 3px #28112e}
 .bt-options [aria-pressed=true]{outline:3px solid #8d3178;outline-offset:1px;background:#ffb8d2}
 .bt-room footer{grid-column:1/-1}
