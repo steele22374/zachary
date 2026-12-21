@@ -18,7 +18,10 @@
 .fc-play .fc-board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;overflow:visible;-webkit-tap-highlight-color:transparent}
 .fc-guide,.fc-linked{stroke-linecap:round;pointer-events:none}
 .fc-guide{stroke:#b6d8ff;stroke-width:3;stroke-dasharray:2 10;opacity:.62}
-.fc-guide.fc-active{stroke:#9affff;stroke-width:4;opacity:1}
+.fc-guide.fc-active{stroke:#9affff;stroke-width:4;opacity:.85;animation:fc-trail 1s linear infinite}
+@keyframes fc-trail{to{stroke-dashoffset:-24}}
+.fc-star .fc-focus[stroke="#80faff"]{filter:drop-shadow(0 0 5px #58eeff);animation:fc-ring 1.1s ease-in-out infinite alternate;transform-origin:0 0}
+@keyframes fc-ring{from{transform:scale(.94);opacity:.7}to{transform:scale(1.12);opacity:1}}
 .fc-linked{stroke:#b4fbff;stroke-width:4;filter:drop-shadow(0 0 5px #49eaff)}
 .fc-star{cursor:pointer;outline:none}
 .fc-star:focus-visible .fc-focus{stroke:white;stroke-dasharray:4 4}
@@ -29,7 +32,7 @@
 .fc-burst{animation:fc-pop .8s ease-out}
 @keyframes fc-pop{0%{transform:scale(.6)}45%{transform:scale(1.32)}100%{transform:scale(1)}}
 .fc-footer{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:104px;margin-bottom:clamp(14px,4vh,45px);text-align:center;text-shadow:0 2px 4px #101439}
-.fc-instruction,.fc-message{font-size:clamp(21px,2.5vw,29px);font-weight:600}
+.fc-instruction,.fc-message{font-size:clamp(19px,2.5vw,29px);font-weight:600;padding:0 12px;text-wrap:balance}
 .fc-progress{display:flex;align-items:center;gap:13px;padding:9px 19px;border-radius:30px;background:#10143ecf;border:1px solid #a5b8ff50;color:#d6eaff;font-size:17px}
 .fc-progress>div{width:110px;height:9px;border-radius:6px;background:#434c84;overflow:hidden}
 .fc-progress b{display:block;height:100%;background:#ffdd60;border-radius:6px;transition:width .28s}

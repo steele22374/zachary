@@ -42,7 +42,7 @@ export function Game(props: GameControls) {
   const [cursor,setCursor] = useState<Point | null>(null)
   const [hint,setHint] = useState(false)
   const audio = useRef<AudioContext | null>(null)
-  const drag = useRef<{id:number; start:number; moved:boolean} | null>(null)
+  const drag = useRef<{id:number; start:number; moved:boolean; traced:number[]} | null>(null)
   const board = useRef<SVGSVGElement>(null)
   const shape = shapes[level]
   const edges = shape.paths.flatMap(path => path.slice(1).map((b,i) => [path[i],b]))
@@ -63,16 +63,20 @@ export function Game(props: GameControls) {
       oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(t); oscillator.stop(t+.56)
     })
   }
-  function connect(a:number,b:number) {
+  function connect(a:number,b:number,traced=links) {
     const index=edges.findIndex(([x,y])=>(a===x && b===y)||(a===y && b===x))
-    if(index<0 || links.includes(index)) { setHint(true); setSelected(b); return }
-    const next=[...links,index]
+    if(index<0 || traced.includes(index)) { setHint(true); return null }
+    const next=[...traced,index]
     setLinks(next); setHint(false); chime(next.length,next.length===edges.length)
     setSelected(edges.some((edge,i)=>!next.includes(i)&&edge.includes(b))?b:null)
+    return next
   }
   function tap(i:number) {
     if(done) return
-    if(selected===null) {setSelected(i);setHint(false);chime(0)}
+    if(selected===null) {
+      if(!edges.some((edge,j)=>edge.includes(i)&&!links.includes(j))){setHint(true);return}
+      setSelected(i);setHint(false);chime(0)
+    }
     else if(selected===i) setSelected(null)
     else connect(selected,i)
   }
@@ -92,23 +96,32 @@ export function Game(props: GameControls) {
     const start=nearest(position(e))
     if(start<0){setSelected(null);return}
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current={id:e.pointerId,start,moved:false}
+    drag.current={id:e.pointerId,start,moved:false,traced:links}
   }
   function move(e:ReactPointerEvent<SVGSVGElement>) {
     const d=drag.current
     if(!d || d.id!==e.pointerId) return
     const p=position(e), s=shape.stars[d.start]
     if(Math.hypot(p[0]-s[0],p[1]-s[1])>40) d.moved=true
-    if(d.moved){setCursor(p);setSelected(d.start);setHint(false)}
+    if(!d.moved || d.traced.length===edges.length) return
+    setCursor(p);setSelected(d.start)
+    const end=nearest(p)
+    if(end<0 || end===d.start) return
+    const next=connect(d.start,end,d.traced)
+    if(!next) return
+    d.traced=next;d.start=end
+    if(!edges.some((edge,i)=>edge.includes(end)&&!next.includes(i))){
+      drag.current=null;setCursor(null);setSelected(null)
+    }
   }
   function release(e:ReactPointerEvent<SVGSVGElement>) {
     const d=drag.current
     if(!d || d.id!==e.pointerId) return
     drag.current=null;setCursor(null)
     const end=nearest(position(e))
-    if(end>=0 && end!==d.start) connect(d.start,end)
+    if(end>=0 && end!==d.start) connect(d.start,end,d.traced)
     else if(!d.moved) tap(d.start)
-    else setSelected(d.start)
+    else setSelected(edges.some((edge,i)=>edge.includes(d.start)&&!d.traced.includes(i))?d.start:null)
   }
   function advance() {
     setLevel(last?0:level+1);setLinks([]);setSelected(null);setHint(false);setCursor(null)
@@ -122,19 +135,21 @@ export function Game(props: GameControls) {
     </header>
     <section className="fc-level" aria-label="Constellation progress">
       <div className="fc-dots">{shapes.map((s,i)=><svg key={s.name} width="19" height="19" viewBox="-26 -26 52 52" aria-hidden="true"><path d={starPath} fill={i<=level?'#ffdf67':'#4b508a'} stroke={i<=level?'#fff2ac':'#858ccc'} strokeWidth="3"/></svg>)}</div>
-      <h2>{done?'You found the ':''}{shape.name}{done?'!':''}</h2>
+      <h2 aria-live="polite">{done?`You found the ${shape.name}!`:`Mystery constellation ${level+1}`}</h2>
     </section>
     <div className="fc-play">
-      <svg ref={board} className="fc-board" width="660" height="390" viewBox="0 0 660 390" aria-label={`Connect the stars to make the ${shape.name}`} onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={()=>{drag.current=null;setCursor(null);setSelected(null)}}>
+      <svg ref={board} className="fc-board" width="660" height="390" viewBox="0 0 660 390" aria-label={done?shape.name:'Trace from star to star to discover the mystery constellation'} onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={()=>{drag.current=null;setCursor(null);setSelected(null)}}>
         {edges.map(([a,b],i)=>{
           const linked=links.includes(i), active=selected===a||selected===b
-          return <line key={i} x1={shape.stars[a][0]} y1={shape.stars[a][1]} x2={shape.stars[b][0]} y2={shape.stars[b][1]} className={linked?'fc-linked':active?'fc-guide fc-active':'fc-guide'}/>
+          if(!linked && !active) return null
+          return <line key={i} x1={shape.stars[a][0]} y1={shape.stars[a][1]} x2={shape.stars[b][0]} y2={shape.stars[b][1]} className={linked?'fc-linked':'fc-guide fc-active'}/>
         })}
         {cursor && selected!==null && <line className="fc-linked" x1={shape.stars[selected][0]} y1={shape.stars[selected][1]} x2={cursor[0]} y2={cursor[1]}/>}
         {shape.stars.map(([x,y],i)=>{
           const lit=edges.some((edge,j)=>edge.includes(i)&&links.includes(j))
-          const target=selected!==null && selected!==i && edges.some((edge,j)=>edge.includes(selected)&&edge.includes(i)&&!links.includes(j))
-          return <g key={`${level}-${i}`} role="button" aria-label={`Star ${i+1}`} aria-pressed={selected===i} tabIndex={done?-1:0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}}} className={`fc-star ${lit?'fc-lit':''} ${done?'fc-win':''}`} transform={`translate(${x} ${y})`}>
+          const available=edges.some((edge,j)=>edge.includes(i)&&!links.includes(j))
+          const target=selected===null ? available && (lit || (links.length===0 && i===0)) : selected!==i && edges.some((edge,j)=>edge.includes(selected)&&edge.includes(i)&&!links.includes(j))
+          return <g key={`${level}-${i}`} role="button" aria-label={`Star ${i+1}${target?', trace here':available?'':', complete'}`} aria-pressed={selected===i} tabIndex={done?-1:0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}}} className={`fc-star ${lit?'fc-lit':''} ${done?'fc-win':''}`} transform={`translate(${x} ${y})`}>
             <circle r="38" fill="transparent"/>
             <circle className="fc-focus" r="32" fill="none" stroke={selected===i?'#fff':target?'#80faff':'transparent'} strokeWidth="3" strokeDasharray={target?'4 6':undefined}/>
             <circle r="25" fill="#ffda55" opacity=".12"/>
@@ -147,7 +162,7 @@ export function Game(props: GameControls) {
     </div>
     <footer className="fc-footer" aria-live="polite">
       {done ? <><div className="fc-message">{last?'All 5 constellations found!':'Beautiful work!'}</div><button className="fc-next" onClick={advance}>{last?'Play again':'Next constellation'} <span aria-hidden="true">→</span></button></> : <>
-        <div className="fc-instruction">{hint?'Follow a dotted line!':selected!==null?'Connect to a glowing ring!':'Drag from star to star!'}</div>
+        <div className="fc-instruction">{hint?'Try a star with a glowing ring!':selected!==null?'Keep tracing to a glowing star!':links.length===0?'Trace the stars to find the hidden shape!':'Start another trail at a glowing ring!'}</div>
         <div className="fc-progress"><span>{links.length} / {edges.length} lines</span><div><b style={{width:`${links.length/edges.length*100}%`}}/></div></div>
       </>}
     </footer>
