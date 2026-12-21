@@ -7,14 +7,14 @@ import { Dancer } from './Dancer'
 import { nextMove, starter, moves, position, judge, award, goal } from './dance'
 import './ballet.css'
 
-function Theatre(){
+function Theatre({spot}:{spot?:number}){
   return <svg className="bt-set" viewBox="0 0 800 340" preserveAspectRatio="none" aria-hidden="true">
     {Array.from({length:51},(_,i)=><path key={i} transform={`translate(${(i*137)%800} ${(i*i*17)%272}) scale(${.4+i%4*.26})`}
       fill={i%2?'#ffe198':'#fff'} d="M0 -8Q1 0 6 0Q1 1 0 8Q-1 1 -6 0Q-1 0 0 -8"/>)}
     <path fill="#ffd2ae" d="M0 272H800V340H0Z"/>
     <path stroke="#e69381" strokeWidth="2" d="M0 287H800M0 310H800M0 337H800M400 272V340M200 272L130 340M600 272L670 340M310 272L280 340M490 272L520 340"/>
     {[0,1].map(i=><g key={i} transform={i?'translate(800 0) scale(-1 1)':''}>
-      <path fill="#fff7cb" opacity=".14" d="M284 0H352L304 298H80Z"/>
+      {spot===i&&<path fill="#fff7cb" opacity=".27" d="M284 0H352L304 298H80Z"/>}
       <path fill="#a61559" stroke="#ffcc68" strokeWidth="6" d="M-6 -6H189Q154 134 56 183Q91 219 107 308Q45 338 -6 310Z"/>
       <path fill="#ed3972" d="M-2 0H140Q121 109 43 184Q71 216 73 314L-2 311Z"/>
       <path fill="none" stroke="#bd195d" strokeWidth="15" d="M83 0Q80 131 23 184Q42 217 33 315"/>
@@ -37,6 +37,8 @@ export function Cover(){
 }
 
 export function Game(props:GameControls){
+  const [labels,setLabels]=useState(['',''])
+  const names=labels.map((label,i)=>label.trim()||`Player ${i+1}`)
   const [cue,setCue]=useState(()=>Math.floor(Math.random()*moves.length))
   const [round,setRound]=useState(1)
   const [stars,setStars]=useState([0,0])
@@ -93,8 +95,10 @@ export function Game(props:GameControls){
   }
 
   const best=scores[0]===scores[1]?-1:scores[0]>scores[1]?0:1
-  const result=over?stars[0]===stars[1]?'You both win!':`Player ${stars.indexOf(goal)+1} wins!`:
-    best>=0?`Player ${best+1} earns a star!`:scores[0]?'A star each!':'Both missed! Try again.'
+  const spot=waiting?undefined:player
+  const winners=names.filter((_,i)=>over?stars[i]===goal:scores[i]>0&&scores[i]===Math.max(...scores))
+  const result=over?stars[0]===stars[1]?'You both win!':`${names[stars.indexOf(goal)]} wins!`:
+    best>=0?`${names[best]} earns a star!`:scores[0]?'A star each!':'Both missed! Try again.'
   return <main className="bt">
     <header>
       <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
@@ -102,31 +106,41 @@ export function Game(props:GameControls){
       <SoundButton {...props}/>
     </header>
     <div className="bt-score">
-      {stars.map((count,i)=><div key={i} className={player===i&&!complete?'bt-active':''}>
-        Player {i+1}
+      {stars.map((count,i)=><div key={i} className={spot===i?'bt-active':''}>
         <span aria-label={count+' stars'}>{Array.from({length:goal},(_,j)=><span key={j} style={{color:j<count?'#ffcf38':'#fff'}} >★</span>)}</span>
+        <label className={labels[i].length>8?"bt-edit bt-long":"bt-edit"}>
+          <input aria-label={`Player ${i+1} name`} maxLength={12} autoComplete="off" enterKeyHint="done"
+            value={labels[i]} placeholder={`Player ${i+1}`} onFocus={e=>e.currentTarget.select()}
+            onChange={e=>setLabels(labels.map((label,j)=>i===j?e.target.value:label))}
+            onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/>
+          <b aria-hidden="true">✎</b>
+        </label>
       </div>)}
       <div>Round {round}<small>First to {goal} ★</small></div>
     </div>
     <div className="bt-stage">
-      <Theatre/>
-      {stars.map((_,i)=><div key={i} className={'bt-doll bt-side'+i+(player===i||complete?' lit':'')}>
+      <Theatre spot={spot}/>
+      {stars.map((_,i)=><div key={i} className={'bt-doll bt-side'+i+(spot===i?' lit':'')}>
+        <div className="bt-name">{names[i]}</div>
         <svg viewBox="-76 -15 152 213" aria-hidden="true">
           <g key={poses[i]??'idle'} className={'bt-pose'+(poses[i]??'Idle')}>
             <Dancer player={i} pose={poses[i]}/>
           </g>
         </svg>
       </div>)}
-      <div className="bt-cue">
+      {complete&&winners.length?<div className="bt-cue bt-winner">
+        <Icon name="star"/>
+        {winners.map((name,i)=><div key={i}>{name}</div>)}
+      </div>:<div className="bt-cue">
         <span>Match</span>
         <svg viewBox="-78 -5 156 200" aria-hidden="true"><Dancer player={player} pose={cue}/></svg>
         {moves[cue]}
-      </div>
+      </div>}
     </div>
     <section className="bt-controls">
       <div className="bt-message" aria-live="polite">
-        {complete?result:waiting?scores[first]? `Player ${first+1} scored ${scores[first]} / 100!`:'Oops! Different move':
-          `Player ${player+1} • Tap ${moves[cue]} on the star!`}
+        {complete?result:waiting?scores[first]? `${names[first]} scored ${scores[first]} / 100!`:'Oops! Different move':
+          `${names[player]} • Tap ${moves[cue]} on the star!`}
       </div>
       <div className="bt-track" aria-hidden="true">
         {turn===1&&taps[first]&&<span className="bt-ghost" style={{left:taps[first].mark+'%',background:first?'#9eeff6':'#ffb8d2'}}/>}
@@ -145,8 +159,8 @@ export function Game(props:GameControls){
           {name}
         </button>)}
       </div>:<div className="bt-next">
-        <div>{taps.map((tap,i)=>tap&&<span key={i}>P{i+1} · {moves[tap.pose]} · {tap.score}</span>)}</div>
-        <button onClick={proceed}>{over?'Play again':complete?'Next round':`Player ${2-first} ready`} ▶</button>
+        <div>{taps.map((tap,i)=>tap&&<span key={i}>{names[i]} · {moves[tap.pose]} · {tap.score}</span>)}</div>
+        <button onClick={proceed}>{over?'Play again':complete?'Next round':`${names[1-first]} ready`} ▶</button>
       </div>}
     </section>
   </main>
