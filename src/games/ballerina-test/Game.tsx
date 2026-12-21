@@ -4,7 +4,7 @@ import { SoundButton } from '../../shared/SoundButton'
 import { note } from '../../shared/audio'
 import type { GameControls } from '../../shared/types'
 import { Dancer } from './Dancer'
-import { starter, moves, position, judge, award, goal } from './dance'
+import { nextMove, starter, moves, position, judge, award, goal } from './dance'
 import './ballet.css'
 
 function Theatre(){
@@ -34,10 +34,6 @@ export function Cover(){
       <g transform="translate(280 12)"><Dancer pose={1} player={1}/></g>
     </svg>
   </div>
-}
-
-function nextMove(previous:number){
-  return (previous+1+Math.floor(Math.random()*(moves.length-1)))%moves.length
 }
 
 export function Game(props:GameControls){
@@ -87,11 +83,11 @@ export function Game(props:GameControls){
   }
 
   function proceed(){
+    setCue(nextMove(cue,taps[player]?.pose))
     if(complete){
       if(over)setStars([0,0])
       setRound(over?1:round+1)
       setTaps([null,null])
-      setCue(nextMove(cue))
       setTurn(0)
     }else setTurn(1)
   }
