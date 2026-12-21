@@ -49,17 +49,22 @@ export function Game(props:GameControls){
   const [player,setPlayer]=useState(0)
   const marker=useRef<HTMLDivElement>(null)
   const shown=useRef(0)
-  const pressed=useRef(0)
+  const held=useRef<number|null>(null)
   const waiting=scores.length>player
   const complete=scores.length===2
   const over=stars.includes(goal)
 
   useEffect(()=>{
     if(waiting)return
-    const start=performance.now()
+    held.current=null
+    let last=performance.now()
+    let elapsed=0
     let frame:number
     function swing(){
-      shown.current=position(performance.now()-start,round)
+      const now=performance.now()
+      if(held.current===null)elapsed+=now-last
+      last=now
+      shown.current=position(elapsed,round)
       if(marker.current)marker.current.style.left=shown.current+'%'
       frame=requestAnimationFrame(swing)
     }
@@ -67,10 +72,9 @@ export function Game(props:GameControls){
     return ()=>cancelAnimationFrame(frame)
   },[round,player,waiting])
 
-  function dance(index:number,mark:number){
+  function dance(index:number){
     if(waiting)return
-    const score=judge(index,cue,mark)
-    if(marker.current)marker.current.style.left=mark+"%"
+    const score=judge(index,cue,shown.current)
     const results=[...scores,score]
     setScores(results)
     setPoses([...poses,index])
@@ -129,8 +133,13 @@ export function Game(props:GameControls){
       <div className="bt-track" aria-hidden="true"><div ref={marker}/></div>
       {!waiting?<div className="bt-choices">
         {moves.map((name,i)=><button key={name} onPointerDown={e=>{
-          if(e.isPrimary&&e.button===0)pressed.current=shown.current
-        }} onClick={e=>dance(i,e.detail?pressed.current:shown.current)}>
+          // Freeze immediately, but keep the button mounted until the tap finishes.
+          if(!e.isPrimary||e.button!==0||held.current!==null)return
+          held.current=e.pointerId
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }} onLostPointerCapture={e=>{
+          if(held.current===e.pointerId)held.current=null
+        }} onClick={()=>dance(i)}>
           <svg viewBox="-80 -4 160 204" aria-hidden="true"><Dancer player={player} pose={i}/></svg>
           {name}
         </button>)}
