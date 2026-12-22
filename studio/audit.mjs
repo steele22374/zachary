@@ -49,7 +49,7 @@ export async function review(db,data,enqueue,reply){
   const id=crypto.randomUUID().replaceAll('-','')
   let queued
   try{
-    queued=await enqueue(db,draft,id,{sender:'Parent',source:'Parent PIN',previous:target})
+    queued=await enqueue(db,draft,id,{sender:'Parent',source:'Parent Hub',previous:target})
   }finally{
     await db.prepare('UPDATE prompt_log SET decision=?,reviewed=? WHERE id=?')
       .bind(queued?(flagged?'Approved':'Retried'):null,queued?Math.floor(Date.now()/1000):null,target).run()

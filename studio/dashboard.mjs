@@ -44,6 +44,16 @@ h3{font-size:1rem;margin:18px 0 6px}
 #plays span{flex:1;background:#138168;border-radius:4px 4px 0 0}
 #plays span:last-child{background:#7249c1}
 #gate button{margin:6px 0}
+#gate #google{width:100%;background:white;color:#26204d;border-color:#cfc6ea}
+#signin{margin-top:16px;overflow-wrap:anywhere}
+#signin summary{color:#442887}
+#signin section{padding-top:14px}
+#signin button{margin:4px 4px 4px 0}
+#verify{max-width:min(92%,400px);padding:24px}
+#verify::backdrop{background:#140d39a6}
+#notice{font-weight:650;color:#12634e}
+input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:middle}
+
 @media(max-width:620px){main{padding:14px}.box,details{padding:14px}.cards{gap:8px}.cards>div{padding:12px;min-width:110px}.columns{gap:0}.cards b{font-size:1.35rem}}
 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
 .choices label{margin:0;font-size:.88rem}.choices select{width:100%;margin-top:4px;background:white;color:inherit;font-size:16px}
@@ -57,16 +67,36 @@ h3{font-size:1rem;margin:18px 0 6px}
 #audit button{margin:6px 8px 0 0}
 #pending{color:#833708;font-weight:650}
 </style>
-<main><button class="alt" id="lock" hidden>Lock</button><small>FAMILY GAME STUDIO</small><h1>Parent hub</h1>
+<main><button class="alt" id="lock" hidden>Sign out</button><small>FAMILY GAME STUDIO</small><h1>Parent hub</h1>
 <section id="gate" hidden>
+<label><input type="checkbox" id="remember"> Stay signed in for 30 days</label>
+<p><small>Only on a private device. Anyone using this browser could manage your family and approve builds. Otherwise you’re signed in for 5 minutes.</small></p>
+<button id="google" hidden>Continue with Google ↗</button>
 <div id="setup" hidden>
-<p>Use your full parent key to set or reset a six-digit PIN. This won’t change access on trusted devices.</p>
+<p>Use your full parent key to set or reset a six-digit PIN. Resetting signs out all parents and disconnects Google. Family books and trusted game browsers stay connected.</p>
 <label>Parent key<input type="password" id="key" autocomplete="off"></label></div>
 <label>Parent PIN<input type="password" autocomplete="off" id="pin" maxlength="6" inputmode="numeric"></label>
 <label id="repeat" hidden>Confirm PIN<input type="password" autocomplete="off" id="confirm" maxlength="6" inputmode="numeric"></label>
 <button id="enter">Unlock</button> <button id="reset" class="alt">Reset PIN</button></section>
 <p id="error" role="alert"></p>
+<p id="notice" role="status"></p>
 <section id="panel" hidden>
+<details id="signin"><summary id="accountTitle">Parent sign-in</summary>
+<section><p id="session"></p>
+<div id="linkGoogle">
+<h2>Set up Google sign-in</h2>
+<p>Use your Google account next time. You can still use your PIN.</p>
+<ol><li>Open <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noreferrer">Google Auth Platform ↗</a> and select or create a project. Complete the app setup if prompted.</li>
+<li>Create a client of type <b>Web application</b>. Add this authorized JavaScript origin <b id="origin"></b></li>
+<li>Paste the public client ID below. Keep your client secret private.</li></ol>
+<label>Web client ID<input id="client" autocomplete="off" placeholder="…apps.googleusercontent.com"></label>
+</div>
+<p id="linked"></p>
+<label>Current PIN to change Google access<input id="accountPin" type="password" autocomplete="off" inputmode="numeric" maxlength="6"></label>
+<button id="connect">Link Google account</button>
+<button id="disconnect" class="alt">Disconnect Google</button>
+<button id="logoutAll" class="alt">Sign out everywhere</button>
+</section></details>
 <div class="toolbar"><label>Month <select id="month"></select></label><span id="buildState"></span></div>
 <div class="cards">
 <div>Game opens<b id="starts"></b></div><div>API tokens<b id="tokenCount"></b></div>
@@ -113,7 +143,7 @@ h3{font-size:1rem;margin:18px 0 6px}
 </div></div><section class="box"><h2>Request history</h2><div id="history"></div></section>
 </section>
 <dialog id="verify" style="border:0;border-radius:16px;color:inherit">
-<label>Confirm with your parent PIN<input id="again" type="password" autocomplete="off" inputmode="numeric" maxlength="6"></label>
+<h2>Confirm change</h2><p id="confirmText"></p>
 <button id="apply">Confirm</button> <button id="cancel" class="alt">Cancel</button></dialog>
 <footer><a href="https://steele22374.github.io/zachary/">Back to the hub</a></footer></main>
 <script>
@@ -122,8 +152,9 @@ let overview,rows=[],budget=0,expiry,version=0,configured=false
 const monthOf=r=>new Date(r.stamp*1000).toISOString().slice(0,7)
 const money=n=>n==null?'—':'$'+n.toFixed(4)
 async function post(route,data){
- const response=await fetch('/parent-'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const response=await fetch('/parent-'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:route==='logout'})
  const result=await response.json()
+ if(response.status===403&&route==='data')lock()
  if(!response.ok) throw Error(result.error||'Try again later.')
  return result
 }
@@ -137,11 +168,14 @@ function gate(setup){
 }
 function lock(){
  version++
- $('verify').close(); $('apply').onclick=null; $('again').value=''
+ $('verify').close(); $('apply').onclick=null
+ $('accountPin').value=$('client').value=''
+ $('signin').open=$('remember').checked=false
+ $('accountTitle').textContent='Parent sign-in'
  clearTimeout(expiry)
  rows=[];overview=null
  $('panel').hidden=$('lock').hidden=true
- for(const id of ['audit','pending','starts','tokenCount','requests','members','plays','playRange','usage','roster','builders','tokens','buildState','people','games','history','devices','month','days','counts','total','left','range','error']) $(id).replaceChildren()
+ for(const id of ['session','notice','linked','audit','pending','starts','tokenCount','requests','members','plays','playRange','usage','roster','builders','tokens','buildState','people','games','history','devices','month','days','counts','total','left','range','error']) $(id).replaceChildren()
  for(const k of ['create','edit'])for(const field of ['Model','Effort'])$(k+field).replaceChildren()
  $('budget').value=''
  $('meter').value=0
@@ -310,9 +344,53 @@ function draw(){
    }
  }
 }
+function report(e){
+ $('error').textContent=e.message
+ $('error').scrollIntoView({block:'center'})
+}
+async function load(gen=version){
+ const result=await post('data',{})
+ if(gen!==version)return
+ const {email,remember,expires}=result.account
+ $('accountTitle').textContent=email?'Parent sign-in · Google linked':'Parent sign-in · Set up Google'
+ $('linkGoogle').hidden=$('connect').hidden=!!email
+ $('disconnect').hidden=!email
+ $('linked').textContent=email?'Linked to '+email+'. Disconnecting will sign out all parent sessions.':''
+ $('origin').textContent=location.origin
+ const remaining=expires*1000-Date.now()
+ $('session').textContent='Signed in until '+new Date(expires*1000).toLocaleString()+'. '+(remember?'This browser is remembered.':'This is a short session.')
+ clearTimeout(expiry)
+ const check=()=>{
+  const left=expires*1000-Date.now()
+  if(left>0)expiry=setTimeout(check,Math.min(left,86400000))
+  else{lock();$('notice').textContent='Your session ended. Sign in to continue.'}
+ }
+ expiry=setTimeout(check,Math.min(remaining,86400000))
+ const month=$('month').value
+ overview=result;roster();showChoices(result)
+ rows=result.rows; budget=result.budget
+ $('budget').value=budget; $('paused').checked=result.paused
+ $('devices').textContent=result.devices+' trusted browsers'
+ const months=new Set([new Date().toISOString().slice(0,7),...rows.map(monthOf),...overview.opens.map(r=>r.day.slice(0,7))].sort().reverse())
+ $('month').replaceChildren(...Array.from(months,m=>new Option(m,m)))
+ if(months.has(month))$('month').value=month
+ draw()
+ $('gate').hidden=true; $('panel').hidden=$('lock').hidden=false
+}
+async function init(){
+ const gen=version
+ try{
+  const info=await post('info',{})
+  if(gen!==version)return
+  configured=info.configured
+  $('google').hidden=!info.google
+  if(info.signedIn)await load(gen)
+  else gate(!configured)
+ }catch(e){report(e)}
+}
 async function unlock(){
  const gen=version,pin=$('pin').value
- $('error').textContent=''
+ $('error').textContent=$('notice').textContent=''
  if(!/^[0-9]{6}$/.test(pin)){ $('error').textContent='Enter six digits.';return }
  if(!$('setup').hidden && pin!==$('confirm').value){$('error').textContent='The PINs must match.';return}
  $('enter').disabled=true
@@ -320,48 +398,72 @@ async function unlock(){
   if(!$('setup').hidden){
    await post('setup',{key:$('key').value,pin})
    configured=true
+   $('google').hidden=true
    if(gen!==version)return
   }
-  const result=await post('data',{pin})
-  if(gen!==version)return
-  overview=result;roster();showChoices(result)
-  rows=result.rows; budget=result.budget
-  $('budget').value=budget; $('paused').checked=result.paused
-  $('devices').textContent=result.devices+' trusted browsers'
-  const months=new Set([new Date().toISOString().slice(0,7),...rows.map(monthOf),...overview.opens.map(r=>r.day.slice(0,7))].sort().reverse())
-  $('month').replaceChildren(...Array.from(months,m=>new Option(m,m)))
-  draw()
-  $('gate').hidden=true; $('panel').hidden=$('lock').hidden=false
-  expiry=setTimeout(lock,300000)
- }catch(e){$('error').textContent=e.message}
+  await post('login',{pin,remember:$('remember').checked})
+  await load(gen)
+ }catch(e){report(e)}
  finally{for(const id of ['key','pin','confirm']) $(id).value='';$('enter').disabled=false}
 }
-async function update(action,details){
- const pin=$('again').value
- $('verify').close()
- $('again').value=''
- if(!pin)return
+async function googleStart(link){
+ const remember=link?overview.account.remember:$('remember').checked
+ const pin=$('accountPin').value
+ $('accountPin').value=''
  try{
+  await post('start',{link,pin,client:$('client').value.trim(),remember})
+  location.assign('/parent/google')
+ }catch(e){report(e)}
+}
+async function signOut(route='logout',details={}){
+ lock()
+ try{
+  await post(route,details)
+  await init()
+ }catch(e){report(Error('Could not confirm sign-out. '+e.message+' Reload to check.'))}
+}
+async function update(action,details){
+ const gen=version
+ $('verify').close()
+ $('notice').textContent=$('error').textContent=''
+ try{
+  if(action==='logout-all')return await signOut(action)
+  if(action==='unlink'){
+    const pin=$('accountPin').value
+    $('accountPin').value=''
+    await post('unlink',{pin})
+    lock();await init();return
+  }
   const choice=k=>({model:$(k+'Model').value,effort:$(k+'Effort').value})
-  await post('data',{pin,action,...details,ai:{create:choice('create'),edit:choice('edit')},budget:Number($('budget').value),paused:$('paused').checked})
-  lock();$('error').textContent=['approve','retry','resume'].includes(action)?'Build queued. Dashboard locked.':'Saved. Dashboard locked.'
- }catch(e){$('error').textContent=e.message;$('error').scrollIntoView()}
+  await post('data',{action,...details,ai:{create:choice('create'),edit:choice('edit')},budget:Number($('budget').value),paused:$('paused').checked})
+  if(gen!==version)return
+  await load(gen)
+  if(gen!==version)return
+  $('notice').textContent=['approve','retry','resume'].includes(action)?'Build queued.':'Changes saved.'
+ }catch(e){report(e)}
 }
 $('month').onchange=draw
-function verify(action,details={}){
- $('again').value=''
+function verify(action,details={},message){
+ $('confirmText').textContent=message||({ai:'Save these AI settings for future builds?',limits:'Update the monthly limit and pause setting?',revoke:'Forget every trusted build browser and disconnect all family books linked to them?',approve:'Approve and build this idea using API credits?',retry:'Generate this game again using API credits?',decline:'Decline this idea?',resume:'Resume this saved build?',unlink:'Disconnect Google and sign out everywhere?', 'logout-all':'Sign out of Parent Hub on every device?'})[action]
  $('apply').onclick=()=>update(action,details)
  $('verify').showModal()
 }
+$('google').onclick=()=>googleStart(false)
+$('connect').onclick=()=>googleStart(true)
+$('disconnect').onclick=()=>verify('unlink')
+$('logoutAll').onclick=()=>verify('logout-all')
 $('cancel').onclick=()=>$('verify').close()
 $('saveAI').onclick=()=>verify('ai')
 $('save').onclick=()=>verify('limits')
 $('revoke').onclick=()=>verify('revoke')
 $('enter').onclick=unlock
-$('gate').onkeydown=e=>{if(e.key==='Enter'&&!$('enter').disabled){e.preventDefault();unlock()}}
+$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&!$('enter').disabled){e.preventDefault();unlock()}}
 $('reset').onclick=()=>gate($('setup').hidden)
-$('lock').onclick=lock
+$('lock').onclick=()=>signOut()
 window.onpagehide=lock
-document.onvisibilitychange=()=>{if(document.hidden)lock()}
-post('info',{}).then(r=>{configured=r.configured;gate(!configured)}).catch(e=>$('error').textContent=e.message)
+window.onpageshow=e=>{if(e.persisted)init()}
+document.onvisibilitychange=()=>{
+ if(!document.hidden&&overview&&Date.now()>=overview.account.expires*1000)lock()
+}
+init()
 </script></html>`

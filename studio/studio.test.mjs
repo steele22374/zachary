@@ -467,3 +467,86 @@ test('normal function declarations are allowed, dynamic execution remains blocke
     assert.throws(()=>game(code+unsafe),/Change 1.*restricted/)
   }
 })
+
+import { SignJWT, generateKeyPair, exportJWK } from 'jose'
+
+async function household(){
+  const config={...env,DB:db()},pin='123045',key=config.PARENT_KEY
+  const studio='https://example.org', hub='https://steele22374.github.io'
+  async function call(route,data={},cookie='',origin=studio){
+    const body=JSON.stringify(data)
+    return worker.fetch(new Request(studio+'/'+route,{method:'POST',body,
+      headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json','Content-Length':String(body.length)}}),config)
+  }
+  const cookie=res=>res.headers.get('Set-Cookie')?.split(';')[0]
+  assert.equal((await call('parent-setup',{pin,key})).status,200)
+  return {call,cookie,pin,key,config,hub}
+}
+
+test('parent sessions expire, revoke independently and never grant Studio access',async()=>{
+  const {call,cookie,pin,key,config,hub}=await household()
+  const short=await call('parent-login',{pin})
+  assert.match(short.headers.get('Set-Cookie'),/^__Host-parent=.*Secure; HttpOnly; SameSite=Strict; Max-Age=300$/)
+  const long=await call('parent-login',{pin,remember:true})
+  assert.match(long.headers.get('Set-Cookie'),/Max-Age=2592000/)
+  const a=cookie(short), b=cookie(long)
+  assert.equal((await call('parent-data',{},a,hub)).status,403)
+  assert.equal((await call('build',{id,draft},b)).status,403)
+  assert.equal((await call('parent-data',{action:'limits',budget:22,paused:true},b)).status,200)
+  assert.equal((await (await call('parent-data',{},a)).json()).budget,22)
+  await call('parent-logout',{},a)
+  assert.equal((await call('parent-data',{},a)).status,403)
+  assert.equal((await call('parent-data',{},b)).status,200)
+  config.DB.exec('UPDATE parent_sessions SET expires=0')
+  assert.equal((await call('parent-data',{},b)).status,403)
+  const c=cookie(await call('parent-login',{pin}))
+  await call('parent-logout-all',{},c)
+  assert.equal((await call('parent-data',{},c)).status,403)
+  const d=cookie(await call('parent-login',{pin}))
+  await call('parent-setup',{pin,key})
+  assert.equal((await call('parent-data',{},d)).status,403)
+})
+
+test('Google requires PIN enrollment, a one-use browser nonce and the linked Google subject',async t=>{
+  const {call,cookie,pin}=await household()
+  const client='111-example.apps.googleusercontent.com'
+  const {privateKey,publicKey}=await generateKeyPair('RS256')
+  const jwk=await exportJWK(publicKey)
+  t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(String(url),'https://www.googleapis.com/oauth2/v3/certs')
+    return Response.json({keys:[{...jwk,kid:'test'}]})
+  })
+  const issue=(nonce,extra={})=>new SignJWT({email_verified:true,email:'test@example.org',nonce,
+    sub:'1234',aud:client,iss:'https://accounts.google.com',...extra})
+    .setProtectedHeader({alg:'RS256',kid:'test'}).setIssuedAt().setExpirationTime('2m').sign(privateKey)
+  const begin=async data=>{
+    const c=cookie(await call('parent-start',data))
+    const {nonce}=await (await call('parent-challenge',{},c)).json()
+    return {c,nonce}
+  }
+  const finish=(c,credential)=>call('parent-finish',{credential},c)
+  assert.equal((await call('parent-start',{client})).status,400)
+  assert.equal((await call('parent-start',{client,link:true})).status,403)
+  const {c,nonce}=await begin({client,pin,link:true})
+  const token=await issue(nonce)
+  assert.equal((await finish('',token)).status,403)
+  const linked=await finish(c,token)
+  assert.equal(linked.status,200)
+  assert.equal((await finish(c,token)).status,403)
+  assert.equal((await call('parent-start',{client,pin,link:true})).status,409)
+  assert.equal((await (await call('parent-info')).json()).google,true)
+  for(const claims of [{sub:'other'},{aud:'other'},{iss:'other'},{nonce},{email_verified:false}]){
+    const next=await begin({})
+    assert.equal((await finish(next.c,await issue(next.nonce,claims))).status,403)
+  }
+  const next=await begin({remember:true})
+  const signed=cookie(await finish(next.c,await issue(next.nonce)))
+  const report=await (await call('parent-data',{},signed)).json()
+  assert.equal(report.account.email,'test@example.org')
+  assert.equal(report.account.remember,true)
+  assert.equal((await call('parent-unlink',{},signed)).status,403)
+  await call('parent-unlink',{pin},signed)
+  assert.equal((await call('parent-data',{},cookie(linked))).status,403)
+  assert.equal((await call('parent-data',{},signed)).status,403)
+  assert.equal((await (await call('parent-info')).json()).google,false)
+})

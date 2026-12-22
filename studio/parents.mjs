@@ -1,7 +1,7 @@
 import { diagnosticTables, resume } from './diagnostics.mjs'
 import { auditSchema, review } from './audit.mjs'
 import { overview } from './activity.mjs'
-import { authorize, fingerprint } from './device.mjs'
+import { signIn } from './signin.mjs'
 
 const models=['gpt-6.3-astra','gpt-6.1-terra']
 const efforts=['low','medium','high','xhigh','max']
@@ -64,28 +64,8 @@ export async function parent(request,env,route,data,reply,enqueue) {
   const db=env.DB
   await ledger(db)
   const settings=await db.prepare('SELECT * FROM parents WHERE id=1').first()
-  if (route==='/parent-info') return reply({configured:!!settings})
-  const {pin,key}=data
-  const denied=()=>reply({error:'Check the six-digit PIN.'},403)
-  if (typeof pin!=='string' || !/^[0-9]{6}$/.test(pin)) return denied()
-  const verifier=await fingerprint(env.PARENT_KEY,'parent-pin:'+pin)
-  if (route==='/parent-setup') {
-    const error=await authorize(request,env,route,key,reply)
-    if (error) return error
-    await db.prepare('INSERT INTO parents(id,verifier) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET verifier=excluded.verifier').bind(verifier).run()
-    await db.prepare("DELETE FROM attempts WHERE source='dashboard'").run()
-    return reply({saved:true})
-  }
-  if (!settings) return reply({error:'Set a parent PIN first.'},403)
-  // A shared attempt limit also applies to trusted browsers and across IP changes.
-  await db.exec('CREATE TABLE IF NOT EXISTS attempts (source TEXT PRIMARY KEY, tries INTEGER, until INTEGER)')
-  const allowed=await db.prepare(`INSERT INTO attempts VALUES ('dashboard',1,unixepoch()+900)
-    ON CONFLICT(source) DO UPDATE SET tries=CASE WHEN until<=unixepoch() THEN 1 ELSE tries+1 END,
-    until=CASE WHEN until<=unixepoch() THEN unixepoch()+900 ELSE until END
-    WHERE tries<5 OR until<=unixepoch() RETURNING tries`).first()
-  if (!allowed) return reply({error:'Too many tries. Wait 15 minutes or reset the PIN with the parent key.'},429)
-  if (settings.verifier!==verifier) return denied()
-  await db.prepare("DELETE FROM attempts WHERE source='dashboard'").run()
+  const account=await signIn(request,env,route,data,reply,settings)
+  if(account instanceof Response)return account
   if(data.action==='resume')return resume(db,data.target,reply)
   if(['approve','decline','retry'].includes(data.action))return review(db,data,enqueue,reply)
   if(data.action==='ai'){
@@ -107,5 +87,5 @@ export async function parent(request,env,route,data,reply,enqueue) {
     FROM jobs LEFT JOIN charges USING(id) LEFT JOIN ai_runs USING(id) LEFT JOIN build_steps USING(id) ORDER BY stamp DESC`).all()
   const {results:prompts}=await db.prepare(`SELECT p.*,j.state,j.pr,j.error,b.stage,b.run,b.resumes,s.expires AS savedUntil FROM prompt_log p
     LEFT JOIN jobs j USING(id) LEFT JOIN build_steps b USING(id) LEFT JOIN saved_edits s ON s.id=p.id AND s.expires>unixepoch() ORDER BY p.stamp DESC,p.rowid DESC`).all()
-  return reply({...await overview(db),prompts,ai:await preferences(db),models,efforts,rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
+  return reply({account,...await overview(db),prompts,ai:await preferences(db),models,efforts,rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
 }

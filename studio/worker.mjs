@@ -1,3 +1,4 @@
+import { chooser } from './google.mjs'
 import { describe, diagnosticTables, step } from './diagnostics.mjs'
 import { concern, logPrompt, sender, warning } from './audit.mjs'
 import { activity } from './activity.mjs'
@@ -80,6 +81,7 @@ export default {
   async fetch(request,env) {
     const url=new URL(request.url)
     const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}})
+    if (request.method==='GET' && url.pathname==='/parent/google') return chooser(headers)
     if (request.method==='GET' && ['/','/parent','/parent/','/parents'].includes(url.pathname)) return new Response(url.pathname==='/'?page:dashboard,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
     if (url.pathname==='/pvr' && env.DB && env.PARENT_KEY) return match(request,env,reply)
     if (!env.DB || !env.OPENAI_API_KEY || !env.GITHUB_TOKEN || !(env.PARENT_KEY?.length>=12)) return reply({error:'Setup incomplete'},503)
@@ -90,7 +92,7 @@ export default {
         !(Number(request.headers.get('Content-Length'))>0 && Number(request.headers.get('Content-Length'))<=10000)) return reply({},403)
     try {
       const data=await request.json()
-      if (['/parent-info','/parent-setup','/parent-data'].includes(url.pathname)) {
+      if (url.pathname.startsWith('/parent-')) {
         await env.DB.exec(schema.replace(/\n/g,' '))
         return await parent(request,env,url.pathname,data,reply,enqueue)
       }
