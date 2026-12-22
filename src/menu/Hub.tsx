@@ -2,11 +2,12 @@ import { Device, noteVisit } from '../shared/Device'
 import { studio } from './studio'
 import { Creator } from './Creator'
 import { UpdateNotice } from './UpdateNotice'
-import { Activity, useEffect, useState } from 'react'
+import { Activity, useEffect, useRef, useState } from 'react'
 import { Icon } from '../shared/Icons'
 import { SoundButton } from '../shared/SoundButton'
 import { mute } from '../shared/audio'
 import { games } from './games'
+import hubCode from './hub-qr.svg'
 import './hub.css'
 
 function currentGame() {
@@ -47,6 +48,7 @@ export default function Hub() {
 
   return <>
     {!active && <main className="hub">
+      <ShareHub/>
       <SoundButton home muted={muted} toggleSound={toggleSound}/>
       <h1 className="hub-title">
         <span>Zachary and Becca’s</span>{' '}
@@ -75,5 +77,24 @@ export default function Hub() {
         <Game muted={muted} toggleSound={toggleSound}/>
       </Activity>
     )}
+  </>
+}
+
+function ShareHub() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  return <>
+    <button className="circle hub-share" aria-label="Share game hub QR code" aria-haspopup="dialog"
+      onClick={() => dialog.current?.showModal()}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <path fillRule="evenodd" d="M1 1h9v9H1zM3 3v5h5V3zM14 1h9v9h-9zM16 3v5h5V3zM1 14h9v9H1zM3 16v5h5v-5z"/>
+        <path d="M4.5 4.5h2v2h-2zM17.5 4.5h2v2h-2zM4.5 17.5h2v2h-2zM13 13h4v4h-4zM20 13h3v6h-3zM13 20h3v3h-3zM17 17h3v3h-3zM20 20h3v3h-3z"/>
+      </svg>
+    </button>
+    <dialog className="hub-code" ref={dialog} aria-labelledby="hub-code-title">
+      <h2 id="hub-code-title">Share the Game Hub</h2>
+      <p>Scan with a camera to play!</p>
+      <img src={hubCode} alt="QR code for Zachary and Becca’s Game Hub"/>
+      <form method="dialog"><button>Done</button></form>
+    </dialog>
   </>
 }
