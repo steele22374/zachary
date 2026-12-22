@@ -17,12 +17,49 @@ test('buy a stand, buy cheese, then sell the first burger', () => {
   assert.deepEqual(play(cheese, 'serve'), { ...stand, cash: 95, sold: 1, customers: [{ number: 2, menu: 1, stack: [], seconds: 60 }] })
 })
 
-test('extras add profit and never use money needed to finish the order', () => {
+test('unwanted toppings lose the whole burger with no sale or double charge', () => {
   const stand = play(start, 'upgrade')
-  const poor = { ...stand, cash: 5 }
-  assert.equal(play(poor, 1), poor)
-  assert.equal(play(play(play(stand, 1), 0), 'serve').cash, 100)
+  const rejected = play(play(stand, 0), 1)
+  assert.equal(rejected.cash, 71)
+  assert.equal(rejected.left, 1)
+  assert.equal(rejected.sold, 0)
+  assert.equal(rejected.customers[0].number, 2)
+  assert.deepEqual(rejected.customers[0].stack, [])
+  assert.equal(play(rejected, 'undo'), rejected)
+  assert.deepEqual(restore(rejected), rejected)
+  assert.equal(play(stand, 1).cash, 76)
   assert.equal(play({ ...stand, cash: 160 }, 'upgrade').level, 1)
+})
+
+test('rejecting a later burger leaves the front order and other tickets intact', () => {
+  const queue = restore({cash:100,level:3,sold:0,stack:[0]})
+  const second = play(queue,{select:1})
+  const rejected = play(play(second,1),0)
+  assert.equal(rejected.cash,91)
+  assert.deepEqual(rejected.customers.map(c=>c.number),[1,3,4])
+  assert.deepEqual(rejected.customers.slice(0,2),[queue.customers[0],queue.customers[2]])
+  assert.equal(play(rejected,'serve').sold,1)
+})
+
+test('washing dishes is only available when the front order is unaffordable',()=>{
+  const poor = {...play(start,'upgrade'),cash:5}
+  assert.equal(play(poor,'dishes'),poor)
+  const lost = play(poor,1)
+  assert.equal(lost.cash,1)
+  assert.equal(play(lost,0),lost)
+  const funded=play(play(lost,'dishes'),'dishes')
+  assert.equal(funded.cash,11)
+  assert.equal(play(funded,'dishes'),funded)
+  assert.equal(play(play(play(funded,0),1),'serve').sold,1)
+})
+
+test('saved burgers with old bonus extras cannot earn a payout',()=>{
+  const saved=restore({cash:71,level:1,sold:0,stack:[0,1]})
+  const rejected=play(saved,'serve')
+  assert.equal(rejected.cash,71)
+  assert.equal(rejected.sold,0)
+  assert.equal(rejected.left,1)
+  assert.equal(play(play(saved,'undo'),'serve').cash,95)
 })
 
 test('can grow through every restaurant and keep serving full stacks', () => {
@@ -44,7 +81,7 @@ test('can grow through every restaurant and keep serving full stacks', () => {
   assert.equal(state.sold, 300)
 })
 
-test('a saved Burger Palace can expand to four rows and sell a 20-layer burger', () => {
+test('a saved Burger Palace can expand to four rows and serve an exact order', () => {
   let state = restore({ level: 4, sold: 25, cash: 50000, stack: [] })
   while (state.level < shops.length) {
     const next = play(state, 'upgrade')
@@ -53,9 +90,9 @@ test('a saved Burger Palace can expand to four rows and sell a 20-layer burger',
   }
   assert.equal(play(state, 'upgrade'), state)
   const before = state.cash
-  for (let id = 0; id < 20; id++) state = play(state, id)
-  assert.equal(state.customers[state.active].stack.length, 20)
-  assert.equal(play(state, 'serve').cash, before + 290)
+  const wanted=order(state.customers[0])
+  for (const id of wanted) state=play(state,id)
+  assert.equal(play(state,'serve').cash,before-cost(wanted)+price(state.level,wanted))
   const requested = new Set<number>()
   for (let sold = 0; sold < 100; sold++) {
     const ticket = order({ menu: state.level, number: sold + 1 })

@@ -46,7 +46,7 @@ export const shops = [
 export type Customer = { number: number, menu: number, stack: number[], seconds: number }
 export type State = { cash: number, level: number, sold: number, left: number, customers: Customer[], active: number }
 export const start: State = { cash: 200, level: 0, sold: 0, left: 0, customers: [], active: 0 }
-export type Action = 'upgrade' | 'serve' | 'undo' | number | { select: number }
+export type Action = 'dishes' | 'upgrade' | 'serve' | 'undo' | number | { select: number }
 
 export const angryAt = 15
 
@@ -98,11 +98,24 @@ export function play(state: State, action: Action): State {
   if (typeof action === 'object') {
     return customers[action.select] && action.select !== active ? { ...state, active: action.select } : state
   }
+  if (action === 'dishes') {
+    // Only offer work when even undoing all later orders cannot fund the first.
+    const available = cash + customers.slice(1).reduce((n, c) => n + cost(c.stack), 0)
+    return available < remainingCost(customers[0]) ? { ...state, cash: cash + 5 } : state
+  }
   const ticket = customers[active]
   const { stack } = ticket
   const updated = customers.slice()
+  function reject(balance: number) {
+    // Earlier ingredients were already paid for. No sale or refund on this ticket.
+    updated.splice(active, 1)
+    updated.push(customer(arrival, level))
+    return { ...state, left: state.left + 1, customers: updated, active: 0, cash: balance }
+  }
   if (action === 'serve') {
     if (active !== 0 || remainingCost(ticket)) return state
+    // Older saved burgers could include extras.
+    if (stack.some(id => !order(ticket).includes(id))) return reject(cash)
     updated.shift()
     updated.push(customer(arrival, level))
     return { ...state, sold: sold + 1, customers: updated, active: 0,
@@ -115,9 +128,10 @@ export function play(state: State, action: Action): State {
   }
   if (!Number.isInteger(action) || action < 0 || action > level || stack.includes(action)) return state
   const remaining = cash - toppings[action].cost
+  if (remaining < 0 || (active !== 0 && remaining < remainingCost(updated[0]))) return state
+  if (!order(ticket).includes(action)) return reject(remaining)
   updated[active] = { ...ticket, stack: [...stack, action] }
-  // Preparing a later burger must leave enough cash to serve the front of the line.
-  if (remaining < Math.max(remainingCost(updated[0]), remainingCost(updated[active]))) return state
+  if (remaining < remainingCost(updated[active])) return state
   return { ...state, cash: remaining, customers: updated }
 }
 
