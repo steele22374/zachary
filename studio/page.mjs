@@ -30,13 +30,16 @@ const el=id=>document.getElementById(id)
 async function post(route,body){
   const res=await fetch('/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   const data=await res.json()
-  if(!res.ok) throw Error(data.error||'Request unavailable')
+  if(!res.ok) throw Object.assign(Error(data.error||'Request unavailable'),{status:res.status})
   return data
 }
 async function watch(id){
   try{
     const data=await post('status',{id})
-    el('status').textContent=data.message||data.state+(data.stage&&data.state!=='Live'?' · '+data.stage:'')+(data.error?' · '+data.error:'')+(data.help?' · '+data.help:'')
+    const waiting=['Queued','Resuming'].includes(data.state)
+    const position=data.position>1?(data.position-1)+' ahead of you':'You’re next'
+    const queue=waiting?'In line · '+position+(data.hold?' · '+data.hold:'')+'. You can close this tab.':''
+    el('status').textContent=data.message||queue||data.state+(data.stage&&data.state!=='Live'?' · '+data.stage:'')+(data.error?' · '+data.error:'')+(data.help?' · '+data.help:'')
     if(data.pr){el('pr').href='https://github.com/steele22374/zachary/pull/'+data.pr;el('pr').hidden=false}
     if(['Queued','Resuming','Building','Testing','Publishing'].includes(data.state)) setTimeout(()=>watch(id),12000)
   } catch { el('status').textContent='Refresh to check this build.' }
@@ -106,7 +109,7 @@ else if(fragment){
       history.replaceState(null,'','/#'+id)
       if(result.message)el('status').textContent=result.message
       else watch(id)
-    } catch(e){ if(e.message.includes('over the limit'))id=crypto.randomUUID().replaceAll('-',''); if(e.message.includes('parent password')) show(false); el('status').textContent=e.message; el('submit').disabled=el('once').disabled=false }
+    } catch(e){ if(e.status===429)id=crypto.randomUUID().replaceAll('-',''); if(e.message.includes('parent password')) show(false); el('status').textContent=e.message; el('submit').disabled=el('once').disabled=false }
     finally{ el('key').value='' }
   }
 } else el('target').textContent='Open a saved idea in the game hub to start.'

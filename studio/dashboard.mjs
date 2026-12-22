@@ -82,6 +82,11 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 #audit textarea{width:100%;font:inherit;border-radius:10px;padding:10px;resize:vertical}
 #audit p{white-space:pre-wrap;margin:10px 0}
 #audit button{margin:6px 8px 0 0}
+#lineup .row:last-child{border:0}
+#lineup strong{background:#eee9ff;border-radius:9px;padding:5px 9px;font-size:.9rem;max-width:44%}
+#lineup .active strong{background:#ccf4e8;color:#12634e}
+#lineup .row>div{font-weight:650}
+#lineup small{font-weight:400}
 #pending{color:#833708;font-weight:650}
 </style>
 <main><button class="alt" id="lock" hidden>Sign out</button><small>FAMILY GAME STUDIO</small><h1>Parent hub</h1>
@@ -144,7 +149,11 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <div>Game opens<b id="starts"></b></div><div>API tokens<b id="tokenCount"></b></div>
 <div>Requests<b id="requests"></b></div><div>Family browsers now<b id="members"></b></div>
 </div>
-<section class="box" style="margin-top:16px"><h2>Prompt log &amp; parent review</h2>
+<section class="box" style="margin-top:16px">
+<div class="toolbar" style="margin:0"><h2>Request queue</h2><button class="alt" id="refreshQueue">Refresh queue</button></div>
+<small>Requests run one at a time, in order. This list updates every 30 seconds while open.</small>
+<div id="lineup" aria-live="polite"></div></section>
+<section class="box"><h2>Prompt log &amp; parent review</h2>
 <p id="pending"></p>
 <small>Pending flags from any month appear first. Other submissions follow the selected month. Names are self-reported. Only submitted ideas are logged.</small>
 <div id="audit"></div></section>
@@ -173,8 +182,8 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <button id="saveAI">Save AI settings</button></section>
 <details><summary>Build limits and trusted devices</summary>
 <label>Monthly Studio limit in USD<input id="budget" type="number" min=".01" max="10000" step=".01"></label>
-<label><input id="paused" type="checkbox"> Pause new requests</label>
-<p><small>Blocks new builds once the estimated limit is reached. An active build can exceed it. OpenAI billing settings are separate.</small></p>
+<label><input id="paused" type="checkbox"> Pause new and waiting requests</label>
+<p><small>Waiting requests stay in line until you resume or the monthly budget is available. An active build can exceed it. OpenAI billing settings are separate.</small></p>
 <button id="save">Save limits</button>
 <p id="devices"></p><button class="alt" id="revoke">Forget all trusted browsers</button></details>
 </div></div><section class="box"><h2>Request history</h2><div id="history"></div></section></section>
@@ -217,7 +226,7 @@ function lock(){
  clearTimeout(expiry)
  rows=[];overview=null
  $('panel').hidden=$('lock').hidden=true
- for(const id of ['session','notice','linked','audit','pending','starts','tokenCount','requests','members','plays','playRange','usage','roster','builders','tokens','buildState','people','games','history','devices','month','days','counts','total','left','range','error']) $(id).replaceChildren()
+ for(const id of ['lineup','session','notice','linked','audit','pending','starts','tokenCount','requests','members','plays','playRange','usage','roster','builders','tokens','buildState','people','games','history','devices','month','days','counts','total','left','range','error']) $(id).replaceChildren()
  for(const k of ['create','edit'])for(const field of ['Model','Effort'])$(k+field).replaceChildren()
  $('budget').value=''
  $('meter').value=0
@@ -416,7 +425,7 @@ function logPrompts(month,title){
      add('label','Kid-friendly version to submit').append(idea)
      add('small','The original stays in the log. Submitting uses current AI settings and API credits. Safety checks still apply.')
      add('br','')
-     add('button',pending(p)?'Approve & build':'Generate again · uses credits').onclick=()=>verify(pending(p)?'approve':'retry',{target:p.id,idea:idea.value,title:name?.value})
+     add('button',pending(p)?(p.game?'Approve update':'Approve new game'):!p.state?'Queue request · uses credits':'Generate again · uses credits').onclick=()=>verify(pending(p)?'approve':'retry',{target:p.id,idea:idea.value,title:name?.value})
      if(pending(p)){
        const no=add('button','Decline')
        no.className='alt'
@@ -426,11 +435,42 @@ function logPrompts(month,title){
    $('audit').append(box)
  }
 }
+function gameName(r){
+ return overview.catalog.find(entry=>entry.game===r.game)?.title||({'game-one':'Purple vs Red','dream-house':'Build a Dream House','feed-the-animals':'Zoo','easter-eggs':'Easter Eggs',restaurant:'Restaurant',frosty:'Frosty'})[r.game]||r.game||'Earlier request'
+}
+function showQueue(entries){
+ const list=$('lineup')
+ list.textContent=entries.length?'':'No requests in progress.'
+ for(const item of entries){
+   const waiting=['Queued','Resuming'].includes(item.state)
+   const status=item.hold||(waiting?(item.position===1?'Up next':'Waiting'):item.state)
+   const game=item.title||gameName(item)
+   const row=line('lineup',item.position+'. '+game,status,(item.kind==='Edit'?'Update':'New game')+' · '+(item.sender||'Studio'))
+   if(!waiting)row.classList.add('active')
+   const link=document.createElement('a')
+   link.textContent='View status ↗'
+   link.href='/#'+item.id
+   link.target='_blank'
+   link.rel='noreferrer'
+   row.firstChild.append(' · ',link)
+ }
+}
+async function refreshQueue(){
+ const current=overview
+ if(!current||$('summaryPanel').hidden||document.hidden||$('refreshQueue').disabled)return
+ $('refreshQueue').disabled=true
+ try{
+  const result=await post('data',{action:'queue'})
+  if(current===overview)showQueue(result.queue)
+ }catch(e){if(current===overview)report(e)}
+ finally{$('refreshQueue').disabled=false}
+}
+$('refreshQueue').onclick=refreshQueue
+setInterval(refreshQueue,30000)
 function draw(){
  const month=$('month').value,items=rows.filter(r=>monthOf(r)===month)
  const total=items.reduce((n,r)=>n+(r.usd||0),0)
- const names=new Map(overview.catalog.map(r=>[r.game,r.title]))
- const title=r=>names.get(r.game)||({'game-one':'Purple vs Red','dream-house':'Build a Dream House','feed-the-animals':'Zoo','easter-eggs':'Easter Eggs',restaurant:'Restaurant',frosty:'Frosty'})[r.game]||r.game||'Earlier request'
+ const title=gameName
  logPrompts(month,title)
  $('total').textContent=items.length&&items.every(r=>r.usd==null)?'—':money(total)
  $('meter').max=budget; $('meter').value=total
@@ -488,7 +528,7 @@ async function load(gen=version){
  }
  expiry=setTimeout(check,Math.min(remaining,86400000))
  const month=$('month').value
- overview=result;roster();showChoices(result)
+ overview=result;roster();showChoices(result);showQueue(result.queue)
  rows=result.rows; budget=result.budget
  $('budget').value=budget; $('paused').checked=result.paused
  $('devices').textContent=result.devices+' trusted browsers'

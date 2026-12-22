@@ -38,15 +38,14 @@ test('reject unsafe paths, ambiguous replacements and network calls',()=>{
   assert.throws(()=>applyEdits({'game.ts':'xx'},[{file:'game.ts',before:'x',after:'y'}],false))
   assert.throws(()=>applyEdits({},[{file:'Game.tsx',before:'',after:'fetch(url)'}],true))
 })
-test('daily and monthly quota, one build at a time',async()=>{
+test('waiting jobs count towards the daily and monthly quotas',async()=>{
   const store=db()
   for(let i=0;i<5;i++){
     assert.ok(await enqueue(store,draft,String(i)))
-    assert.ok(!await enqueue(store,draft,'next'))
-    store.exec("UPDATE jobs SET state='Live'")
+    assert.ok(!await enqueue(store,draft,String(i)))
   }
   assert.ok(!await enqueue(store,draft,'six'))
-  store.exec("WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<30) INSERT INTO jobs(id,state) SELECT 'test'||i,'Live' FROM n")
+  store.exec("DELETE FROM jobs; WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<30) INSERT INTO jobs(id,state,stamp) SELECT 'test'||i,'Live',unixepoch('now','start of month') FROM n")
   assert.ok(!await enqueue(store,draft,'over'))
 })
 for (const create of [true,false]) test('simulated GitHub and OpenAI '+(create?'new game':'edit'),async t=>{
@@ -623,4 +622,82 @@ test('parent controls also work with existing Studio devices and outstanding pic
   assert.equal((await (await call('session',{},a)).json()).trusted,false)
   assert.equal((await (await call('session',{},b)).json()).trusted,true)
   assert.equal((await parent()).trusted.length,1)
+})
+
+test('simultaneous submissions wait in order, with private status and one active request',async t=>{
+  const {config,call,cookie,pin,key}=await household(),db=config.DB
+  const auth=cookie(await call('parent-login',{pin}))
+  const trusted=cookie(await call('trust',{key}))
+  const ids=['e','b','a'].map(c=>c.repeat(32))
+  const submit=id=>call('build',{draft,id,label:'Penguin'},trusted)
+  const status=async id=>(await call('status',{id})).json()
+  const pending=async()=> (await (await call('parent-data',{action:'queue'},auth)).json()).queue
+  const results=await Promise.all(ids.map(submit))
+  assert.deepEqual(results.map(r=>r.status),[202,202,202])
+  assert.equal((await call('parent-data',{action:'queue'},trusted)).status,403)
+  const order=db.prepare('SELECT id FROM jobs ORDER BY rowid').all().results.map(j=>j.id)
+  assert.deepEqual((await pending()).map(q=>q.id),order)
+  const [first,second,last]=order
+  assert.deepEqual(await status(last),{state:'Queued',position:3,kind:'Edit',hold:null})
+  db.exec("UPDATE jobs SET stamp=unixepoch()-7200")
+  let calls=0
+  t.mock.method(globalThis,'fetch',async()=>{
+    calls++
+    return Response.json({},{status:403})
+  })
+  for(const phase of ['Building','Testing','Publishing']){
+    db.prepare("UPDATE jobs SET state=? WHERE id=?").bind(phase,first).run()
+    db.prepare('INSERT OR REPLACE INTO build_steps(id,restarted) VALUES (?,unixepoch())').bind(first).run()
+    assert.equal((await status(second)).position,2)
+    assert.equal((await pending())[0].state,phase)
+  }
+  db.prepare("UPDATE jobs SET state='Live' WHERE id=?").bind(first).run()
+  assert.equal((await status(second)).position,1)
+  await Promise.all([processNext(config),processNext(config)])
+  assert.equal(calls,1)
+  assert.equal((await status(second)).state,'Needs attention')
+  assert.equal((await status(last)).position,1)
+  await processNext(config)
+  assert.equal(calls,2)
+  assert.deepEqual(await pending(),[])
+})
+
+test('parent pause and a budget consumed by a preceding job hold the queue without losing drafts',async t=>{
+  const {config,call,pin,key}=await household(),db=config.DB
+  const second='f'.repeat(32)
+  await call('build',{id,draft,key})
+  await call('build',{id:second,draft,key})
+  db.prepare("UPDATE jobs SET state='Live' WHERE id=?").bind(id).run()
+  const status=async()=>(await (await call('status',{id:second})).json())
+  let calls=0
+  t.mock.method(globalThis,'fetch',async()=>{calls++;return Response.json({},{status:403})})
+  db.exec('UPDATE parents SET paused=1')
+  await processNext(config)
+  assert.match((await status()).hold,/Paused/)
+  assert.match((await (await call('build',{id:'e'.repeat(32),draft,key})).json()).error,/paused/)
+  db.exec('UPDATE parents SET paused=0')
+  db.prepare('UPDATE charges SET usd=50 WHERE id=?').bind(id).run()
+  await processNext(config)
+  assert.match((await status()).hold,/budget/)
+  assert.equal(calls,0)
+  assert.ok(db.prepare('SELECT payload FROM jobs WHERE id=?').bind(second).first().payload)
+  db.exec('UPDATE parents SET budget=60')
+  await processNext(config)
+  assert.equal(calls,1)
+  assert.equal((await status()).state,'Needs attention')
+  assert.equal((await (await call('parent-data',{pin})).json()).queue.length,0)
+})
+
+test('saved builds rejoin at the tail, even when older than a queued request',async()=>{
+  const {call,config,key,pin}=await household(),db=config.DB
+  await call('build',{id,draft,key})
+  db.exec("UPDATE jobs SET state='Needs attention',payload=NULL,stamp=unixepoch()-4000")
+  db.prepare('INSERT INTO saved_edits(id,expires) VALUES(?,unixepoch()+500)').bind(id).run()
+  const next='b'.repeat(32)
+  await call('build',{id:next,draft,key})
+  assert.equal((await call('parent-data',{pin,action:'resume',target:id})).status,200)
+  const {queue}=await (await call('parent-data',{pin})).json()
+  assert.deepEqual(queue.map(q=>q.id),[next,id])
+  assert.equal((await (await call('status',{id})).json()).position,2)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM jobs').first().n,2)
 })

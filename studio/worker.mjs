@@ -1,5 +1,6 @@
+import { blockedReason, canStart, canSubmit, inLine, order, place, running } from './queue.mjs'
 import { chooser } from './google.mjs'
-import { describe, diagnosticTables, step } from './diagnostics.mjs'
+import { describe, diagnosticTables } from './diagnostics.mjs'
 import { concern, logPrompt, sender, warning } from './audit.mjs'
 import { activity } from './activity.mjs'
 import { match } from './match.mjs'
@@ -14,7 +15,6 @@ const schema = `CREATE TABLE IF NOT EXISTS jobs (
  id TEXT PRIMARY KEY, stamp INTEGER DEFAULT (unixepoch()), state TEXT DEFAULT 'Queued',
  payload TEXT, pr INTEGER, sha TEXT, base TEXT, error TEXT
 )`
-const busy = "state IN ('Queued','Resuming','Building','Testing','Publishing')"
 
 export async function enqueue(db, draft, id, who={source:'Studio'}) {
   await db.exec(schema.replace(/\n/g,' '))
@@ -27,9 +27,7 @@ export async function enqueue(db, draft, id, who={source:'Studio'}) {
   clean.ai=(await preferences(db))[clean.game?'edit':'create']
   // One atomic statement prevents simultaneous submissions bypassing quotas.
   const queued=await db.prepare(`INSERT INTO jobs(id,payload) SELECT ?,?
-    WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE ${busy})
-    AND NOT EXISTS (SELECT 1 FROM parents WHERE paused=1 OR budget<=(
-      SELECT coalesce(sum(usd),0) FROM charges JOIN jobs USING(id) WHERE stamp>=unixepoch('now','start of month')))
+    WHERE ${canSubmit}
     AND (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of day')) < 5
     AND (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of month')) < 30
     ON CONFLICT(id) DO NOTHING RETURNING id`).bind(id,JSON.stringify(clean)).first()
@@ -46,20 +44,30 @@ export async function processNext(env) {
   await db.exec(schema.replace(/\n/g,' '))
   await diagnosticTables(db)
   await db.prepare('DELETE FROM saved_edits WHERE expires<=unixepoch()').run()
-  const job=await db.prepare(`SELECT jobs.*,stage,restarted FROM jobs LEFT JOIN build_steps USING(id) WHERE ${busy} LIMIT 1`).first()
+  const job=await db.prepare(`SELECT jobs.*,stage,restarted FROM jobs LEFT JOIN build_steps USING(id) WHERE ${inLine} ORDER BY ${order} LIMIT 1`).first()
   if (!job) return
   let next
   try {
-    if (job.state!=='Resuming'&&Date.now()/1000-(job.restarted||job.stamp)>1800) next={state:'Timed out',error:'Timed out during '+(job.stage||job.state)}
-    else if (job.state==='Queued'||job.state==='Resuming') {
+    if(job.state==='Queued'||job.state==='Resuming'){
       job.reuse=job.state==='Resuming'
-      const claim=await db.prepare("UPDATE jobs SET state='Building', payload=NULL WHERE id=? AND state=? RETURNING id").bind(job.id,job.state).first()
-      if (!claim) return
+      // A stale or simultaneous timer cannot claim another job, even if the
+      // previous timer has already moved the head to testing or publishing.
+      const claim=await db.prepare(`UPDATE jobs SET state='Building',payload=NULL
+        WHERE id=? AND state=? AND ${canStart}
+        AND NOT EXISTS (SELECT 1 FROM jobs WHERE ${running})
+        AND id=(SELECT id FROM jobs WHERE ${inLine} ORDER BY ${order} LIMIT 1)
+        RETURNING id`).bind(job.id,job.state).first()
+      if(!claim)return
       job.state='Building'
-      await step(db,job,job.reuse?'Load saved changes':'Prepare request')
-      if(job.reuse)await db.prepare('UPDATE build_steps SET restarted=unixepoch(),resumes=resumes+1 WHERE id=?').bind(job.id).run()
+      job.stage=job.reuse?'Load saved changes':'Prepare request'
+      await db.prepare(`INSERT INTO build_steps(id,stage,updated,restarted,resumes)
+        VALUES (?,?,unixepoch(),unixepoch(),?) ON CONFLICT(id) DO UPDATE SET
+        stage=excluded.stage,updated=unixepoch(),run=NULL,restarted=unixepoch(),resumes=resumes+excluded.resumes`)
+        .bind(job.id,job.stage,Number(job.reuse)).run()
       next=await build(env,job)
       if(next.pr)await db.prepare('DELETE FROM saved_edits WHERE id=?').bind(job.id).run()
+    } else if(Date.now()/1000-(job.restarted||job.stamp)>1800){
+      next={state:'Timed out',error:'Timed out during '+(job.stage||job.state)}
     } else if (job.state!=='Building'){
       job.stage=job.state==='Testing'?'Run GitHub checks':'Deploy GitHub Pages'
       next=await check(env,job)
@@ -107,12 +115,18 @@ export default {
         const audit=await env.DB.prepare('SELECT flag,decision FROM prompt_log WHERE id=?').bind(id).first()
         if(audit?.flag)return reply(audit.decision&&audit.decision!=='Reviewing'?{state:audit.decision}:{state:'Flagged',message:warning})
         const job=await env.DB.prepare('SELECT state,pr,error,kind,stage,run FROM jobs LEFT JOIN charges USING(id) LEFT JOIN build_steps USING(id) WHERE id=?').bind(id).first()
-        return job ? reply(guidance(job)) : reply({},404)
+        if(!job)return reply({},404)
+        if(job.state==='Queued'||job.state==='Resuming'){
+          const position=await place(env.DB,id)
+          return reply({state:job.state,kind:job.kind,...position})
+        }
+        return reply(guidance(job))
       }
       if (url.pathname!=='/build') return reply({},404)
       const queued=await enqueue(env.DB,draft,id,await sender(request,env,data.label))
       if(queued?.flagged)return reply({state:'Flagged',message:warning},202)
-      return queued ? reply({state:'Queued'},202) : reply({error:'Builds are paused, busy, already submitted or over the limit.'},429)
+      if(queued)return reply({state:'Queued',...await place(env.DB,id)},202)
+      return reply({error:await blockedReason(env.DB)},429)
     } catch { return reply({error:'Check the game name and idea, then try again.'},400) }
   }
 }

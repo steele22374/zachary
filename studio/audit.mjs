@@ -1,3 +1,4 @@
+import { blockedReason } from './queue.mjs'
 import { nickname } from './nickname.mjs'
 import { fingerprint } from './device.mjs'
 
@@ -54,5 +55,5 @@ export async function review(db,data,enqueue,reply){
     await db.prepare('UPDATE prompt_log SET decision=?,reviewed=? WHERE id=?')
       .bind(queued?(flagged?'Approved':'Retried'):null,queued?Math.floor(Date.now()/1000):null,target).run()
   }
-  return queued?reply({saved:true}):reply({error:'Builds are paused, busy or over the limit. Try again later.'},429)
+  return queued?reply({saved:true}):reply({error:await blockedReason(db)},429)
 }

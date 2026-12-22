@@ -1,0 +1,38 @@
+// A submission's timestamp is for accounting. Its row order breaks ties even
+// when several browsers submit in the same second. Resumes go to the back.
+export const waiting="state IN ('Queued','Resuming')"
+export const running="state IN ('Building','Testing','Publishing')"
+export const inLine=`(${running} OR ${waiting})`
+export const order=`CASE WHEN ${running} THEN 0 ELSE 1 END, jobs.rowid`
+
+// Recheck at dispatch: an earlier generation may have used the remaining budget.
+const atLimit=`budget<=(SELECT coalesce(sum(usd),0) FROM charges JOIN jobs USING(id)
+  WHERE stamp>=unixepoch('now','start of month'))`
+export const canSubmit=`NOT EXISTS (SELECT 1 FROM parents WHERE paused=1 OR ${atLimit})`
+export const canStart=`NOT EXISTS (SELECT 1 FROM parents WHERE paused=1 OR (jobs.state='Queued' AND ${atLimit}))`
+
+export async function blockedReason(db){
+  const {reason}=await db.prepare(`SELECT CASE
+    WHEN EXISTS(SELECT 1 FROM parents WHERE paused=1) THEN 'A parent paused requests. Try again after they resume.'
+    WHEN EXISTS(SELECT 1 FROM parents WHERE ${atLimit}) THEN 'Studio reached the monthly budget. Ask a parent to check the limit.'
+    WHEN (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of month'))>=30 THEN 'All 30 requests for this month have been used.'
+    WHEN (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of day'))>=5 THEN 'All 5 requests for today have been used. Try again tomorrow.'
+    ELSE 'This request was already submitted.' END AS reason`).first()
+  return reason
+}
+
+const positions=`SELECT jobs.id, state, row_number() OVER (ORDER BY ${order}) AS position,
+  CASE WHEN ${waiting} THEN (SELECT CASE WHEN paused=1 THEN 'Paused by a parent'
+    WHEN jobs.state='Queued' AND ${atLimit} THEN 'Waiting for the monthly budget' END FROM parents WHERE id=1) END AS hold
+  FROM jobs WHERE ${inLine}`
+
+export async function place(db,id){
+  return db.prepare(`SELECT position,hold FROM (${positions}) WHERE id=?`).bind(id).first()
+}
+
+// Only the authenticated parent may see the other requests.
+export async function queue(db){
+  return (await db.prepare(`SELECT q.id,q.state,position,hold,c.game,c.title,c.kind,p.sender
+    FROM (${positions}) q LEFT JOIN charges c USING(id) LEFT JOIN prompt_log p USING(id)
+    ORDER BY position`).all()).results
+}

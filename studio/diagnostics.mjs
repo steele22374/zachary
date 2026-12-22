@@ -47,13 +47,12 @@ export async function step(db,job,stage,run=null){
 export async function resume(db,id,reply){
   if(typeof id!=='string')return reply({error:'Choose a saved build.'},400)
   // Reuse the same job, cost and original request. No model call or quota reset.
-  const claimed=await db.prepare(`UPDATE jobs SET state='Resuming',error=NULL
+  const claimed=await db.prepare(`UPDATE jobs SET state='Resuming',error=NULL,rowid=(SELECT max(rowid)+1 FROM jobs)
     WHERE id=? AND state IN ('Needs attention','Timed out') AND pr IS NULL
     AND EXISTS(SELECT 1 FROM saved_edits s JOIN prompt_log p USING(id)
       WHERE s.id=jobs.id AND s.expires>unixepoch() AND p.flag IS NULL AND p.decision IS NULL)
     AND NOT EXISTS(SELECT 1 FROM parents WHERE paused=1)
-    AND NOT EXISTS(SELECT 1 FROM jobs WHERE state IN ('Queued','Building','Resuming','Testing','Publishing'))
     RETURNING id`).bind(id).first()
-  if(!claimed)return reply({error:'Saved build unavailable, paused or busy. Reopen the dashboard to refresh.'},409)
+  if(!claimed)return reply({error:'Saved build unavailable or builds paused. Reopen the dashboard to refresh.'},409)
   return reply({saved:true})
 }
