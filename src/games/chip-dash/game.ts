@@ -1,0 +1,152 @@
+// Version 1 uses integer positions and 60 ticks per second. No wall clock,
+// viewport or visual random numbers enter a recorded race.
+export const powers = ['Flight', 'Shield', 'Magnet', 'Smash', 'Double'] as const
+export type Power = typeof powers[number]
+export const hazards = {
+  car: [94, 45], piano: [68, 73], drone: [66, 38], card: [46, 66],
+  cone: [38, 48], bin: [56, 60], bot: [52, 54], barrier: [78, 56],
+} as const
+export type Hazard = keyof typeof hazards
+export type Item = { kind: Hazard | Power | 'chip', x: number, y: number }
+export type Recording = { version: 1, seed: number, taps: number[], ticks: number, chips: number, name: string }
+export type Flash = { kind: 'jump' | 'land' | 'break' | 'crash' | 'chip' | Power, x: number, y: number }
+export function start(seed: number) {
+  return {
+    seed, random: seed, tick: 0, x: 0, y: 0, vy: 0, air: 0, dead: false, chips: 0,
+    next: 610, section: 0, boost: -1, buffer: 0,
+    items: [150, 200, 250, 300].map(x => ({ kind: 'chip', x, y: 32 } as Item)),
+    timers: { Flight: 0, Shield: 0, Magnet: 0, Smash: 0, Double: 0 },
+    taps: [] as number[], events: [] as Flash[],
+  }
+}
+export type Run = ReturnType<typeof start>
+function pick(r: Run, n: number) {
+  r.random = (Math.imul(1664525, r.random) + 1013904223) >>> 0
+  return Math.floor(r.random * n / 4294967296)
+}
+
+const types = Object.keys(hazards) as Hazard[]
+function generate(r: Run) {
+  const x = r.next
+  const i = r.section++
+  const kind = i === 0 ? 'car' : i === 1 ? 'cone' : types[pick(r, types.length)]
+  const high = (kind === 'drone' || kind === 'card') && pick(r, 2)
+  r.items.push({ kind, x, y: high ? 116 : kind === 'drone' ? 34 : 0 })
+  const stride = Math.floor(speed(x) * 6)
+  for (let j = -3; j <= 3; j++) {
+    r.items.push({ kind: 'chip', x: x + stride * j, y: high ? 32 : 176 - j * j * 7 })
+  }
+  // A power sits in the landing zone between obstacles. Shuffle the first,
+  // then rotate so every run offers all five and never repeats back to back.
+  const gap = Math.max(650, 780 - Math.floor(x / 150)) + pick(r, 160)
+  if (i % 3 === 0) {
+    r.boost = r.boost < 0 ? pick(r, powers.length) : (r.boost + 1) % powers.length
+    r.items.push({ kind: powers[r.boost], x: x + Math.round(gap / 2), y: 40 })
+  } else {
+    for (let j = -1; j <= 1; j++) r.items.push({ kind: 'chip', x: x + Math.round(gap / 2) + j * 48, y: 32 })
+  }
+  r.next += gap
+}
+function speed(x: number) { return Math.min(9, 5 + Math.floor(x / 7000)) }
+export function metres(ticks: number) {
+  // Distance is identical for all runners at a given tick, including ghosts.
+  let x = 0
+  for (let v = 5; v <= 9 && ticks > 0; v++) {
+    const n = v === 9 ? ticks : Math.min(ticks, Math.ceil(((v - 4) * 7000 - x) / v))
+    x += n * v
+    ticks -= n
+  }
+  return Math.floor(x / 20)
+}
+export function step(r: Run, tap: boolean) {
+  if (r.dead) return
+  r.events.length = 0
+  if (tap) {
+    r.taps.push(r.tick)
+    r.buffer = 6
+  }
+  r.tick++
+  r.x += speed(r.x)
+  while (r.next < r.x + 1600) generate(r)
+  for (const p of powers) if (r.timers[p]) r.timers[p]--
+  if (r.buffer && (!r.y || r.timers.Flight)) {
+    r.vy = r.y ? 15 : r.timers.Flight ? 18 : 24
+    r.buffer = 0
+    r.air = 0
+    r.events.push({ kind: 'jump', x: r.x, y: r.y / 2 })
+  }
+  if (r.buffer) r.buffer--
+  // Heights are half-pixels. Flight pulses add lift and slow the descent.
+  if (r.y || r.vy) {
+    r.air++
+    r.y += r.vy
+    if (!r.timers.Flight || r.tick % 2 === 0) r.vy--
+    if (r.y > 520) { r.y = 520; r.vy = 0 }
+    if (r.y <= 0) {
+      r.y = r.vy = r.air = 0
+      r.events.push({ kind: 'land', x: r.x, y: 0 })
+    }
+  }
+  const feet = r.y / 2
+  for (let i = r.items.length - 1; i >= 0; i--) {
+    const item = r.items[i]
+    const { x, y, kind } = item
+    const dx = Math.abs(x - r.x)
+    if (x < r.x - 400) { r.items.splice(i, 1); continue }
+    if (dx > 245) continue
+    if (kind === 'chip') {
+      const dy = Math.abs(y - feet - 30)
+      if (!(dx <= 35 && dy <= 50 || r.timers.Magnet && dx * dx + dy * dy <= 240 ** 2)) continue
+      r.chips += r.timers.Double ? 2 : 1
+      r.events.push({ kind, x, y })
+    } else if (isPower(kind)) {
+      if (dx > 38 || Math.abs(y - feet - 30) > 58) continue
+      r.timers[kind] = kind === 'Shield' ? 720 : 420
+      r.events.push({ kind, x, y })
+    } else {
+      const [w, h] = hazards[kind]
+      if (dx >= w / 2 + 13 || feet + 52 <= y || feet >= y + h - 4) continue
+      if (!r.timers.Smash && !r.timers.Shield) {
+        r.dead = true
+        r.events.push({ kind: 'crash', x: r.x, y: feet + 30 })
+        return
+      }
+      if (!r.timers.Smash) r.timers.Shield = 0
+      r.events.push({ kind: 'break', x, y: y + h / 2 })
+    }
+    r.items.splice(i, 1)
+  }
+}
+export function isPower(kind: string): kind is Power {
+  return powers.some(p => p === kind)
+}
+export function record(r: Run, name: string): Recording {
+  return { version: 1, name, seed: r.seed, taps: r.taps.slice(), ticks: r.tick, chips: r.chips }
+}
+export function playTick(r: Run, tape: Recording) {
+  step(r, tape.taps[r.taps.length] === r.tick)
+}
+export function validTape(t: Recording) {
+  return t?.version === 1 && Number.isInteger(t.seed) && t.seed >= 0 && t.seed <= 0xffffffff &&
+    Number.isSafeInteger(t.ticks) && t.ticks > 0 && Number.isSafeInteger(t.chips) && t.chips >= 0 &&
+    typeof t.name === 'string' && t.name.length > 0 && t.name.length <= 20 && Array.isArray(t.taps) &&
+    t.taps.every((n, i) => Number.isInteger(n) && n >= 0 && n < t.ticks && (!i || n > t.taps[i - 1]))
+}
+export function verify(t: Recording) {
+  if (!validTape(t) || t.ticks > 108000) return false
+  const r = start(t.seed)
+  while (!r.dead && r.tick < t.ticks) playTick(r, t)
+  return r.dead && r.tick === t.ticks && r.chips === t.chips
+}
+export function rank(a: Recording, b: Recording) {
+  return metres(b.ticks) - metres(a.ticks) || b.chips - a.chips
+}
+export function leaders(records: Recording[]) {
+  const names = new Set<string>()
+  return [...records].sort(rank).filter(t => {
+    const id = t.name.toLowerCase()
+    if (names.has(id)) return false
+    names.add(id)
+    return true
+  })
+}
