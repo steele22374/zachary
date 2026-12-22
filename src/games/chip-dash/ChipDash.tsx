@@ -96,11 +96,22 @@ function Controls({game}: {game: Match}) {
   </div>
 }
 
+type Side = 'left' | 'right'
+const sideKey = (name: string) => 'astra-controls-' + name.toLowerCase()
+function preferredSide(name: string): Side {
+  try {
+    const saved = localStorage.getItem(sideKey(name))
+    if (saved==='right' || saved==='left') return saved
+  } catch { /* Use the default on browsers without storage. */ }
+  return name.toLowerCase()==='becca' ? 'left' : 'right'
+}
+
 export default function ChipDash(controls: GameControls) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const session = useRef<Match | null>(null)
   const [profile,setProfile] = useState(library)
   const { name, runs } = profile
+  const [side,setSide] = useState<Side>(()=>preferredSide(name))
   const [mode, show] = useState<Mode>('title')
   const [draft, change] = useState('')
   const [tab, select] = useState<Tab>('On device')
@@ -120,6 +131,7 @@ export default function ChipDash(controls: GameControls) {
   const live = mode === 'play'
 
   function update(player: string, list: Recording[]) {
+    if (player.toLowerCase()!==name.toLowerCase()) setSide(preferredSide(player))
     setProfile({name:player, runs:list})
     setStored(save(player,list))
   }
@@ -158,7 +170,7 @@ export default function ChipDash(controls: GameControls) {
     let accumulator = 0
     let id = 0
     let active = true
-    let width = 0, height = 0
+    let width = 0, height = 0, gutter = 0, floor = 0
     const inRace = live || mode==='pause' || mode==='over'
     function resize() {
       const ratio = Math.min(2,devicePixelRatio)
@@ -166,14 +178,21 @@ export default function ChipDash(controls: GameControls) {
       if (!w || !h) return
       el.width = Math.round(w*ratio)
       el.height = Math.round(h*ratio)
-      const scale = inRace ? Math.min(w/(w<h ? 590 : 780),h/495) : h/540
+      // Leave a clear view ahead of the runner on either hand. On tall
+      // screens put the buttons below the street instead of shrinking it.
+      const pad = el.parentElement!.querySelector('.cd-controls')?.getBoundingClientRect()
+      const tall = w < h
+      const reserved = pad && !tall ? pad.width + w*.04 : 0
+      const scale = inRace ? Math.min((w-reserved)/(tall ? 590 : 780),h/510) : h/540
+      gutter = reserved / scale
+      floor = (pad && tall ? Math.min(h*.765,pad.top-25) : h*.765)/scale
       width = w/scale
       height = h/scale
       c.setTransform(scale*ratio,0,0,scale*ratio,0,0)
       draw(last)
     }
     function draw(now: number) {
-      if (m && inRace) paint(c,width,height,m)
+      if (m && inRace) paint(c,width,m,side==='left' ? gutter : 0,gutter,floor)
       else title(c,width,height,now*.045)
     }
     function frame(now: number) {
@@ -245,14 +264,24 @@ export default function ChipDash(controls: GameControls) {
       window.removeEventListener('hashchange',pause)
       document.removeEventListener('visibilitychange',visibility)
     }
-  },[mode,name,runs,live])
+  },[mode,name,runs,live,side])
 
+  const hands = <div className="cd-hands" role="group" aria-label="Control side">
+    {(['left','right'] as const).map(choice=><button key={choice}
+      aria-label={'Controls on the '+choice} aria-pressed={side===choice}
+      onClick={()=>{
+        setSide(choice)
+        try { localStorage.setItem(sideKey(name),choice) } catch { setStored(false) }
+        if (live) canvas.current?.focus()
+      }}>{choice==='left' ? '← Left' : 'Right →'}</button>)}
+  </div>
   const leaderboard = <button className="cd-button" onClick={()=>board('On device')}><Cup/> Leaderboard</button>
   const notice = <>{message && <p role="status">{message}</p>}{!stored && <p>Storage unavailable. Runs will last until you reload.</p>}</>
-  return <main className="cd">
+  return <main className="cd" data-side={side}>
     <canvas tabIndex={-1} ref={canvas} aria-label="Astra Bot city course"/>
     <header onClickCapture={e=>{ if (live && (e.target as Element).closest('.idea-wand')) show('pause') }}>
       <a className="circle" href="#hub" aria-label="Home" onClick={()=>{if(live) show('pause')}}><Icon name="home"/></a>
+      {(mode==='title' || (live && !game?.watch)) && hands}
       <span/>
       {!live && mode==='title' && <button className="circle" aria-label="How to play" onClick={()=>show('help')}>?</button>}
       <SoundButton {...controls}/>
@@ -274,7 +303,7 @@ export default function ChipDash(controls: GameControls) {
       {!game.watch && !run.classic && !run.duck && run.tick<310 && run.items.some(i=>
         i.kind==='drone' && i.x>run.x && i.x-run.x<220) && <p>Tap Duck!</p>}
     </section>}
-    {live && game && !game.watch && !game.crash && <Controls game={game}/> }
+    {live && game && !game.watch && <Controls game={game}/> }
     {mode!=='title' && !live && <section className="cd-shade"><div className="cd-panel" key={mode}>
       <button className="cd-close" aria-label="Back to title" onClick={menu}>×</button>
       {mode==='name' && <form onSubmit={e=>{
@@ -290,6 +319,7 @@ export default function ChipDash(controls: GameControls) {
       </form>}
       {mode==='help' && <>
         <h2>How to play</h2>
+        <p>Choose Left or Right to move the controls for your runner.</p>
         <p>Tap Jump (↑ or Space) to leap. Tap Duck (↓) to slide under low drones and cards or dive out of a jump.</p>
         <p>Tap Power (X) to use Flight, Shield or Shock in pickup order. Magnet and Double start automatically.</p>
         {powers.map(p=><p key={p}><b style={{color:colors[p]}}>{p}</b> · {tips[p]}</p>)}
@@ -298,6 +328,7 @@ export default function ChipDash(controls: GameControls) {
       </>}
       {mode==='pause' && <>
         <h2>Paused</h2>
+        {!game?.watch && hands}
         <button className="cd-button cd-go" onClick={()=>show('play')}>Resume</button>
         <button className="cd-button" onClick={menu}>End run</button>
       </>}

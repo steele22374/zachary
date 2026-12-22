@@ -8,7 +8,7 @@ When a new version is live, the menu shows **Update ready!** Tap **Refresh** to 
 
 ## [Astra Bot](https://steele22374.github.io/zachary/#chip-dash) by Dad
 
-Tap the name on the title screen to switch runners, then start a run. Tap **Jump** (↑ or Space) to leap over obstacles. Tap **Duck** (↓) to slide under low drones and cards or dive out of a jump.
+Tap the name on the title screen to switch runners. Choose **Left** or **Right** to put all three buttons on that side. The choice is saved for each nickname on this browser. Tap **Jump** (↑ or Space) to leap over obstacles. Tap **Duck** (↓) to slide under low drones and cards or dive out of a jump.
 
 Tap **Power** (X) to use the next stored pickup. Flight turns Jump into Fly. Hold Fly to climb and release to descend. Shield breaks on the first hit, even during Shock. Shock turns each obstacle you hit into five chips (ten with Double). Magnet and Double activate automatically. Magnet makes nearby chips fly into the robot and Double doubles their value. The city changes every 250 metres.
 

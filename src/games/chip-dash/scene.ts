@@ -153,10 +153,9 @@ function magneticChips(c: Pen, r: Run, x: number, floor: number) {
   c.restore()
 }
 
-export function paint(c: Pen, w: number, h: number, scene: Scene) {
+export function paint(c: Pen, w: number, scene: Scene, left: number, gutter: number, floor: number) {
   const { run:r, ghost, sparks }=scene
-  const x = Math.round(w*.203)
-  const floor = Math.round(h*.765)
+  const x = Math.round(left + (w-gutter)*.203)
   city(c,w,floor,r.x,r.tick)
   for(const item of r.items) {
     const px=x+item.x-r.x
