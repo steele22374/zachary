@@ -21,7 +21,7 @@ test('replay matches each frame including death, random layout, pickups and miss
       assert.deepEqual([replay.x, replay.y, replay.duck, replay.chips, replay.dead], frame)
     }
     assert.deepEqual(replay, run)
-    for (const patch of [{ taps: [100, 97] }, { ticks: run.tick + 1 }, { version: 3 }, { taps: [8] }, { taps: [1,2] }, { chips: 0 }, { taps: [] }])
+    for (const patch of [{ taps: [100, 97] }, { ticks: run.tick + 1 }, { version: 4 }, { taps: [32] }, { taps: [1,2] }, { chips: 0 }, { taps: [] }])
       assert.equal(verify({ ...tape, ...patch }), false)
   }
 })
@@ -46,28 +46,29 @@ test('power pickups change the simulation, expire and remain independent of ghos
   const ghost = start(42)
   run.items = powers.map(kind => ({ kind, x: 5, y: 30 }))
   step(run)
-  assert.deepEqual(run.ready, ['Smash','Shield','Flight'])
+  assert.deepEqual(run.ready, ['Shock','Shield','Flight'])
   assert.ok(run.timers.Magnet && run.timers.Double && !run.timers.Shield)
   assert.ok(!ghost.ready.length && powers.every(p => !ghost.timers[p]))
   step(run, buttons.Power)
   step(run, buttons.Power)
   run.items = [{ kind: 'chip', x: 160, y: 100 }, { kind: 'car', x: 20, y: 0 }]
   step(run)
-  assert.equal(run.chips, 0)
+  assert.equal(run.chips, 10)
   assert.equal(run.pulls.length, 1)
   run.timers.Magnet = 1
   for (let i=0; i<pullTicks; i++) step(run)
   assert.equal(run.pulls.length, 0)
-  assert.equal(run.chips, 2)
-  assert.ok(run.timers.Shield)
-  run.timers.Smash = 0
+  assert.equal(run.chips, 12)
+  assert.equal(run.timers.Shield, 0)
+  run.timers.Shield = 12
+  run.timers.Shock = 0
   run.items = [{ kind: 'bot', x: run.x + 5, y: 0 }]
   step(run)
   assert.equal(run.timers.Shield, 0)
-  step(run, buttons.Jump | buttons.Power)
+  step(run, buttons.Fly | buttons.Power)
   for (let i = 0; i < 32; i++) step(run)
-  step(run, buttons.Jump)
-  assert.ok(run.vy > 0 && run.y > 300)
+  assert.ok(run.thrust && run.y > 300)
+  step(run,buttons.Release)
   run.next = 99999
   run.items = []
   while (run.tick < 740) step(run)
@@ -111,4 +112,67 @@ test('original one-button recordings retain course layout, automatic triggers an
   const challenger = start(0,true)
   while(!challenger.dead) step(challenger, challenger.tick === 97 ? buttons.Jump : 0)
   assert.ok(verify(record(challenger,'New')))
+})
+
+test('held flight climbs above a tap, releases, caps and never auto-jumps after expiry', () => {
+  const r = start(8)
+  const tap = start(8)
+  for (const run of [r,tap]) {
+    run.timers.Flight=82
+    step(run,buttons.Fly)
+    for(let i=0;i<20;i++) step(run,run===tap && !i ? buttons.Release : 0)
+  }
+  assert.ok(r.y > tap.y + 190)
+  for(let i=0;i<18;i++) step(r)
+  assert.equal(r.y,520)
+  step(r,buttons.Release)
+  for(let i=0;i<14;i++) step(r)
+  assert.ok(!r.thrust && r.y < 520)
+  step(r,buttons.Fly)
+  for(let i=0;i<30;i++) step(r)
+  assert.ok(!r.thrust && !r.timers.Flight)
+  assert.equal(r.taps.length,3)
+})
+
+test('version 3 records jetpack edges and reproduces height and score', () => {
+  const r = start(8)
+  const heights = []
+  while (!r.dead && r.tick<1500) {
+    step(r, r.tick===95 ? buttons.Jump : r.tick===220 ? buttons.Fly | buttons.Power :
+      r.tick===310 ? buttons.Release : 0)
+    heights.push(r.y)
+  }
+  const tape = record(r,'Sky')
+  assert.equal(tape.taps.length,3)
+  assert.ok(verify(tape))
+  const ghost = start(tape.seed)
+  for (const y of heights) {
+    playTick(ghost,tape)
+    assert.equal(ghost.y,y)
+  }
+  assert.deepEqual(ghost,r)
+})
+
+test('Shock awards chips once per hazard and consumes an overlapping shield', () => {
+  const r = start(0)
+  r.timers.Shock = 60
+  r.timers.Shield = 60
+  r.items = [{ kind:'bin', x:5, y:0 }, { kind:'car', x:110, y:0 }]
+  step(r)
+  assert.equal(r.chips,5)
+  assert.equal(r.timers.Shield,0)
+  assert.equal(r.events[0].shield,true)
+  for(let i=0;i<30;i++) step(r)
+  assert.equal(r.chips,10)
+  assert.ok(!r.dead)
+  r.timers.Shock = 0
+  r.items = [{ kind:'card', x:r.x, y:0 }]
+  step(r)
+  assert.ok(r.dead)
+})
+
+test('version 2 still scores the original lightning hits and tap-to-fly runs', () => {
+  const old = { version:2 as const, name:'Old', taps:[761,1692,2090,2561,2761,2921,3209,3521,4561] }
+  assert.ok(verify({...old, seed:4, ticks:793, chips:27}))
+  assert.ok(verify({...old, seed:8, ticks:638, chips:28}))
 })

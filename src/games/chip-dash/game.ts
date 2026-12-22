@@ -1,6 +1,6 @@
-// Both versions use integer positions and 60 ticks per second. No wall clock,
+// All versions use integer positions and 60 ticks per second. No wall clock,
 // viewport or visual random numbers enter a recorded race.
-export const powers = ['Flight', 'Shield', 'Magnet', 'Smash', 'Double'] as const
+export const powers = ['Flight', 'Shield', 'Magnet', 'Shock', 'Double'] as const
 export type Power = typeof powers[number]
 export const hazards = {
   car: [94, 45], piano: [68, 73], drone: [66, 38], card: [46, 66],
@@ -8,18 +8,18 @@ export const hazards = {
 } as const
 export type Hazard = keyof typeof hazards
 export type Item = { kind: Hazard | Power | 'chip', x: number, y: number }
-export const buttons = { Jump: 1, Duck: 2, Power: 4 } as const
-export type Recording = { version: 1 | 2, classic?: true, seed: number, taps: number[], ticks: number, chips: number, name: string }
-export type Flash = { kind: 'jump' | 'duck' | 'ready' | 'land' | 'break' | 'crash' | 'chip' | Power, x: number, y: number, power?: Power }
+export const buttons = { Jump: 1, Duck: 2, Power: 4, Fly: 8, Release: 16 } as const
+export type Recording = { version: 1 | 2 | 3, classic?: true, seed: number, taps: number[], ticks: number, chips: number, name: string }
+export type Flash = { kind: 'jump' | 'duck' | 'ready' | 'land' | 'break' | 'crash' | 'chip' | Power, x: number, y: number, power?: Power, reward?: number, shield?: boolean }
 export const pullTicks = 18
 export function start(seed: number, classic = false) {
   return {
-    classic, duck: 0, ready: [] as Power[],
+    classic, thrust: false, duck: 0, ready: [] as Power[],
     pulls: [] as { x: number, y: number, tick: number }[],
     seed, random: seed, tick: 0, x: 0, y: 0, vy: 0, air: 0, dead: false, chips: 0,
     next: 610, section: 0, boost: -1, buffer: 0,
     items: [150, 200, 250, 300].map(x => ({ kind: 'chip', x, y: 32 } as Item)),
-    timers: { Flight: 0, Shield: 0, Magnet: 0, Smash: 0, Double: 0 },
+    timers: { Flight: 0, Shield: 0, Magnet: 0, Shock: 0, Double: 0 },
     taps: [] as number[], events: [] as Flash[],
   }
 }
@@ -69,12 +69,16 @@ function activate(r: Run, kind: Power) {
   r.events.push({ kind, x: r.x, y: r.y/2 + 32 })
 }
 
-// Version 2 packs a tick and its three button bits into one number so
-// simultaneous taps (e.g. Flight + Jump) replay in the same order.
-export function step(r: Run, input = 0, legacy = false) {
+// Store the button bits and tick together. Version 3 adds press and
+// release edges so even a long jetpack burn only takes two entries.
+function unit(version: Recording['version']) {
+  return version === 1 ? 1 : version === 2 ? 8 : 32
+}
+export function step(r: Run, input = 0, version: Recording['version'] = 3) {
+  const legacy = version === 1
   if (r.dead) return
   r.events.length = 0
-  if (input) r.taps.push(legacy ? r.tick : r.tick * 8 + input)
+  if (input) r.taps.push(legacy ? r.tick : r.tick * unit(version) + input)
   r.tick++
   r.x += speed(r.x)
   while (r.next < r.x + 1600) generate(r)
@@ -84,27 +88,36 @@ export function step(r: Run, input = 0, legacy = false) {
     const power = r.ready.shift()
     if (power) activate(r,power)
   }
+  if (!r.timers.Flight || input & (buttons.Release | buttons.Duck)) r.thrust = false
   if (input & buttons.Duck) {
     r.buffer = 0
     r.duck = 54
     if (r.y) r.vy = -36
     r.events.push({ kind: 'duck', x: r.x, y: r.y/2 })
+  } else if (version === 3 && r.timers.Flight && input & (buttons.Fly | buttons.Jump)) {
+    r.buffer = r.duck = 0
+    r.thrust = !!(input & buttons.Fly) && !(input & buttons.Release)
+    r.vy = Math.max(8,r.vy)
+    r.events.push({ kind:'jump', x:r.x, y:r.y/2 })
   } else if (input & buttons.Jump) {
     r.duck = 0
     r.buffer = 6
   }
-  if (r.buffer && (!r.y || r.timers.Flight)) {
+  if (r.thrust) r.vy = Math.min(16,r.vy+2)
+  if (r.buffer && (!r.y || (version < 3 && r.timers.Flight))) {
     r.vy = r.y ? 15 : r.timers.Flight ? 18 : legacy ? 24 : 26
     r.buffer = 0
     r.air = 0
     r.events.push({ kind: 'jump', x: r.x, y: r.y / 2 })
   }
   if (r.buffer) r.buffer--
-  // Heights are half-pixels. Flight pulses add lift and slow the descent.
+  // Heights are half-pixels. Keep the original flight pulses for older tapes.
   if (r.y || r.vy) {
     r.air++
     r.y += r.vy
-    if (!r.timers.Flight || r.tick % 2 === 0) r.vy--
+    if (version === 3 && r.timers.Flight && !r.duck) {
+      if (!r.thrust) r.vy = Math.max(-14,r.vy - (r.vy > 0 ? 2 : 1))
+    } else if (!r.timers.Flight || r.tick % 2 === 0) r.vy--
     if (r.y > 520) { r.y = 520; r.vy = 0 }
     if (r.y <= 0) {
       r.y = r.vy = r.air = 0
@@ -144,13 +157,16 @@ export function step(r: Run, input = 0, legacy = false) {
     } else {
       const [w, h] = hazards[kind]
       if (dx >= w / 2 + 13 || feet + (r.duck ? 31 : 52) <= y || feet >= y + h - 4) continue
-      if (!r.timers.Smash && !r.timers.Shield) {
+      if (!r.timers.Shock && !r.timers.Shield) {
         r.dead = true
         r.events.push({ kind: 'crash', x: r.x, y: feet + 30 })
         return
       }
-      if (!r.timers.Smash) r.timers.Shield = 0
-      r.events.push({ kind: 'break', x, y: y + h / 2 })
+      const shield = !!r.timers.Shield && (version === 3 || !r.timers.Shock)
+      if (shield) r.timers.Shield = 0
+      const reward = version === 3 && r.timers.Shock ? (r.timers.Double ? 10 : 5) : 0
+      r.chips += reward
+      r.events.push({ kind: 'break', x, y: y + h / 2, reward, shield })
     }
     r.items.splice(i, 1)
   }
@@ -159,22 +175,23 @@ export function isPower(kind: string): kind is Power {
   return powers.some(p => p === kind)
 }
 export function record(r: Run, name: string): Recording {
-  return { version: 2, ...(r.classic && { classic: true as const }), name, seed: r.seed, taps: r.taps.slice(), ticks: r.tick, chips: r.chips }
+  return { version: 3, ...(r.classic && { classic: true as const }), name, seed: r.seed, taps: r.taps.slice(), ticks: r.tick, chips: r.chips }
 }
 export function playTick(r: Run, tape: Recording) {
   const next = tape.taps[r.taps.length]
-  if (tape.version === 1) step(r, next === r.tick ? buttons.Jump : 0, true)
-  else step(r, Math.floor(next / 8) === r.tick ? next % 8 : 0)
+  const scale = unit(tape.version)
+  const action = tape.version === 1 ? buttons.Jump : next % scale
+  step(r, Math.floor(next / scale) === r.tick ? action : 0, tape.version)
 }
 export function validTape(t: Recording) {
-  if (t?.version !== 1 && t?.version !== 2) return false
+  if (t?.version !== 1 && t?.version !== 2 && t?.version !== 3) return false
   if (t.classic !== undefined && t.classic !== true) return false
-  const unit = t.version === 1 ? 1 : 8
+  const scale = unit(t.version)
   return Number.isInteger(t.seed) && t.seed >= 0 && t.seed <= 0xffffffff &&
     Number.isSafeInteger(t.ticks) && t.ticks > 0 && Number.isSafeInteger(t.chips) && t.chips >= 0 &&
     typeof t.name === 'string' && t.name.length > 0 && t.name.length <= 20 && Array.isArray(t.taps) &&
-    t.taps.every((n, i) => Number.isSafeInteger(n) && n >= 0 && n < t.ticks * unit &&
-      (unit === 1 || n % unit !== 0) && (!i || Math.floor(n/unit) > Math.floor(t.taps[i-1]/unit)))
+    t.taps.every((n, i) => Number.isSafeInteger(n) && n >= 0 && n < t.ticks * scale &&
+      (scale === 1 || n % scale !== 0) && (!i || Math.floor(n/scale) > Math.floor(t.taps[i-1]/scale)))
 }
 export function verify(t: Recording) {
   if (!validTape(t) || t.ticks > 108000) return false

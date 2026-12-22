@@ -64,7 +64,7 @@ export function effects(scene: Scene) {
     scene.until = r.tick+80
     chime(2)
   }
-  for(const {kind,x,y,power:stored} of r.events) {
+  for(const {kind,x,y,power:stored,reward,shield} of r.events) {
     const power = isPower(kind)
     const smash = kind==='break' || kind==='crash'
     if (kind==='duck') note(360,80,.22,0,.08,'triangle')
@@ -80,12 +80,13 @@ export function effects(scene: Scene) {
     if (kind==='crash') note(340,45,.5,0,.11,'triangle')
     if (power || kind==='break') {
       chime(2)
-      scene.text = power ? kind==='Flight' ? 'Jump to fly!' : kind+'!' : 'Bam!'
+      scene.text = power ? kind==='Flight' ? 'Hold Fly!' : kind+'!'
+        : reward ? '+'+reward+' chips!' : shield ? 'Shield spent!' : 'Bam!'
       scene.until = r.tick+65
     }
     for(let i=0;i<(smash?35:power?18:6);i++) {
       scene.sparks.push({x,y,vx:Math.random()*9-3,vy:Math.random()*9-2,life:12+Math.random()*16,
-        color:power?colors[kind]:smash?'#ff6481':kind==='chip'?'#ffef55':'#72ffff'})
+        color:power?colors[kind]:reward?'#ffdc38':shield?'#b4edff':smash?'#ff6481':kind==='chip'?'#ffef55':'#72ffff'})
     }
   }
 }
@@ -103,7 +104,7 @@ function runner(c: Pen, r: Run, x: number, floor: number, ghost: boolean, crash 
     c.rotate(-crash*.17)
   }
   if (ghost) c.globalAlpha=.62
-  const aura = r.timers.Shield?'#939cff':r.timers.Smash?'#ff9430':r.timers.Magnet?'#ff68d6':''
+  const aura = r.timers.Shield?'#939cff':r.timers.Shock?'#ff9430':r.timers.Magnet?'#ff68d6':''
   if (aura) {
     c.strokeStyle=aura
     c.fillStyle=aura+'44'
@@ -117,7 +118,7 @@ function runner(c: Pen, r: Run, x: number, floor: number, ghost: boolean, crash 
     c.fillStyle=ghost?'#ff83f6':aura||'#54eaff'
     c.fillRect(-40-(r.tick*3+i*13)%60,-6-i*9,14+i*4,2)
   }
-  android(c,r.tick,r.air,!!r.timers.Flight,ghost,!!r.duck)
+  android(c,r.tick,r.air,!!r.timers.Flight,ghost,!!r.duck,r.thrust)
   c.restore()
 }
 function magneticChips(c: Pen, r: Run, x: number, floor: number) {

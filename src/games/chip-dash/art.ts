@@ -2,7 +2,7 @@ import { hazards, isPower, type Item, type Power } from './game.ts'
 
 export type Pen = CanvasRenderingContext2D
 const ink = '#090e32'
-export const colors = { Flight: '#42edff', Shield: '#8d9bff', Magnet: '#ff69ac', Smash: '#ff864e', Double: '#baff56' }
+export const colors = { Flight: '#42edff', Shield: '#8d9bff', Magnet: '#ff69ac', Shock: '#ff864e', Double: '#baff56' }
 
 function box(c: Pen, x: number, y: number, w: number, h: number, r: number, fill: string, border = 0) {
   c.beginPath()
@@ -36,7 +36,7 @@ export function sparkle(c: Pen, x: number, y: number, size: number) {
 }
 
 // Each limb has two moving joints. Anchor at the shoes for both the runner and the cover pose.
-export function android(c: Pen, time: number, air = 0, flight = false, ghost = false, duck = false) {
+export function android(c: Pen, time: number, air = 0, flight = false, ghost = false, duck = false, thrust = false) {
   const phase = time * .28
   const wave = Math.sin(phase)
   const blue = ghost ? '#df63ff' : '#3275fd'
@@ -72,10 +72,14 @@ export function android(c: Pen, time: number, air = 0, flight = false, ghost = f
     }
     c.translate(0, air ? 0 : -Math.abs(wave) * 3)
     if (flight) {
-      for (const x of [-17, 3]) {
-        line(c,'#1d92ff',10,x,-21,x-8,6+wave*5)
-        line(c,'#7fffff',6,x,-21,x-10,12-wave*5)
-        line(c,'white',3,x,-21,x-6,1)
+      for (const x of [-24, -12]) {
+        const length = thrust ? 50+wave*6 : 13+wave*3
+        line(c,'#1d92ff',9,x,-16,x-length*.33,-16+length*.8)
+        line(c,'#7fffff',6,x,-16,x-length*.4,-16+length)
+        line(c,'white',3,x,-16,x-length*.25,-16+length*.65)
+        box(c,x-6,-42,12,24,5,ice,2)
+        box(c,x-5,-33,10,7,2,blue)
+        box(c,x-4,-22,8,5,1,light,1.5)
       }
     }
     function limb(side: number) {
@@ -153,6 +157,14 @@ export function chip(c: Pen, t: number) {
   line(c,'white',2,-6,-1,-6,-6,0,-6)
   c.restore()
 }
+// The pickup and the Fly control share the same twin-tank silhouette.
+export const jetpack = [
+  ['#5963b3','M8 8H24V19H8Z'],
+  ['#fff','M3 19V8Q3 -2 12 4V19ZM20 19V4Q29 -2 29 8V19Z'],
+  ['#3584fc','M3 10H12V15H3ZM20 10H29V15H20Z'],
+  ['#ff781b','M3 21H12L7.5 32ZM20 21H29L24.5 32Z'],
+  ['#fff588','M5 21H10L7.5 27ZM22 21H27L24.5 27Z'],
+]
 function power(c: Pen, kind: Power, t: number) {
   const color = colors[kind]
   c.translate(0,Math.sin(t)*4)
@@ -163,11 +175,17 @@ function power(c: Pen, kind: Power, t: number) {
   disc(c,0,0,21,ink)
   c.fillStyle = color
   if (kind === 'Flight') {
-    for (const y of [-7,3]) line(c,color,5,-11,y+6,0,y-2,11,y+6)
+    c.save()
+    c.translate(-16,-16)
+    for (const [fill,path] of jetpack) {
+      c.fillStyle = fill
+      c.fill(new Path2D(path))
+    }
+    c.restore()
   } else if (kind === 'Shield') {
     c.fill(new Path2D('M0 -14L12 -9Q12 7 0 15Q-12 7 -12 -9Z'))
     line(c,'white',2,-7,-5,0,-9)
-  } else if (kind === 'Smash') c.fill(new Path2D('M1 -15H12L3 -2H11L-7 16L-3 3H-12Z'))
+  } else if (kind === 'Shock') c.fill(new Path2D('M1 -15H12L3 -2H11L-7 16L-3 3H-12Z'))
   else if (kind === 'Magnet') {
     line(c,color,7,-9,-8,-9,5,-4,10,4,10,9,5,9,-8)
     for (const x of [-9,9]) box(c,x-3.5,-12,7,6,1,'white')

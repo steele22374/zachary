@@ -3,7 +3,7 @@ import type { GameControls } from '../../shared/types'
 import { SoundButton } from '../../shared/SoundButton'
 import { Icon } from '../../shared/Icons'
 import { note } from '../../shared/audio'
-import { colors } from './art'
+import { colors, jetpack } from './art'
 import { effects, paint, title, type Scene } from './scene'
 import { buttons, leaders, metres, playTick, powers, rank, record, start, step, type Recording } from './game'
 import { archive, family, library, save, type Shared } from './recordings'
@@ -23,12 +23,12 @@ function Cup() {
 }
 type Mode = 'title' | 'play' | 'pause' | 'over' | 'board' | 'name' | 'help'
 type Tab = 'Family' | 'On device' | 'Recent'
-type Match = Scene & { tape?: Recording, watch: boolean, input: number }
+type Match = Scene & { tape?: Recording, watch: boolean, input: number, held: Set<string | number> }
 function match(tape?: Recording, watch = false): Match {
   const seed = tape?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]
   const classic = tape?.version === 1 || tape?.classic
   return { run: start(seed,classic), ghost: tape && !watch ? start(seed,classic) : undefined,
-    tape, watch, input: 0, sparks: [], text: '', until: 0, crash: 0, district: 0 }
+    tape, watch, input: 0, held: new Set(), sparks: [], text: '', until: 0, crash: 0, district: 0 }
 }
 function Chips({ count }: { count: number }) {
   return <span className="cd-gold" aria-label={count+' chips'}>
@@ -46,33 +46,51 @@ function raceResult(run: Recording, target: Recording) {
   const result = rank(run,target)
   return result < 0 ? 'Ghost beaten!' : result > 0 ? 'Ghost wins!' : 'Dead heat!'
 }
-const tips = { Flight:'Tap Jump in the air to fly', Shield:'Block one hit', Magnet:'Pull in nearby chips', Smash:'Break through obstacles', Double:'Get two chips for one' }
+const tips = { Flight:'Hold Fly to rise, release to descend', Shield:'Block one hit, then break', Magnet:'Pull in nearby chips', Shock:'Earn 5 chips per obstacle you break', Double:'Get two chips for one' }
 
 const keysToButtons: Record<string, number> = {
   Space:buttons.Jump, ArrowUp:buttons.Jump, ArrowDown:buttons.Duck, KeyX:buttons.Power,
 }
 
+function press(game: Match, input: number, source: string | number) {
+  if (input === buttons.Jump && game.run.timers.Flight) {
+    game.held.add(source)
+    game.input = (game.input & ~buttons.Release) | buttons.Fly
+  } else game.input |= input
+}
+
+function release(game: Match, source: string | number) {
+  if (game.held.delete(source) && !game.held.size) game.input |= buttons.Release
+}
+
 function Controls({game}: {game: Match}) {
   const { ready, duck, timers } = game.run
   return <div className="cd-controls">
-    {(['Duck','Power','Jump'] as const).map(label=>{
-      const power = label==='Power'
-      const hint = power ? ready[0] ? ready[0] + (ready.length>1 ? ' +'+(ready.length-1) : '') : 'Empty' :
-        label==='Jump' && timers.Flight ? 'Fly' : ''
-      return <button key={label} aria-label={label} disabled={power && !ready.length}
-        data-action={label} data-sliding={label==='Duck' && !!duck}
+    {(['Jump','Power','Duck'] as const).map(action=>{
+      const power = action==='Power'
+      const fly = action==='Jump' && !!timers.Flight
+      const label = fly ? 'Fly' : action
+      const hint = ready.length ? ready[0] + (ready.length>1 ? ' +'+(ready.length-1) : '') : 'Empty'
+      return <button key={action} aria-label={label} disabled={power && !ready.length}
+        data-action={label} data-sliding={action==='Duck' && !!duck}
         onPointerDown={e=>{
-          if (e.button===0) {
-            e.preventDefault()
-            game.input |= buttons[label]
-          }
+          if (e.button!==0) return
+          e.preventDefault()
+          e.currentTarget.setPointerCapture(e.pointerId)
+          press(game,buttons[action],e.pointerId)
         }}
-        onClick={e=>{if (e.detail===0) game.input |= buttons[label]}}>
+        onPointerUp={e=>release(game,e.pointerId)}
+        onPointerCancel={e=>release(game,e.pointerId)}
+        onLostPointerCapture={e=>release(game,e.pointerId)}
+        onContextMenu={e=>e.preventDefault()}
+        onClick={e=>{if (e.detail===0) game.input |= buttons[action]}}>
         <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
-          {power ? <path d="M15 1H29L19 13H28L8 31L13 19H4Z"/> :
+          {fly || (power && ready[0]==='Flight') ?
+            jetpack.map(([color,path])=><path key={color} fill={color} d={path}/>) :
+            power ? <path d="M15 1H29L19 13H28L8 31L13 19H4Z"/> :
             <path d="M2 14L16 3L30 14L26 19L16 11L6 19ZM2 25L16 14L30 25L26 30L16 22L6 30Z"/>}
         </svg>
-        <span>{label}{hint && <small>{hint}</small>}</span>
+        <span>{label}{power && <small>{hint}</small>}</span>
       </button>
     })}
   </div>
@@ -196,23 +214,32 @@ export default function ChipDash(controls: GameControls) {
       if (e.code==='Space' && (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)) return
       if (live && m && !m.watch) {
         e.preventDefault()
-        m.input |= input
+        press(m,input,e.code)
       } else if (mode==='title' && input===buttons.Jump) {
         e.preventDefault()
         launch()
       }
+    }
+    function keyUp(e: KeyboardEvent) {
+      if (m) release(m,e.code)
     }
     const observer = new ResizeObserver(resize)
     observer.observe(el)
     resize()
     if (live || (mode==='title' && !matchMedia('(prefers-reduced-motion: reduce)').matches)) id=requestAnimationFrame(frame)
     window.addEventListener('keydown',keys)
+    window.addEventListener('keyup',keyUp)
     window.addEventListener('blur',pause)
     window.addEventListener('hashchange',pause)
     document.addEventListener('visibilitychange',visibility)
     return () => {
       cancelAnimationFrame(id)
       observer.disconnect()
+      if (m && m.held.size) {
+        m.held.clear()
+        m.input |= buttons.Release
+      }
+      window.removeEventListener('keyup',keyUp)
       window.removeEventListener('keydown',keys)
       window.removeEventListener('blur',pause)
       window.removeEventListener('hashchange',pause)
@@ -264,7 +291,7 @@ export default function ChipDash(controls: GameControls) {
       {mode==='help' && <>
         <h2>How to play</h2>
         <p>Tap Jump (↑ or Space) to leap. Tap Duck (↓) to slide under low drones and cards or dive out of a jump.</p>
-        <p>Tap Power (X) to use Flight, Shield or Smash in pickup order. Magnet and Double start automatically.</p>
+        <p>Tap Power (X) to use Flight, Shield or Shock in pickup order. Magnet and Double start automatically.</p>
         {powers.map(p=><p key={p}><b style={{color:colors[p]}}>{p}</b> · {tips[p]}</p>)}
         <p>Pick a run on the leaderboard to race its pink ghost on the same course.</p>
         <button className="cd-button cd-go" onClick={()=>launch()}>Start run</button>

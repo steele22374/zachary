@@ -10,7 +10,7 @@ When a new version is live, the menu shows **Update ready!** Tap **Refresh** to 
 
 Tap the name on the title screen to switch runners, then start a run. Tap **Jump** (↑ or Space) to leap over obstacles. Tap **Duck** (↓) to slide under low drones and cards or dive out of a jump.
 
-Tap **Power** (X) to use the next stored pickup. Flight lets you jump again in midair, Shield absorbs one hit and Smash breaks obstacles. Magnet and Double activate automatically. Magnet makes nearby chips fly into the robot and Double doubles their value. The city changes every 250 metres.
+Tap **Power** (X) to use the next stored pickup. Flight turns Jump into Fly. Hold Fly to climb and release to descend. Shield breaks on the first hit, even during Shock. Shock turns each obstacle you hit into five chips (ten with Double). Magnet and Double activate automatically. Magnet makes nearby chips fly into the robot and Double doubles their value. The city changes every 250 metres.
 
 The leaderboard ranks distance first and chips second. **On device** keeps each nickname’s best, and **Recent** keeps the last 30 finishes. Choose **Replay** to watch a run or **Race ghost** to chase its pink robot. Each recording contains the course seed and timed button presses. Both runners have their own chips and powers.
 
