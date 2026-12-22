@@ -1,5 +1,7 @@
+import { account, reader } from './members.mjs'
+import { inviteQR } from './invite-qr.mjs'
 import { races } from './races.mjs'
-import { activeReaders, acceptDirect, familyTables } from './household.mjs'
+import { activeReaders, familyTables } from './household.mjs'
 import { seen } from './activity.mjs'
 import { nickname } from './nickname.mjs'
 import { fingerprint } from './device.mjs'
@@ -67,10 +69,16 @@ export async function family(request,env,reply){
       !(Number(request.headers.get('Content-Length'))<=96000 && Number(request.headers.get('Content-Length'))>0))return send({error:'Picture too large or missing.'},400)
   try{
     const db=env.DB
-    const {secret,code,game,action,photo,author,id,before,label,tape}=await request.json()
+    const data=await request.json()
+    const {secret,code,game,action,photo,author,id,before,label,tape}=data
+    if(action==='login'){
+      await familyTables(db)
+      return await account(request,env,data,null,null,send)
+    }
     check(typeof secret==='string'&&/^[0-9a-f]{64}$/.test(secret)&&(games.includes(game)||game==='chip-dash'))
-    const owner=await fingerprint(env.PARENT_KEY,'album:'+secret)
     await familyTables(db)
+    const digest=await fingerprint(env.PARENT_KEY,'album:'+secret)
+    const owner=action==='connect'?digest:await reader(db,digest)
     if(action==='connect'){
       check(typeof code==='string'&&/^[0-9a-f]{12}$/.test(code))
       const link=await db.prepare('DELETE FROM invitations WHERE code=? AND expires>unixepoch() RETURNING device')
@@ -79,26 +87,14 @@ export async function family(request,env,reply){
       await db.prepare('INSERT OR REPLACE INTO readers VALUES (?,?)').bind(owner,link.device).run()
     }
     const member=await db.prepare(`SELECT device,expires FROM (${activeReaders}) WHERE owner=?`).bind(owner).first()
+    if(action==='accept'&&member)return send({connected:true,already:true})
+    if(action==='accept'||action==='enroll')return await account(request,env,data,owner,member,send)
+    if(action==='profile'){
+      const profile=member&&await db.prepare('SELECT name FROM family_accounts WHERE owner=?').bind(owner).first()
+      return send({connected:!!member,name:profile?.name})
+    }
     if(member)await seen(db,owner,label)
     if(game==='chip-dash')return member?await races(db,owner,action,tape,send):send({error:'Connect this browser to the family first.'},401)
-    if(action==='accept'){
-      check(typeof code==='string'&&/^[0-9a-f]{32}$/.test(code))
-      if(member)return send({connected:true,already:true})
-      if(await acceptDirect(env,code,owner)){
-        await seen(db,owner,label)
-        return send({connected:true})
-      }
-      // Only the first explicit acceptance wins. The existing Studio trust is
-      // checked again, but no Studio cookie or build capability is issued.
-      const link=await db.prepare(`DELETE FROM book_links WHERE digest=? AND expires>unixepoch()
-        AND EXISTS (SELECT 1 FROM devices JOIN readers ON readers.device=devices.hash
-          WHERE devices.hash=book_links.device AND readers.owner=book_links.issuer AND devices.expires>unixepoch())
-        RETURNING device`).bind(await fingerprint(env.PARENT_KEY,'book-link:'+code)).first()
-      if(!link)return send({error:'This link was used, expired or canceled. Ask for a new one.'},410)
-      await db.prepare('INSERT OR REPLACE INTO readers VALUES (?,?)').bind(owner,link.device).run()
-      await seen(db,owner,label)
-      return send({connected:true})
-    }
     if(!member)return send({error:'Connect this browser to the family book.'},401)
     if(action==='connect')return send({connected:true})
     if(action==='invite'){
@@ -108,7 +104,7 @@ export async function family(request,env,reply){
       await db.prepare('DELETE FROM book_links WHERE expires<=unixepoch()').run()
       await db.prepare('INSERT OR REPLACE INTO book_links VALUES (?,?,?,?)')
         .bind(await fingerprint(env.PARENT_KEY,'book-link:'+pass),owner,member.device,expires).run()
-      return send({pass,expires})
+      return send({pass,expires,qr:inviteQR(pass)})
     }
     if(action==='cancelInvite'){
       await db.prepare('DELETE FROM book_links WHERE issuer=?').bind(owner).run()
@@ -124,7 +120,7 @@ export async function family(request,env,reply){
     }
     if(action==='remove'){
       const removed=await db.prepare('DELETE FROM gallery WHERE owner=? AND game=? AND id=? RETURNING id').bind(owner,game,id).first()
-      return removed?send({removed:true}):send({error:'Only the sharing browser can remove this picture.'},403)
+      return removed?send({removed:true}):send({error:'Only the sharing member can remove this picture.'},403)
     }
     check(action==='list' && (!before || Number.isSafeInteger(before)))
     const {results}=await db.prepare('SELECT rowid AS cursor,id,author,picture,owner=? AS mine FROM gallery WHERE game=? AND rowid<? ORDER BY rowid DESC LIMIT 7')

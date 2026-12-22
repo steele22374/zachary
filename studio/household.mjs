@@ -1,3 +1,5 @@
+import { memberTables } from './members.mjs'
+import { inviteQR } from './invite-qr.mjs'
 import { fingerprint } from './device.mjs'
 import { nickname } from './nickname.mjs'
 
@@ -7,6 +9,7 @@ export const activeReaders=`SELECT r.owner,r.device,d.expires FROM readers r
   LEFT JOIN devices d ON d.hash=r.device WHERE r.device='parent' OR d.expires>unixepoch()`
 
 export async function familyTables(db){
+  await memberTables(db)
   await db.exec('CREATE TABLE IF NOT EXISTS devices (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL)')
   await db.exec('CREATE TABLE IF NOT EXISTS invitations (code TEXT PRIMARY KEY,device TEXT,expires INTEGER)')
   await db.exec('CREATE TABLE IF NOT EXISTS book_links (digest TEXT PRIMARY KEY,issuer TEXT UNIQUE,device TEXT,expires INTEGER)')
@@ -14,16 +17,6 @@ export async function familyTables(db){
   await db.exec('CREATE TABLE IF NOT EXISTS gallery (id TEXT PRIMARY KEY,game TEXT,owner TEXT,signature TEXT,author TEXT,picture TEXT,UNIQUE(game,owner,signature))')
   await db.exec('CREATE TABLE IF NOT EXISTS family_labels (identity TEXT PRIMARY KEY,ref TEXT UNIQUE,alias TEXT)')
   await db.exec('CREATE TABLE IF NOT EXISTS parent_invites (ref TEXT PRIMARY KEY,digest TEXT UNIQUE,alias TEXT,expires INTEGER)')
-}
-
-export async function acceptDirect(env,code,owner){
-  const db=env.DB
-  const link=await db.prepare('DELETE FROM parent_invites WHERE digest=? AND expires>unixepoch() RETURNING alias')
-    .bind(await fingerprint(env.PARENT_KEY,'parent-invite:'+code)).first()
-  if(!link)return false
-  await db.prepare("INSERT OR REPLACE INTO readers VALUES (?,'parent')").bind(owner).run()
-  await db.prepare('INSERT OR REPLACE INTO family_labels VALUES (?,?,?)').bind(owner,crypto.randomUUID(),link.alias).run()
-  return true
 }
 
 const activeLinks=`SELECT b.* FROM book_links b JOIN (${activeReaders}) a
@@ -39,7 +32,7 @@ export async function roster(db){
   await db.prepare(`DELETE FROM family_labels WHERE identity NOT IN (${targets})`).run()
   await db.prepare(`INSERT OR IGNORE INTO family_labels(identity,ref) SELECT hash,lower(hex(randomblob(16))) FROM (${targets})`).run()
   const all=async sql=>(await db.prepare(sql).all()).results
-  const members=await all(`SELECT l.ref,l.alias,coalesce(nullif(p.label,''),(SELECT author FROM gallery WHERE owner=r.owner ORDER BY rowid DESC LIMIT 1)) AS label,
+  const members=await all(`SELECT l.ref,l.alias,(SELECT name FROM family_accounts WHERE owner=r.owner) AS login,coalesce(nullif(p.label,''),(SELECT author FROM gallery WHERE owner=r.owner ORDER BY rowid DESC LIMIT 1)) AS label,
     p.seen,r.expires,(SELECT count(*) FROM gallery WHERE owner=r.owner) AS pictures,
     coalesce(b.alias,bp.label) AS builder FROM (${activeReaders}) r
     JOIN family_labels l ON l.identity=r.owner LEFT JOIN profiles p ON p.identity=r.owner
@@ -71,7 +64,7 @@ export async function manageFamily(env,data,reply){
     await db.prepare('DELETE FROM parent_invites WHERE expires<=unixepoch()').run()
     const {expires}=await db.prepare('INSERT INTO parent_invites VALUES (?,?,?,unixepoch()+86400) RETURNING expires')
       .bind(ref,await fingerprint(env.PARENT_KEY,'parent-invite:'+pass),alias||null).first()
-    return reply({pass,ref,expires})
+    return reply({pass,ref,expires,qr:inviteQR(pass)})
   }
   if(typeof target!=='string'||!target)return reply({error:'Select a browser or invitation.'},400)
   const ref='(SELECT identity FROM family_labels WHERE ref=?)'
@@ -82,8 +75,9 @@ export async function manageFamily(env,data,reply){
   }else if(action==='family-name'){
     changed=await db.prepare('UPDATE family_labels SET alias=? WHERE ref=? RETURNING ref').bind(alias||null,target).first()
   }else if(action==='family-remove'){
-    changed=await db.prepare('DELETE FROM readers WHERE owner='+ref+' RETURNING owner').bind(target).first()
-    if(changed)await db.prepare('DELETE FROM book_links WHERE issuer=?').bind(changed.owner).run()
+    const removed=await db.batch(['book_links WHERE issuer','family_sessions WHERE owner','family_accounts WHERE owner','readers WHERE owner']
+      .map(table=>db.prepare('DELETE FROM '+table+'='+ref+' RETURNING 1').bind(target)))
+    changed=removed.at(-1).results.length
   }else if(action==='family-forget'){
     changed=await db.prepare('DELETE FROM devices WHERE hash='+ref+' RETURNING hash').bind(target).first()
   }

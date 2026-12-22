@@ -93,7 +93,7 @@ export function FamilyBook<T>({game,photo,Print,read,back}:{
       status==='error'? <p>Return to My pictures and try again.</p> :
       status==='link'? <>
         <h3>Link your family books</h3>
-        <p>Ask a grown-up for an invite link from Parent Hub → Family. Open it on this device to join Dream House and Frosty.</p>
+        <p>Already joined? Tap Family sign in on the game hub. Otherwise, ask a grown-up for a link or QR code from Parent Hub → Family.</p>
         <details><summary>Already trusted for game builds?</summary>
         <button className="fb-main" onClick={()=>{popup.current=window.open(studio+'/#family?'+encodeURIComponent(deviceName()),'_blank')}}>Connect with Game Studio ↗</button>
         <p>Or enter your one-time code</p>

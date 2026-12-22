@@ -11,3 +11,6 @@ body .hub-name input,.battle .net-dialog .hub-name input { display:block; width:
 .invite-panel summary { font-weight:700 }
 .family-book .invite-panel input { width:100%; max-width:100%; font-size:16px }
 .fb-grid b { overflow-wrap:anywhere }
+.hub-family { display:flex; flex-wrap:wrap; gap:12px; justify-content:center }
+.hub-family .device-label:last-child { background:#a6f2dc }
+.device-card { max-height:90dvh; overflow:auto }

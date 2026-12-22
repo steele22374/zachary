@@ -154,14 +154,15 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <section id="family" hidden>
 <div class="box invite">
 <h2>Invite family</h2>
-<p>Invite one browser to see and share pictures in Dream House and Frosty until you remove it. This link doesn’t allow game builds or further invites.</p>
+<p>Send a private link or show the QR code. Each member chooses a name and a four-digit PIN for family pictures and races on their devices. This does not grant parent or game build access.</p>
 <div class="actions">
 <label>Private label (optional)<input id="inviteName" maxlength="20" placeholder="e.g. Grandma’s iPad"></label>
-<button id="makeLink">Create one-use link</button>
+<button id="makeLink">Create link &amp; QR code</button>
 </div>
 <div id="newLink" hidden>
 <label>Send this link privately<input id="inviteUrl" readonly></label>
-<div class="actions"><button id="shareLink">Share link</button><button class="alt" id="copyLink">Copy link</button><button class="alt" id="hideLink">Done</button></div>
+<div class="actions"><button id="shareLink">Share link</button><button class="alt" id="copyLink">Copy link</button><button class="alt" id="showQR" aria-expanded="false">Show QR code</button><button class="alt" id="hideLink">Done</button></div>
+<div id="inviteQR" hidden style="text-align:center"><svg role="img" aria-label="One-time family invitation" style="background:white;width:min(100%,340px);display:block;margin:14px auto" shape-rendering="crispEdges"><path/></svg>Scan with the new device’s camera. The code and link share one use.</div>
 <p id="inviteHint" role="status"></p>
 </div>
 <small>Links expire in 24 hours. Copy or share before leaving this page. You can cancel unused links below.</small>
@@ -307,6 +308,10 @@ function tab(family){
 }
 function hideLink(){
  $('newLink').hidden=true
+ $('inviteQR').hidden=true
+ $('inviteQR').querySelector('path').removeAttribute('d')
+ $('showQR').textContent='Show QR code'
+ $('showQR').setAttribute('aria-expanded','false')
  $('inviteUrl').value=$('inviteHint').textContent=''
  $('makeLink').disabled=false
  delete $('newLink').dataset.ref
@@ -337,7 +342,7 @@ function roster(){
    $(id).textContent=list.length?'':'No registered browsers.'
    list.forEach((r,i)=>{
     const book=id==='roster',name=r.alias||r.label||'Unnamed browser '+(i+1)
-    const info=[r.alias&&r.label?'Nickname '+r.label:'','Last seen '+when(r.seen),
+    const info=[r.login?'Family sign-in '+r.login:'',r.alias&&r.label?'Nickname '+r.label:'','Last seen '+when(r.seen),
       r.expires?'Expires '+new Date(r.expires*1000).toLocaleDateString():'Until removed',
       book&&r.expires?'Via '+(r.builder||'Studio'):''].filter(Boolean).join(' · ')
     const row=line(id,name,book?r.pictures+(r.pictures===1?' photo':' photos'):r.linked+' linked',info)
@@ -348,7 +353,7 @@ function roster(){
       $('rename').value=r.alias||''
       verify('family-name',{target:r.ref},'Label '+name+' in Parent Hub. Clear the label to show the browser nickname.')
     })
-    const message=book?'Remove '+name+' from both books and Astra Bot races and cancel its unused link? Shared photos and runs will stay.':
+    const message=book?'Remove '+name+' from both books and Astra Bot races on all devices and cancel their unused link? Shared photos and runs will stay.':
       'Forget '+name+' for game builds? This also disconnects '+r.linked+' linked picture-book browsers.'
     control(actions,book?'Remove':'Forget',()=>verify(book?'family-remove':'family-forget',{target:r.ref},message),true)
    })
@@ -369,15 +374,23 @@ $('makeLink').onclick=async()=>{
  $('makeLink').disabled=true
  $('error').textContent=$('notice').textContent=''
  try{
-  const {pass,ref,expires}=await post('data',{action:'family-invite',label:$('inviteName').value.trim()})
+  const {pass,ref,expires,qr}=await post('data',{action:'family-invite',label:$('inviteName').value.trim()})
   if(gen!==version)return
   $('inviteName').value=''
   $('inviteUrl').value='https://steele22374.github.io/zachary/#family-invite='+pass
+  $('inviteQR').querySelector('svg').setAttribute('viewBox','0 0 '+qr.size+' '+qr.size)
+  $('inviteQR').querySelector('path').setAttribute('d',qr.path)
   $('newLink').dataset.ref=ref
   $('newLink').hidden=false
   $('inviteHint').textContent='Expires '+when(expires)
   await refreshFamily(gen)
  }catch(e){report(e);$('makeLink').disabled=!$('newLink').hidden}
+}
+$('showQR').onclick=()=>{
+ const show=$('inviteQR').hidden
+ $('inviteQR').hidden=!show
+ $('showQR').textContent=show?'Hide QR code':'Show QR code'
+ $('showQR').setAttribute('aria-expanded',String(show))
 }
 $('hideLink').onclick=hideLink
 $('inviteUrl').onfocus=()=>$('inviteUrl').select()

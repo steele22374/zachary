@@ -1,3 +1,4 @@
+import { memberTables, reader } from './members.mjs'
 import { activeReaders, roster } from './household.mjs'
 import { fingerprint } from './device.mjs'
 import { nickname } from './nickname.mjs'
@@ -44,7 +45,8 @@ export async function activity(request,env,reply){
     }
     // No persistent identifier for visitors outside the family books.
     if(typeof secret==='string'&&/^[a-f0-9]{64}$/.test(secret)){
-      const owner=await fingerprint(env.PARENT_KEY,'album:'+secret)
+      await memberTables(db)
+      const owner=await reader(db,await fingerprint(env.PARENT_KEY,'album:'+secret))
       if(await db.prepare(`SELECT 1 FROM (${activeReaders}) WHERE owner=?`).bind(owner).first()){
         await seen(db,owner,label)
       }
