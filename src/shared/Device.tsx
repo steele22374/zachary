@@ -36,23 +36,40 @@ export function NameInput({value,change}:{value:string,change:(value:string)=>vo
 
 function invitation(){return /^#family-invite=([a-f0-9]{32})$/.exec(location.hash)?.[1]}
 
+type Mode='nickname'|'accept'|'login'|'enroll'|'connected'
+
+async function familyRequest(data:Record<string,unknown>){
+  const response=await fetch(studio+'/albums',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({game:'frosty',...data})})
+  const result=await response.json()
+  if(!response.ok)throw Error(result.error||'Could not connect. Try again.')
+  return result
+}
+
 export function Device(){
   const dialog=useRef<HTMLDialogElement>(null)
   const [name,setName]=useState(deviceName)
   const [value,change]=useState(name)
-  const [code,setCode]=useState(invitation)
-  const [joined,done]=useState('')
+  const [mode,setMode]=useState<Mode>('nickname')
+  const [pin,setPin]=useState('')
+  const [confirm,setConfirm]=useState('')
   const [error,warn]=useState('')
   const [busy,pending]=useState(false)
+  const joining=mode==='accept'||mode==='enroll'
+  const family=mode!=='nickname'
+
+  function clear(){
+    setPin('');setConfirm('');warn('')
+  }
+  function open(next:Mode){
+    clear()
+    setMode(next)
+    change(deviceName())
+    dialog.current?.showModal()
+  }
   useEffect(()=>{
     function check(){
-      const pass=invitation()
-      if(!pass)return
-      setCode(pass)
-      change(deviceName())
-      warn('')
-      done('')
-      dialog.current?.showModal()
+      if(invitation())open('accept')
     }
     check()
     window.addEventListener('hashchange',check)
@@ -61,45 +78,78 @@ export function Device(){
 
   function clearLink(){
     if(invitation())history.replaceState(null,'',location.pathname+location.search+'#hub')
-    setCode(undefined)
+    clear()
+  }
+  async function signIn(){
+    open('login')
+    try{
+      const secret=localStorage.getItem(albumKey)
+      if(!secret)return
+      pending(true)
+      const result=await familyRequest({action:'profile',secret})
+      if(result.connected){
+        setMode(result.name?'connected':'enroll')
+        if(result.name)change(result.name)
+      }
+    }catch{warn('Could not check this device. Please try again.')}
+    finally{pending(false)}
   }
   async function save(){
     try{
       pending(true)
       warn('')
-      if(!code){setName(saveName(value));dialog.current?.close();return}
+      if(!family){setName(saveName(value));dialog.current?.close();return}
       const label=validatedName(value)
-      const secret=localStorage.getItem(albumKey)||(crypto.randomUUID()+crypto.randomUUID()).replaceAll('-','')
-      localStorage.setItem(albumKey,secret)
-      const response=await fetch(studio+'/albums',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({game:'frosty',action:'accept',code,secret,label})})
-      const result=await response.json()
-      if(!response.ok){warn(result.error||'Could not connect. Try again.');return}
-      setName(saveName(label))
+      if(joining&&pin!==confirm){warn('The PINs don’t match. Try again.');return}
+      const secret=mode==='login'?undefined:localStorage.getItem(albumKey)||(crypto.randomUUID()+crypto.randomUUID()).replaceAll('-','')
+      const result=await familyRequest({action:mode,code:invitation(),secret,label,pin})
+      if(result.already){warn('Already connected. Open Family sign in on the hub to check your account.');return}
+      localStorage.setItem(albumKey,result.secret||secret)
+      setName(saveName(result.name))
+      change(result.name)
       clearLink()
-      done(result.already?'Already connected!':'You’re in!')
-    }catch(e){warn(e instanceof Error && e.message.startsWith('Start with')?e.message:'Check your connection and browser storage.')}
+      setMode('connected')
+    }catch(e){warn(e instanceof Error?e.message:'Check your connection and browser storage.')}
     finally{pending(false)}
   }
   return <>
-    <button className="device-label" onClick={()=>{done('');warn('');change(deviceName());dialog.current?.showModal()}}>
-      ✎ {name||'Name this device'}</button>
+    <div className="hub-family">
+      <button className="device-label" onClick={()=>open('nickname')}>✎ {name||'Name this device'}</button>
+      <button className="device-label" onClick={signIn}>Family sign in</button>
+    </div>
     <dialog className="device-card" ref={dialog} onCancel={e=>{if(busy)e.preventDefault()}} onClose={clearLink}>
-      {joined?<><h2>{joined}</h2><p>Open either picture book and tap 💛 Family pictures.</p>
-        <a href="#dream-house">Dream House</a><a href="#frosty">Frosty</a></>:<>
-        <h2>{code?'Join the family books?':'Name this device'}</h2>
-        {code&&<p>Join on this browser to see and share pictures in Dream House and Frosty and race on the Astra Bot family board. Only join if you know who sent this link.</p>}
-        <NameInput value={value} change={change}/>
-        <p>Use a nickname, not a full name. It appears on new shared pictures, in online battles and in the parent hub for registered browsers.</p>
+      {mode==='connected'?<><h2>Welcome, {value}!</h2><p>You’re connected to the family books and races.</p>
+        <a href="#dream-house">Dream House</a><a href="#frosty">Frosty</a><a href="#chip-dash">Astra Bot</a></>:<>
+        <h2>{mode==='accept'?'Join the family':mode==='enroll'?'Set up family sign in':family?'Family sign in':'Name this device'}</h2>
+        {joining&&<p>Choose a nickname and PIN for your family pictures and races. Use them on other devices. Pick a different PIN from the parent PIN.</p>}
+        {mode==='accept'&&<p>Only join if you know who invited you.</p>}
+        {family?<>
+          <label className="hub-name">Family name
+            <input value={value} maxLength={20} onChange={e=>change(e.target.value)} autoComplete="off" placeholder="Your nickname"/>
+          </label>
+          <label className="hub-name">4-digit PIN
+            <input type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,''))}/>
+          </label>
+          {joining&&<label className="hub-name">Repeat PIN
+            <input type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={confirm} onChange={e=>setConfirm(e.target.value.replace(/\D/g,''))}/>
+          </label>}
+        </>:<>
+          <NameInput value={value} change={change}/>
+          <p>Use a nickname, not a full name. It appears on new shared pictures, online battles and the parent hub. Changing it doesn’t change your family sign-in name.</p>
+        </>}
         {error&&<p role="alert">{error}</p>}
-        <button disabled={busy||!!code&&!value.trim()} onClick={save}>{busy?'Saving…':code?'Join family books':'Save name'}</button>
+        <button disabled={busy||family&&(!value.trim()||pin.length!==4||joining&&confirm.length!==4)} onClick={save}>
+          {busy?'Please wait…':mode==='accept'?'Join family':mode==='enroll'?'Save family PIN':family?'Sign in':'Save name'}
+        </button>
       </>}
-      <button disabled={busy} className="dismiss" onClick={()=>dialog.current?.close()}>{joined?'Back to hub':'Cancel'}</button>
+      <button disabled={busy} className="dismiss" onClick={()=>dialog.current?.close()}>{mode==='connected'?'Back to hub':'Cancel'}</button>
     </dialog>
   </>
 }
 
 export function Invite({game}:{game:string}){
+  const [qr,setQR]=useState<{path:string,size:number}>()
+  const [showQR,toggleQR]=useState(false)
   const [link,setLink]=useState('')
   const [until,setUntil]=useState('')
   const [hint,say]=useState('')
@@ -112,6 +162,8 @@ export function Invite({game}:{game:string}){
         body:JSON.stringify({action,game,secret:localStorage.getItem(albumKey)})})
       const result=await response.json()
       if(!response.ok){say(result.error);return}
+      toggleQR(false)
+      setQR(result.qr)
       if(result.canceled){setLink('');say('Unused link canceled.');return}
       const url=new URL(location.pathname,location.origin)
       url.hash='family-invite='+result.pass
@@ -122,17 +174,19 @@ export function Invite({game}:{game:string}){
   }
   return <details className="invite-panel">
     <summary>Invite family</summary>
-    <p>This link lets one browser see, share and invite in both books and access the Astra Bot family board. Send it only to family.</p>
+    <p>This invitation lets one member see, share and invite in both books and access the Astra Bot family board. Send it only to family.</p>
     {link?<>
       <input readOnly aria-label="One-time invite link" value={link} onFocus={e=>e.target.select()}/>
       <small>Good for one use until {until}.</small>
       <div className="fb-actions">
+        {qr&&<button aria-expanded={showQR} onClick={()=>toggleQR(!showQR)}>{showQR?'Hide QR code':'Show QR code'}</button>}
         {navigator.share&&<button onClick={()=>navigator.share({title:'Family picture books',url:link}).catch(()=>{})}>Share link</button>}
         <button onClick={async()=>{try{await navigator.clipboard.writeText(link);say('Copied!')}catch{say('Select and copy the link above.')}}}>Copy link</button>
       </div>
-    </>:<p>Each new link replaces your previous unused link. It expires within 24 hours.</p>}
+      {qr&&showQR&&<svg role="img" aria-label="One-time family invitation" viewBox={`0 0 ${qr.size} ${qr.size}`} style={{background:'white',width:'min(100%,320px)'}} shapeRendering="crispEdges"><path d={qr.path}/></svg>}
+    </>:<p>Each new invitation replaces your previous unused link. It expires within 24 hours.</p>}
     <div className="fb-actions">
-      <button disabled={busy} onClick={()=>issue('invite')}>{link?'Replace link':'Create one-time link'}</button>
+      <button disabled={busy} onClick={()=>issue('invite')}>{link?'Replace invitation':'Create link & QR code'}</button>
       <button disabled={busy} onClick={()=>issue('cancelInvite')}>Cancel unused link</button>
     </div>
     {hint&&<p role="status">{hint}</p>}
