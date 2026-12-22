@@ -51,7 +51,10 @@ test('waiting jobs count towards the daily and monthly quotas',async()=>{
 for (const create of [true,false]) test('simulated GitHub and OpenAI '+(create?'new game':'edit'),async t=>{
   const DB=db()
   await enqueue(DB,create?{game:'',title:'Stars',author:'Becca',idea:'Collect stars'}:draft,id)
-  const row=()=>DB.prepare('SELECT * FROM jobs').first()
+  const later='b'.repeat(32)
+  await enqueue(DB,draft,later)
+  const row=()=>DB.prepare('SELECT * FROM jobs WHERE id=?').bind(id).first()
+  DB.prepare('UPDATE jobs SET stamp=unixepoch()-3600 WHERE id=?').bind(id).run()
   const file=create?'Game.tsx':'game.ts'
   const path=create?'src/menu/games.ts':'src/games/game-one/game.ts'
   let calls=0, merged=false
@@ -93,6 +96,8 @@ for (const create of [true,false]) test('simulated GitHub and OpenAI '+(create?'
   assert.equal(row().state,'Publishing')
   await processNext(config)
   assert.equal(row().state,'Live')
+  assert.equal(calls,1)
+  assert.equal(DB.prepare('SELECT state FROM jobs WHERE id=?').bind(later).first().state,'Queued')
 })
 
 test('trust, revoke, expire and rotate without storing the password in the cookie',async()=>{
@@ -637,6 +642,7 @@ test('simultaneous submissions wait in order, with private status and one active
   assert.equal((await call('parent-data',{action:'queue'},trusted)).status,403)
   const order=db.prepare('SELECT id FROM jobs ORDER BY rowid').all().results.map(j=>j.id)
   assert.deepEqual((await pending()).map(q=>q.id),order)
+  assert.equal((await pending())[0].preview,draft.idea)
   const [first,second,last]=order
   assert.deepEqual(await status(last),{state:'Queued',position:3,kind:'Edit',hold:null})
   db.exec("UPDATE jobs SET stamp=unixepoch()-7200")

@@ -446,6 +446,11 @@ function showQueue(entries){
    const status=item.hold||(waiting?(item.position===1?'Up next':'Waiting'):item.state)
    const game=item.title||gameName(item)
    const row=line('lineup',item.position+'. '+game,status,(item.kind==='Edit'?'Update':'New game')+' · '+(item.sender||'Studio'))
+   if(item.preview){
+     const excerpt=document.createElement('small')
+     excerpt.textContent=item.preview
+     row.firstChild.append(document.createElement('br'),excerpt)
+   }
    if(!waiting)row.classList.add('active')
    const link=document.createElement('a')
    link.textContent='View status ↗'

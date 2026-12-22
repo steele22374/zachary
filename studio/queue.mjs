@@ -32,7 +32,8 @@ export async function place(db,id){
 
 // Only the authenticated parent may see the other requests.
 export async function queue(db){
-  return (await db.prepare(`SELECT q.id,q.state,position,hold,c.game,c.title,c.kind,p.sender
+  return (await db.prepare(`SELECT q.id,q.state,position,hold,c.game,c.title,c.kind,p.sender,
+    CASE WHEN length(p.idea)>85 THEN substr(p.idea,1,84)||'…' ELSE p.idea END AS preview
     FROM (${positions}) q LEFT JOIN charges c USING(id) LEFT JOIN prompt_log p USING(id)
     ORDER BY position`).all()).results
 }
