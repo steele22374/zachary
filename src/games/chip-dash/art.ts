@@ -1,0 +1,246 @@
+import { hazards, isPower, type Item, type Power } from './game.ts'
+
+export type Pen = CanvasRenderingContext2D
+const ink = '#090e32'
+export const colors = { Flight: '#42edff', Shield: '#8d9bff', Magnet: '#ff69ac', Smash: '#ff864e', Double: '#baff56' }
+
+function box(c: Pen, x: number, y: number, w: number, h: number, r: number, fill: string, border = 0) {
+  c.beginPath()
+  c.roundRect(x, y, w, h, r)
+  c.fillStyle = fill
+  c.fill()
+  if (border) { c.strokeStyle = ink; c.lineWidth = border; c.stroke() }
+}
+function line(c: Pen, color: string, size: number, ...points: number[]) {
+  c.beginPath()
+  c.moveTo(points[0], points[1])
+  for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i + 1])
+  c.strokeStyle = color
+  c.lineWidth = size
+  c.stroke()
+}
+function disc(c: Pen, x: number, y: number, radius: number, fill: string) {
+  c.beginPath()
+  c.arc(x,y,radius,0,Math.PI*2)
+  c.fillStyle = fill
+  c.fill()
+}
+
+export function sparkle(c: Pen, x: number, y: number, size: number) {
+  c.save()
+  c.translate(x,y)
+  c.scale(size,size)
+  c.fillStyle = '#fffedf'
+  c.fill(new Path2D('M0 -1Q.05 -.05 .8 0Q.05 .05 0 1Q-.05 .05 -.8 0Q-.05 -.05 0 -1'))
+  c.restore()
+}
+
+// Each limb has two moving joints. Anchor at the shoes for both the runner and the cover pose.
+export function android(c: Pen, time: number, air = 0, flight = false, ghost = false) {
+  const phase = time * .28
+  const wave = Math.sin(phase)
+  const blue = ghost ? '#df63ff' : '#3275fd'
+  const ice = ghost ? '#ffc7fe' : '#adcefa'
+  const light = ghost ? '#ff96f1' : '#45ffff'
+  c.save()
+  c.lineJoin = c.lineCap = 'round'
+  if (air && !flight) {
+    c.translate(0,-32)
+    const trick = Math.floor((time - air) / 110) % 3
+    const progress = Math.min(1,Math.max(0,(air-8)/32))
+    if (trick === 2) c.scale(Math.cos(progress*Math.PI*2),1)
+    else c.rotate((trick ? -1 : 1)*Math.PI*2*progress)
+    c.translate(0,32)
+  }
+  c.translate(0, air ? 0 : -Math.abs(wave) * 3)
+  if (flight) {
+    for (const x of [-17, 3]) {
+      line(c,'#1d92ff',10,x,-21,x-8,6+wave*5)
+      line(c,'#7fffff',6,x,-21,x-10,12-wave*5)
+      line(c,'white',3,x,-21,x-6,1)
+    }
+  }
+  function limb(side: number) {
+    const stride = air ? (flight ? .35 : .8) * side : wave * side
+    const raised = air ? 6 : Math.max(0,Math.cos(phase)*side)*10
+    const foot = stride * 19 - raised * .65
+    const heel = -5 - Math.abs(stride) * 3 - raised
+    const knee = stride * 8 + 4
+    const suit = side > 0 ? 'white' : '#7599de'
+    line(c,ink,10,0,-22,knee,-15-raised,foot,heel)
+    line(c,blue,5,0,-22,knee,-15-raised,foot,heel)
+    c.save()
+    c.translate(foot,heel)
+    c.rotate(.38 - stride * .6)
+    box(c,-6,-6,17,11,4,suit,2.4)
+    box(c,-6,1,18,4,2,blue,1.5)
+    c.restore()
+    const hand = -stride * 21 - 1
+    line(c,ink,10,0,-35,hand*.75-5,-26,hand,-31+stride*4)
+    line(c,blue,5,0,-35,hand*.75-5,-26,hand,-31+stride*4)
+    box(c,hand-6,-37+stride*4,12,12,5,suit,2.4)
+    box(c,hand-5,-30+stride*4,10,4,2,ice)
+  }
+  limb(-1)
+  c.save()
+  c.rotate(.27)
+  box(c,-19,-37,14,21,5,blue,3)
+  box(c,-18,-32,5,8,2,light)
+  box(c,-16,-40,22,21,7,ice,3)
+  box(c,-13,-39,18,14,5,'white')
+  box(c,-3,-34,7,7,2,blue)
+  c.restore()
+  const tail = Math.sin(time*.24)*3
+  line(c,ink,9,4,-40,-18,-41,-30,-47+tail,-48,-45-tail)
+  line(c,'#ff315f',6,4,-40,-18,-41,-30,-47+tail,-48,-45-tail)
+  line(c,'#ff9a72',1.6,-14,-43,-30,-49+tail,-45,-47-tail)
+  line(c,'#ff315f',4,-12,-41,-26,-38,-38,-40+tail)
+  limb(1)
+  c.translate(6,-54)
+  c.rotate(air ? -.13 : .09+wave*.04)
+  line(c,ink,3,-11,-12,-17,-22)
+  disc(c,-17,-22,4,ink)
+  disc(c,-17,-22,2.6,'#ff416f')
+  box(c,-22,-17,44,33,14,ice,3)
+  box(c,-21,-16,42,25,13,'#fff')
+  box(c,-14,-10,38,22,10,blue,2)
+  box(c,-12,-9,35,19,9,ink)
+  line(c,'#283963',2,-6,-6,15,-6)
+  for (const x of [-2,13]) {
+    c.shadowColor = light
+    c.shadowBlur = 7
+    box(c,x,-4,4.8,10,2.4,light)
+    c.shadowBlur = 0
+  }
+  disc(c,-17,2,8,ink)
+  disc(c,-17,2,6.2,blue)
+  disc(c,-17,2,3,light)
+  line(c,blue,2.6,-7,-13,0,-13)
+  c.restore()
+}
+
+export function chip(c: Pen, t: number) {
+  c.save()
+  c.rotate(.16*Math.sin(t))
+  c.scale(.82+.18*Math.cos(t),1)
+  for (const i of [-7,0,7]) {
+    box(c,-16,i-2,32,4,1,'#ffe575',1)
+    box(c,i-2,-16,4,32,1,'#ffe575',1)
+  }
+  box(c,-12,-12,24,24,4,'#ff9d16',2)
+  box(c,-11,-11,22,19,3,'#fff697')
+  box(c,-8,-8,16,16,3,'#c3570e')
+  box(c,-6,-6,12,12,2,'#ffcd16')
+  line(c,'white',2,-6,-1,-6,-6,0,-6)
+  c.restore()
+}
+function power(c: Pen, kind: Power, t: number) {
+  const color = colors[kind]
+  c.translate(0,Math.sin(t)*4)
+  c.shadowBlur = 17
+  c.shadowColor = color
+  disc(c,0,0,25,color)
+  c.shadowBlur = 0
+  disc(c,0,0,21,ink)
+  c.fillStyle = color
+  if (kind === 'Flight') {
+    for (const y of [-7,3]) line(c,color,5,-11,y+6,0,y-2,11,y+6)
+  } else if (kind === 'Shield') {
+    c.fill(new Path2D('M0 -14L12 -9Q12 7 0 15Q-12 7 -12 -9Z'))
+    line(c,'white',2,-7,-5,0,-9)
+  } else if (kind === 'Smash') c.fill(new Path2D('M1 -15H12L3 -2H11L-7 16L-3 3H-12Z'))
+  else if (kind === 'Magnet') {
+    line(c,color,7,-9,-8,-9,5,-4,10,4,10,9,5,9,-8)
+    for (const x of [-9,9]) box(c,x-3.5,-12,7,6,1,'white')
+  } else {
+    c.font = '22px "Lilita One", sans-serif'
+    c.textAlign = 'center'
+    c.fillText('2×',0,8)
+  }
+  sparkle(c,16,-16,7)
+}
+
+export function drawItem(c: Pen, item: Item, x: number, floor: number, tick: number) {
+  const { kind, y } = item
+  c.save()
+  c.translate(x, floor - y)
+  c.lineJoin = c.lineCap = 'round'
+  const t = tick * .075
+  const red = '#ff3359'
+  if (kind === 'chip') chip(c,t+item.x)
+  else if (isPower(kind)) power(c,kind,t)
+  else {
+    const [w,h] = hazards[kind]
+    c.translate(0,-h)
+    if (kind === 'car') {
+      box(c,-26,0,60,34,14,red,3)
+      box(c,-22,4,50,20,9,ink)
+      line(c,'#86ddff',3,-15,15,-8,7)
+      box(c,-47,16,94,23,8,red,3)
+      box(c,-44,18,87,4,2,'#ff9885')
+      box(c,-46,21,14,8,3,'#fff4a2')
+      box(c,28,11,20,5,2,ink)
+      for (const dx of [-25,26]) {
+        disc(c,dx,35,12,ink)
+        disc(c,dx,35,7,'#8498dc')
+        disc(c,dx,35,3,ink)
+      }
+    } else if (kind === 'drone') {
+      c.translate(0,Math.sin(t)*4)
+      for (const dx of [-23,23]) {
+        box(c,dx-5,5,10,17,4,red,3)
+        box(c,dx-17,2,34,3,1,'#bac9f1')
+        disc(c,dx+Math.cos(t*6)*16,3,2,'white')
+      }
+      box(c,-22,11,44,27,11,red,3)
+      box(c,-17,17,34,13,6,ink)
+      line(c,red,3,-11,21,-6,24, -4,24)
+      line(c,red,3,11,21,6,24,4,24)
+    } else if (kind === 'piano') {
+      box(c,-34,0,68,71,3,'#39264b',4)
+      box(c,-28,6,56,24,4,'#673767',2)
+      box(c,-36,33,72,19,2,'#fffcde',3)
+      for (let i=-29;i<32;i+=8) {
+        box(c,i,34,1,17,0,ink)
+        if (i!==-13 && i!==19) box(c,i-2,34,5,10,0,ink)
+      }
+      line(c,'#ffc144',3,-7,66,-7,62,7,62,7,66)
+      c.fillStyle='#ffbd57'
+      c.font='bold 23px serif'
+      c.fillText('♫',-10,25)
+    } else if (kind === 'card') {
+      c.rotate(Math.sin(t)*.12)
+      box(c,-23,0,46,65,6,'white',3)
+      c.fillStyle=red
+      c.font='bold 16px serif'
+      c.fillText('A',-18,17)
+      c.font='34px serif'
+      c.fillText('♥',-15,46)
+    } else if (kind === 'bot') {
+      box(c,-20,30,40,24,8,ink)
+      box(c,-26,2,52,38,10,red,3)
+      box(c,-21,8,42,19,6,ink)
+      for(const dx of [-1,1]) line(c,'#ff5a4b',5,dx*6,19,dx*14,15)
+      line(c,'white',3,-6,34,6,34)
+    } else if (kind === 'cone') {
+      line(c,ink,6,-16,45,0,3,16,45,-16,45)
+      c.fillStyle='#ff6732'
+      c.fill()
+      box(c,-10,23,20,8,1,'white')
+      box(c,-21,41,42,8,2,red,2)
+    } else if (kind === 'bin') {
+      box(c,-22,4,44,56,5,'#469e98',4)
+      box(c,-27,0,54,10,3,'#8af2c9',3)
+      for(const i of [-12,0,12]) line(c,ink,3,i,19,i,50)
+    } else {
+      for(const i of [-25,25]) box(c,i-5,10,10,46,2,'#6877ac',3)
+      box(c,-39,5,78,29,2,'white',3)
+      for(let i=-34;i<=24;i+=18) line(c,red,9,i,29,i+9,10)
+    }
+    // Warning lamps distinguish obstacles from pickups against any skyline.
+    c.shadowColor=red
+    c.shadowBlur=9
+    box(c,-w/2+3,h-3,w-6,4,2,red)
+  }
+  c.restore()
+}

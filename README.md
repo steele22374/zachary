@@ -4,6 +4,14 @@
 
 Tap a tile to play. The house button returns to the hub. Purple vs Red starts in same-device mode and keeps your local board while the page stays open.
 
+## [Chip Dash](https://steele22374.github.io/zachary/#chip-dash) by Dad
+
+Tap the name on the title screen to switch runners, then start a run. Tap anywhere on the course or press Space to jump. Follow the gold chips, run under high drones and cards, and tap again in midair when Flight is active. Shield absorbs one hit, Smash breaks obstacles, Magnet attracts chips and Double doubles their value. The city changes every 250 metres.
+
+The leaderboard ranks distance first and chips second. **On device** keeps each nickname’s best, and **Recent** keeps the last 30 finishes. Choose **Replay** to watch a run or **Race ghost** to chase its pink robot. Each recording contains the course seed and timed taps. Both runners have their own chips and powers.
+
+For different devices, join each browser through **Parent Hub → Family**. Existing family picture book members are already connected. Choose **Post to family** to share a run, then **Leaderboard → Family** on another device to race it. The family board keeps the best verified run per nickname per browser and shows the top 50. Use **Unshare** on the original browser to remove it. Runs over 30 minutes are local only.
+
 ## Play Purple vs Red online
 
 1. Both players open Purple vs Red and tap Play online. One chooses Start a game as Purple.

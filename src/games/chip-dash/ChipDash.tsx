@@ -1,0 +1,271 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { GameControls } from '../../shared/types'
+import { SoundButton } from '../../shared/SoundButton'
+import { Icon } from '../../shared/Icons'
+import { note } from '../../shared/audio'
+import { colors } from './art'
+import { effects, paint, title, type Scene } from './scene'
+import { leaders, metres, playTick, powers, rank, record, start, step, type Recording } from './game'
+import { archive, family, library, save, type Shared } from './recordings'
+import './dash.css'
+
+export function Cover() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => { title(canvas.current!.getContext('2d')!, 1060, 500, 1, true) }, [])
+  return <canvas ref={canvas} width="1060" height="500" style={{width:'100%',height:'100%'}}/>
+}
+function Cup() {
+  return <svg viewBox="0 0 32 32" aria-hidden="true" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round" fill="none">
+    <path d="M9 7H2Q2 17 12 17M23 7H30Q30 17 20 17M16 20V27M8 28H24"/>
+    <path fill="#ffdb4d" d="M7 4H25Q25 21 16 21T7 4Z"/>
+    <path fill="currentColor" stroke="none" d="M16 7L17.5 10L21 10.5L18 13L19 16L16 14L13 16L14 13L11 10.5L14.5 10Z"/>
+  </svg>
+}
+type Mode = 'title' | 'play' | 'pause' | 'over' | 'board' | 'name' | 'help'
+type Tab = 'Family' | 'On device' | 'Recent'
+type Match = Scene & { tape?: Recording, watch: boolean, tapped: boolean }
+function match(tape?: Recording, watch = false): Match {
+  const seed = tape?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]
+  return { run: start(seed), ghost: tape && !watch ? start(seed) : undefined,
+    tape, watch, tapped: false, sparks: [], text: '', until: 0, crash: 0, district: 0 }
+}
+function Chips({ count }: { count: number }) {
+  return <span className="cd-gold" aria-label={count+' chips'}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="#ffcd23" stroke="currentColor" strokeWidth="2.5">
+      <path d="M6 0V24M12 0V24M18 0V24M0 6H24M0 12H24M0 18H24"/>
+      <rect x="3" y="3" width="18" height="18" rx="3" fill="#cb6711"/>
+      <rect x="8" y="8" width="8" height="8" rx="1"/>
+    </svg> {count}
+  </span>
+}
+function Score({ tape }: { tape: Recording }) {
+  return <span>{metres(tape.ticks)} m <Chips count={tape.chips}/></span>
+}
+function raceResult(run: Recording, target: Recording) {
+  const result = rank(run,target)
+  return result < 0 ? 'Ghost beaten!' : result > 0 ? 'Ghost wins!' : 'Dead heat!'
+}
+const tips = { Flight:'Tap again in the air to fly', Shield:'Block one hit', Magnet:'Pull in nearby chips', Smash:'Break through obstacles', Double:'Get two chips for one' }
+
+export default function ChipDash(controls: GameControls) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const session = useRef<Match | null>(null)
+  const [profile,setProfile] = useState(library)
+  const { name, runs } = profile
+  const [mode, show] = useState<Mode>('title')
+  const [draft, change] = useState('')
+  const [tab, select] = useState<Tab>('On device')
+  const [remote, remoteSet] = useState<Shared[]>([])
+  const [busy, wait] = useState(false)
+  const [message, say] = useState('')
+  const [stored, setStored] = useState(true)
+  const [, redraw] = useState(0)
+  const game = session.current
+  const tape = game?.tape
+  const run = game?.run
+  const bests = useMemo(()=>leaders(runs),[runs])
+  const entries: Shared[] = tab === 'Family' ? remote : tab === 'Recent' ? runs.slice(0,30) : bests
+  const best = bests.find(t => t.name.toLowerCase() === name.toLowerCase())
+  const newBest = best && best === runs[0] && !runs.slice(1).some(t =>
+    t.name.toLowerCase() === name.toLowerCase() && !rank(t,best))
+  const live = mode === 'play'
+
+  function update(player: string, list: Recording[]) {
+    setProfile({name:player, runs:list})
+    setStored(save(player,list))
+  }
+  function launch(target?: Recording, watch = false) {
+    session.current = match(target, watch)
+    note(330,660,.15)
+    say('')
+    show('play')
+    redraw(0)
+  }
+  function menu() { say(''); show('title') }
+  async function sync(action: 'share'|'remove'|'list', target?: Recording) {
+    wait(true)
+    say('')
+    try {
+      const result = await family(action,target)
+      if (action==='share') say(result.saved ? 'Posted to the family board!' : 'Your family best is already there.')
+      else remoteSet(action==='remove' ? (await family('list')).entries : result.entries)
+    } catch(e) {
+      say(e instanceof Error && e.name==='Error' ? e.message : 'Can’t reach the family board. Try again when online.')
+    } finally { wait(false) }
+  }
+  function board(next: Tab) {
+    show('board')
+    select(next)
+    say('')
+    if (next==='Family') { remoteSet([]); void sync('list') }
+  }
+
+  useEffect(() => {
+    const el = canvas.current!
+    if (live) el.focus()
+    const c = el.getContext('2d')!
+    const m = session.current
+    let last = performance.now()
+    let accumulator = 0
+    let id = 0
+    let active = true
+    let width = 0, height = 0
+    const inRace = live || mode==='pause' || mode==='over'
+    function resize() {
+      const ratio = Math.min(2,devicePixelRatio)
+      const w = el.clientWidth, h = el.clientHeight
+      if (!w || !h) return
+      el.width = Math.round(w*ratio)
+      el.height = Math.round(h*ratio)
+      const scale = inRace ? Math.min(w/(w<h ? 590 : 780),h/495) : h/540
+      width = w/scale
+      height = h/scale
+      c.setTransform(scale*ratio,0,0,scale*ratio,0,0)
+      draw(last)
+    }
+    function draw(now: number) {
+      if (m && inRace) paint(c,width,height,m)
+      else title(c,width,height,now*.045)
+    }
+    function frame(now: number) {
+      if (!active) return
+      if (live && m) {
+        accumulator += Math.min(100,now-last)
+        while (accumulator >= 1000/60) {
+          accumulator -= 1000/60
+          if (m.watch && m.tape) playTick(m.run,m.tape)
+          else step(m.run,m.tapped)
+          m.tapped=false
+          if (m.ghost && m.tape && !m.crash) playTick(m.ghost,m.tape)
+          effects(m)
+          if (m.crash >= 30 || (!m.run.dead && m.watch && m.tape && m.run.tick>=m.tape.ticks)) {
+            draw(now)
+            if (!m.watch) update(name,archive(record(m.run,name),runs))
+            show('over')
+            return
+          }
+          if (m.run.tick%4===0 || m.run.events.length) redraw(m.run.tick)
+        }
+      }
+      last = now
+      draw(now)
+      id = requestAnimationFrame(frame)
+    }
+    function pause() { if (live) { active=false; show('pause') } }
+    function visibility() { if (document.hidden) pause() }
+    function keys(e: KeyboardEvent) {
+      if (e.repeat || e.target instanceof HTMLInputElement || document.querySelector('dialog[open]')) return
+      if (e.code==='Escape' || e.code==='KeyP') {
+        if (live) pause()
+        else if (mode==='pause') show('play')
+        else menu()
+      }
+      if (e.code!=='Space' && e.code!=='ArrowUp') return
+      if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) return
+      e.preventDefault()
+      if (live && m) m.tapped=true
+      if (mode==='title') launch()
+    }
+    const observer = new ResizeObserver(resize)
+    observer.observe(el)
+    resize()
+    if (live || (mode==='title' && !matchMedia('(prefers-reduced-motion: reduce)').matches)) id=requestAnimationFrame(frame)
+    window.addEventListener('keydown',keys)
+    window.addEventListener('blur',pause)
+    window.addEventListener('hashchange',pause)
+    document.addEventListener('visibilitychange',visibility)
+    return () => {
+      cancelAnimationFrame(id)
+      observer.disconnect()
+      window.removeEventListener('keydown',keys)
+      window.removeEventListener('blur',pause)
+      window.removeEventListener('hashchange',pause)
+      document.removeEventListener('visibilitychange',visibility)
+    }
+  },[mode,name,runs,live])
+
+  const leaderboard = <button className="cd-button" onClick={()=>board('On device')}><Cup/> Leaderboard</button>
+  const notice = <>{message && <p role="status">{message}</p>}{!stored && <p>Storage unavailable. Runs will last until you reload.</p>}</>
+  return <main className="cd">
+    <canvas tabIndex={-1} ref={canvas} aria-label="Chip Dash city course" onPointerDown={e=>{
+      if (live && game && e.button===0) { e.preventDefault(); game.tapped=true; canvas.current?.focus() }
+    }}/>
+    <header onClickCapture={e=>{ if (live && (e.target as Element).closest('.idea-wand')) show('pause') }}>
+      <a className="circle" href="#hub" aria-label="Home" onClick={()=>{if(live) show('pause')}}><Icon name="home"/></a>
+      <span/>
+      {!live && mode==='title' && <button className="circle" aria-label="How to play" onClick={()=>show('help')}>?</button>}
+      <SoundButton {...controls}/>
+      {live && <button className="circle" aria-label="Pause" onClick={()=>show('pause')}>Ⅱ</button>}
+    </header>
+    {mode==='title' && <div className="cd-start">
+      <h1><span>CHIP</span> <span>DASH</span></h1>
+      <div className="cd-launch">
+        <button className="cd-player" onClick={()=>{change(name);show('name')}}> <span>{name}</span> ✎ {best && <b>★ {metres(best.ticks)} m</b>}</button>
+        <button className="cd-button cd-go" onClick={()=>launch()}><Icon name="play"/> Start run</button>
+        {leaderboard}
+      </div>
+    </div>}
+    {live && game && run && <section className="cd-hud">
+      <div>{Math.floor(run.x/20)} m <Chips count={run.chips}/></div>
+      {tape && <strong>{game.watch?'Replay':game.ghost?.dead?'Passed':'Ghost'} · {tape.name} · {metres(tape.ticks)} m</strong>}
+      <aside>{powers.filter(p=>run.timers[p]).map(p=><b key={p} style={{color:colors[p]}}>{p} {Math.ceil(run.timers[p]/60)}s</b>)}</aside>
+      {!game.watch && run.tick>71 && run.tick<111 && !run.taps.length && <p>Tap to jump!</p>}
+    </section>}
+    {mode!=='title' && !live && <section className="cd-shade"><div className="cd-panel" key={mode}>
+      <button className="cd-close" aria-label="Back to title" onClick={menu}>×</button>
+      {mode==='name' && <form onSubmit={e=>{
+        e.preventDefault()
+        update(draft.trim(),runs)
+        menu()
+      }}>
+        <h2>Who's running?</h2>
+        <input aria-label="Runner nickname" placeholder="Nickname" value={draft} onChange={e=>change(e.target.value)} maxLength={20} autoFocus onFocus={e=>e.target.select()}/>
+        <p>Use a nickname, up to 20 letters or numbers.</p>
+        <div className="cd-row">{bests.map(t=><button className="cd-mini" key={t.name} type="button" onClick={()=>change(t.name)}>{t.name}</button>)}</div>
+        <button className="cd-button cd-go" disabled={!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .’'_\u002D]*$/u.test(draft.trim())}>Ready</button>
+      </form>}
+      {mode==='help' && <>
+        <h2>How to play</h2>
+        <p>Tap or press Space to jump. Follow the gold chips over obstacles or run under high ones. Go as far as you can!</p>
+        {powers.map(p=><p key={p}><b style={{color:colors[p]}}>{p}</b> · {tips[p]}</p>)}
+        <p>Pick a run on the leaderboard to race its pink ghost on the same course.</p>
+        <button className="cd-button cd-go" onClick={()=>launch()}>Start run</button>
+      </>}
+      {mode==='pause' && <>
+        <h2>Paused</h2>
+        <button className="cd-button cd-go" onClick={()=>show('play')}>Resume</button>
+        <button className="cd-button" onClick={menu}>End run</button>
+      </>}
+      {mode==='over' && game && run && <>
+        <h2>{game.watch?'Replay finished':tape?raceResult(runs[0],tape):newBest?'New best!':'Run complete'}</h2>
+        <p className="cd-score">{game.watch?tape?.name:name} · <Score tape={record(run,name)}/></p>
+        {tape && !game.watch && <p>Ghost · {tape.name} · <Score tape={tape}/></p>}
+        <button className="cd-button cd-go" onClick={()=>launch(tape)}>{game.watch?'Race ghost':tape?'Race again':'Run again'}</button>
+        <div className="cd-row">
+          <button className="cd-mini" onClick={()=>launch(game.watch?tape:runs[0],true)}>Replay</button>
+          {!game.watch && <button className="cd-mini" onClick={()=>launch(runs[0])}>Race ghost</button>}
+          {!game.watch && <button className="cd-mini" disabled={busy} onClick={()=>sync('share',runs[0])}>Post to family</button>}
+        </div>
+        {notice}{leaderboard}
+      </>}
+      {mode==='board' && <>
+        <h2>Leaderboard</h2>
+        <div className="cd-row">{(['On device','Family','Recent'] as Tab[]).map(t=>
+          <button key={t} className="cd-mini" aria-pressed={tab===t} disabled={busy} onClick={()=>board(t)}>{t}</button>)}</div>
+        <p>{tab==='Recent'?'Last 30 runs on this device':'Longest run wins. Chips break ties.'}</p>
+        {busy && <p>Connecting…</p>}{notice}
+        {!entries.length && !busy && !message && <p>{tab==='Family'?'Post a run to start the family board.':'Go for a run to record your first ghost!'}</p>}
+        {entries.map((t,i)=><div className="cd-entry" key={i}>
+          <div><b>{tab!=='Recent' && (i+1)+'. '}{t.name}</b> <Score tape={t}/></div>
+          <div className="cd-row">
+            <button className="cd-mini" onClick={()=>launch(t)}>Race ghost</button>
+            <button className="cd-mini" onClick={()=>launch(t,true)}>Replay</button>
+            {tab!=='Family' ? <button className="cd-mini" disabled={busy} onClick={()=>sync('share',t)}>Post to family</button> :
+              t.mine && <button className="cd-mini" disabled={busy} onClick={()=>sync('remove',t)}>Unshare</button>}
+          </div>
+        </div>)}
+        <button className="cd-button" onClick={menu}>Back</button>
+      </>}
+    </div></section>}
+  </main>
+}
