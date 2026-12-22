@@ -11,7 +11,7 @@ function db() {
     batch(statements){
       sql.exec('BEGIN')
       try{
-        const results=statements.map(stmt=>stmt.run())
+        const results=statements.map(stmt=>stmt.all())
         sql.exec('COMMIT')
         return results
       }catch(error){sql.exec('ROLLBACK');throw error}
@@ -826,4 +826,151 @@ test('canceling a waiting resume does not refund the original generation or eras
   const after=await (await call('parent-data',{...cancel,expected:'Resuming'})).json()
   assert.equal(after.usage.dailyUsed,1)
   assert.equal(db.prepare('SELECT usd FROM charges').first().usd,0.8)
+})
+
+test('parents edit a queued update in place, with a private history and unchanged order, quota and model',async t=>{
+  const {call,config,key,cookie,pin}=await household()
+  const session=cookie(await call('parent-login',{pin}))
+  const trusted=cookie(await call('trust',{key}))
+  const parent=data=>call('parent-data',data,session)
+  const db=config.DB,other='b'.repeat(32)
+  const original='Add a star. '.repeat(20).trim()
+  await call('build',{id:other,draft,key})
+  await call('build',{id,draft:{...draft,idea:original,author:'Becca'},label:'Green Fox',key})
+  await parent({action:'queue-move',target:id,expected:'Queued',neighbor:other,direction:'up'})
+  const report=async()=>(await parent({})).json()
+  const before=await report()
+  const job=()=>db.prepare('SELECT rowid,stamp,payload FROM jobs WHERE id=?').bind(id).first()
+  const saved=job()
+  const open={action:'queue-open',target:id}
+  assert.equal((await call('parent-data',open,trusted)).status,403)
+  const {token,idea}=await (await parent(open)).json()
+  assert.equal(idea,original)
+  assert.equal((await parent(open)).status,409)
+  assert.equal((await parent({action:'queue-cancel',expected:'Queued',target:id})).status,409)
+  const status=async()=>(await (await call('status',{id})).json())
+  assert.deepEqual(await status(),{kind:'Edit',state:'Queued',position:1,hold:'Being edited'})
+  t.mock.method(globalThis,'fetch',async()=>{throw Error('No generation during edit')})
+  await processNext(config)
+  assert.equal(globalThis.fetch.mock.callCount(),0)
+  const updated='Make it a gold star.'
+  const save={action:'queue-save',target:id,token,idea:updated,game:'other',author:'Zachary',title:'Change',ai:{model:'other'}}
+  assert.equal((await call('parent-data',save,trusted)).status,403)
+  for(const text of [' ',original,'a'.repeat(1201),'Add realistic violence']){
+    assert.equal((await parent({...save,idea:text})).status,400)
+  }
+  assert.deepEqual(job(),saved)
+  assert.equal((await parent(save)).status,200)
+  assert.equal((await parent(save)).status,409)
+  assert.deepEqual(JSON.parse(job().payload),{...JSON.parse(saved.payload),idea:updated})
+  assert.equal(job().rowid,saved.rowid)
+  assert.equal(job().stamp,saved.stamp)
+  assert.deepEqual(await status(),{kind:'Edit',state:'Queued',position:1,hold:null})
+  const after=await report()
+  assert.deepEqual(after.usage,before.usage)
+  assert.deepEqual(after.queue.map(r=>r.id),[id,other])
+  assert.equal(after.queue[0].preview,updated)
+  assert.equal(after.queue[0].sender,'Green Fox')
+  assert.equal(after.prompts.find(p=>p.id===id).idea,updated)
+  assert.equal(after.revisions.length,1)
+  assert.equal(after.revisions[0].idea,original)
+})
+
+test('queued new game edits update the title everywhere and the model receives only the saved wording',async t=>{
+  const {call,config,key,pin}=await household()
+  const parent=async data=>call('parent-data',{pin,target:id,...data})
+  await call('build',{key,id,draft:{game:'',author:'Zachary',title:'Moon',idea:'Find a moon'}})
+  await parent({action:'limits',dailyLimit:0,monthlyLimit:0,budget:1,paused:true})
+  const {token}=await (await parent({action:'queue-open'})).json()
+  const edit={action:'queue-save',token,idea:'Find a comet',title:'Comets'}
+  for(const title of ['','a'.repeat(51),'<>','casino']){
+    assert.equal((await parent({...edit,title})).status,400)
+  }
+  assert.equal((await parent(edit)).status,200)
+  const report=await (await parent({})).json()
+  assert.equal(report.catalog[0].title,'Comets')
+  assert.equal(report.rows[0].title,'Comets')
+  assert.equal(report.prompts[0].title,'Comets')
+  assert.equal(report.queue[0].title,'Comets')
+  assert.equal(report.queue[0].hold,'Paused by a parent')
+  assert.equal(report.revisions[0].title,'Moon')
+  assert.equal(report.usage.dailyUsed,1)
+  await parent({action:'limits',budget:1,paused:false})
+  let sent
+  t.mock.method(globalThis,'fetch',async(url,opts)=>{
+    if(url.endsWith('/commits/main'))return Response.json({sha:'main',commit:{tree:{sha:'tree'}}})
+    if(url.includes('/git/trees/'))return Response.json({tree:[]})
+    sent=JSON.parse(JSON.parse(opts.body).input).idea
+    return Response.json({},{status:403})
+  })
+  await processNext(config)
+  assert.equal(sent,'Comets — Find a comet')
+})
+
+test('discarded, expired and stale editors cannot overwrite a new edit or a started request',async()=>{
+  const {call,config,key,pin}=await household()
+  const parent=data=>call('parent-data',{pin,target:id,...data})
+  const open=async()=> (await (await parent({action:'queue-open'})).json()).token
+  const save=token=>parent({action:'queue-save',token,idea:'Changed'})
+  await call('build',{key,id,draft})
+  const discarded=await open()
+  await parent({action:'queue-discard',token:discarded})
+  assert.equal((await save(discarded)).status,409)
+  const expired=await open()
+  config.DB.exec('UPDATE queue_holds SET expires=0')
+  assert.equal((await save(expired)).status,409)
+  const current=await open()
+  await parent({action:'queue-discard',token:expired})
+  assert.equal((await save(expired)).status,409)
+  assert.equal((await save(current)).status,200)
+  const token=await open()
+  for(const state of ['Resuming','Building','Testing','Publishing','Live','Canceled']){
+    config.DB.prepare('UPDATE jobs SET state=?').bind(state).run()
+    assert.equal((await save(token)).status,409)
+    assert.equal((await parent({action:'queue-open'})).status,409)
+  }
+  assert.equal(config.DB.prepare('SELECT count(*) AS n FROM prompt_revisions').first().n,1)
+})
+
+test('a failed edit rolls back the entire revision and leaves the editor available for retry',async()=>{
+  const {call,config,key,pin}=await household()
+  const db=config.DB
+  const parent=data=>call('parent-data',{pin,target:id,...data})
+  await call('build',{key,id,draft:{game:'',title:'Stars',author:'Becca',idea:'Collect stars'}})
+  const {token}=await (await parent({action:'queue-open'})).json()
+  const save=()=>parent({action:'queue-save',token,idea:'Collect gems',title:'Gems'})
+  db.exec("CREATE TRIGGER fail_save BEFORE UPDATE ON charges BEGIN SELECT RAISE(ABORT,'test interruption'); END")
+  assert.equal((await save()).ok,false)
+  const {queue,prompts,revisions}=await (await parent({})).json()
+  assert.equal(queue[0].title,'Stars')
+  assert.equal(queue[0].hold,'Being edited')
+  assert.equal(prompts[0].idea,'Collect stars')
+  assert.equal(revisions.length,0)
+  assert.equal(JSON.parse(db.prepare('SELECT payload FROM jobs').first().payload).title,'Stars')
+  db.exec('DROP TRIGGER fail_save')
+  assert.equal((await save()).status,200)
+})
+
+test('a worker that read the old payload must defer if a parent saved before it claimed the request',async t=>{
+  const {call,config,key,pin}=await household()
+  await call('build',{key,id,draft})
+  const db=config.DB,prepare=db.prepare.bind(db)
+  let intercepted=false
+  t.mock.method(globalThis,'fetch',async()=>Response.json({},{status:403}))
+  db.prepare=query=>{
+    if(intercepted||!query.includes('SELECT jobs.*,stage,restarted'))return prepare(query)
+    intercepted=true
+    return {first:async()=>{
+      const stale=prepare(query).first()
+      const {token}=await (await call('parent-data',{pin,target:id,action:'queue-open'})).json()
+      assert.equal((await call('parent-data',{pin,target:id,token,action:'queue-save',idea:'Changed'})).status,200)
+      return stale
+    }}
+  }
+  await processNext(config)
+  assert.ok(intercepted)
+  assert.equal(globalThis.fetch.mock.callCount(),0)
+  assert.equal(JSON.parse(db.prepare('SELECT payload FROM jobs').first().payload).idea,'Changed')
+  await processNext(config)
+  assert.equal(globalThis.fetch.mock.callCount(),1)
 })

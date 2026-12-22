@@ -48,13 +48,13 @@ export async function processNext(env) {
   try {
     if(job.state==='Queued'||job.state==='Resuming'){
       job.reuse=job.state==='Resuming'
-      // A stale or simultaneous timer cannot claim another job, even if the
-      // previous timer has already moved the head to testing or publishing.
+      // A parent may have opened, edited or reordered this request since the
+      // SELECT. Only claim the exact payload we read, while still first.
       const claim=await db.prepare(`UPDATE jobs SET state='Building',payload=NULL
-        WHERE id=? AND state=? AND ${canStart}
+        WHERE id=? AND state=? AND payload IS ? AND ${canStart}
         AND NOT EXISTS (SELECT 1 FROM jobs WHERE ${running})
         AND id=(SELECT id FROM jobs WHERE ${inLine} ORDER BY ${order} LIMIT 1)
-        RETURNING id`).bind(job.id,job.state).first()
+        RETURNING id`).bind(job.id,job.state,job.payload).first()
       if(!claim)return
       job.state='Building'
       job.stage=job.reuse?'Load saved changes':'Prepare request'

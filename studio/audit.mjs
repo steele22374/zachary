@@ -5,7 +5,17 @@ import { fingerprint } from './device.mjs'
 export const warning='That prompt will require a parent approval.'
 
 export async function auditSchema(db){
+  await db.exec('CREATE TABLE IF NOT EXISTS prompt_revisions (revision TEXT PRIMARY KEY,job TEXT,stamp INTEGER DEFAULT (unixepoch()),title TEXT,idea TEXT)')
   await db.exec('CREATE TABLE IF NOT EXISTS prompt_log (id TEXT PRIMARY KEY,stamp INTEGER DEFAULT (unixepoch()),sender TEXT,source TEXT,game TEXT,title TEXT,author TEXT,idea TEXT,flag TEXT,decision TEXT,reviewed INTEGER,previous TEXT)')
+}
+
+export function validate(draft) {
+  const { game, idea, title, author } = draft
+  if (typeof idea !== 'string' || !idea.trim() || idea.length > 1200 ||
+      typeof game !== 'string' || (game && !/^[a-z][a-z0-9-]{0,55}$/.test(game))) throw Error('Invalid idea')
+  if (!game && (!['Zachary','Becca'].includes(author) || typeof title !== 'string' ||
+      !title.trim() || title.length > 50 || !/^[\p{L}\p{N} ’'!?&-]+$/u.test(title))) throw Error('Invalid game')
+  return {game, idea:idea.trim(), title:game?'':title.trim(), author:['Zachary','Becca'].includes(author)?author:''}
 }
 
 // Catch clear cases before any generation. The model also checks context and

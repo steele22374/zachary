@@ -24,7 +24,8 @@ const usage=`SELECT
 export const requestUsage=db=>db.prepare(usage).first()
 export const canSubmit=`NOT EXISTS (SELECT 1 FROM parents WHERE paused=1 OR ${atLimit})
   AND EXISTS (SELECT 1 FROM (${usage}) WHERE dailyUsed<dailyLimit AND monthlyUsed<monthlyLimit)`
-export const canStart=`NOT EXISTS (SELECT 1 FROM parents WHERE paused=1 OR (jobs.state='Queued' AND ${atLimit}))`
+const editing=`EXISTS (SELECT 1 FROM queue_holds h WHERE h.job=jobs.id AND h.expires>unixepoch())`
+export const canStart=`NOT ${editing} AND NOT EXISTS (SELECT 1 FROM parents WHERE paused=1 OR (jobs.state='Queued' AND ${atLimit}))`
 
 export async function blockedReason(db){
   const {reason}=await db.prepare(`SELECT CASE
@@ -37,7 +38,7 @@ export async function blockedReason(db){
 }
 
 const positions=`SELECT jobs.id, state, row_number() OVER (ORDER BY ${order}) AS position,
-  CASE WHEN ${waiting} THEN (SELECT CASE WHEN paused=1 THEN 'Paused by a parent'
+  CASE WHEN ${editing} THEN 'Being edited' WHEN ${waiting} THEN (SELECT CASE WHEN paused=1 THEN 'Paused by a parent'
     WHEN jobs.state='Queued' AND ${atLimit} THEN 'Waiting for the monthly budget' END FROM parents WHERE id=1) END AS hold
   FROM jobs WHERE ${inLine}`
 
@@ -61,7 +62,7 @@ export async function changeQueue(db,{action,target,expected,neighbor,direction}
   let changed
   if(action==='queue-cancel'){
     changed=await db.prepare(`UPDATE jobs SET state='Canceled',payload=NULL,error=NULL
-      WHERE id=? AND state=? AND ${waiting} RETURNING id`).bind(target,expected).first()
+      WHERE id=? AND state=? AND ${waiting} AND NOT ${editing} RETURNING id`).bind(target,expected).first()
   }else{
     if(!valid(neighbor)||!['up','down'].includes(direction))return reply({error:'Choose a direction and a neighboring request.'},400)
     // Snapshot the current sequence before writing any ranks. No IDs, timestamps,

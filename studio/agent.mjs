@@ -1,3 +1,4 @@
+import { validate } from './audit.mjs'
 import { BuildIssue, describe, step } from './diagnostics.mjs'
 import { record, ledger, preferences, limitError } from './parents.mjs'
 // Only trusted code chooses the repository, paths, author, branch and workflow.
@@ -12,14 +13,7 @@ export async function github(env, path, data, method = data ? 'POST' : 'GET') {
   return response.json()
 }
 
-export function validate(draft) {
-  const { game, idea, title, author } = draft
-  if (typeof idea !== 'string' || !idea.trim() || idea.length > 1200 ||
-      typeof game !== 'string' || (game && !/^[a-z][a-z0-9-]{0,55}$/.test(game))) throw Error('Invalid idea')
-  if (!game && (!['Zachary','Becca'].includes(author) || typeof title !== 'string' ||
-      !title.trim() || title.length > 50 || !/^[\p{L}\p{N} ’'!?&-]+$/u.test(title))) throw Error('Invalid game')
-  return {game, idea:idea.trim(), title:game?'':title.trim(), author:['Zachary','Becca'].includes(author)?author:''}
-}
+export { validate }
 
 export function applyEdits(files, edits, creating) {
   const result = {}

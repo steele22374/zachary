@@ -88,9 +88,19 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 #limits .choices{margin-top:15px}
 #limits input[type=number]{letter-spacing:normal;font-size:17px;margin-bottom:4px}
 #lineup .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;padding:16px 0}
+#editor{border:0;padding:clamp(16px,4vw,26px);color:inherit;width:min(94%,540px);border-radius:20px;overflow-wrap:anywhere}
+#editor::backdrop{background:#140d39a6}
+#editor label{font-weight:650}
+#editor textarea{display:block;width:100%;border:2px solid #615883;border-radius:12px;padding:10px;font:400 16px/1.45 system-ui;resize:vertical;margin-top:5px;max-height:40vh}
+#editor .toolbar{margin:8px 0;gap:6px}
+#editTime{color:#4c3985;font-weight:600}
+#editError{color:#a3194f;font-weight:600}
+#editor button:disabled{opacity:.55;cursor:default}
+#editor footer{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+@media(max-width:410px){#lineup .moves button{padding-inline:6px}}
 #lineup .row:last-child{border:0;padding-bottom:2px}
 #lineup .row strong{max-width:200px;justify-self:end}
-#lineup .moves{display:flex;gap:6px;justify-self:end}
+#lineup .moves{display:flex;flex-wrap:wrap;gap:6px;justify-self:end}
 .moves button{padding:9px 12px;min-height:42px;font-size:.9rem}
 .moves button:disabled{opacity:.4;cursor:default}
 #queueNote{font-size:.95rem;font-weight:600;color:#12634e;margin:0}
@@ -172,7 +182,7 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 </div>
 <section class="box" style="margin-top:16px">
 <div class="toolbar" style="margin:0"><h2>Request queue</h2><button class="alt" id="refreshQueue">Refresh queue</button></div>
-<small>Move or cancel waiting requests. A running build stays first. Canceled requests stay in history. This list refreshes every 30 seconds.</small>
+<small>Edit, move or cancel waiting requests. Saved builds can only be moved or canceled. Canceled requests stay in history. This list refreshes every 30 seconds.</small>
 <details id="limits"><summary>Request limits <span id="usageNow"></span></summary>
 <form id="limitForm">
 <div class="choices">
@@ -217,6 +227,17 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <p id="devices"></p><button class="alt" id="revoke">Forget all trusted browsers</button></details>
 </div></div><section class="box"><h2>Request history</h2><div id="history"></div></section></section>
 </section>
+<dialog id="editor" aria-labelledby="editHeading">
+<form id="editForm">
+<h2 id="editHeading">Edit queued request</h2>
+<p id="editContext"></p>
+<label id="editName">Game name<input id="editTitle" maxlength="50" required autocomplete="off"></label>
+<label>Request<textarea id="editIdea" required rows="6" maxlength="1200"></textarea></label>
+<div class="toolbar"><small id="editTime"></small><small id="editLength"></small></div>
+<small>This request keeps its place. If time runs out, Studio can start with the last saved version. Earlier wording stays in the parent prompt log.</small>
+<p id="editError" role="alert"></p>
+<footer><button id="saveEdit">Save changes</button><button type="button" class="alt" id="discardEdit">Discard</button></footer>
+</form></dialog>
 <dialog id="verify" style="border:0;border-radius:16px;color:inherit">
 <h2>Confirm change</h2><p id="confirmText"></p>
 <label id="renameField" hidden>Private label<input id="rename" maxlength="20" autocomplete="off"></label>
@@ -228,7 +249,7 @@ let overview,rows=[],budget=0,expiry,version=0,configured=false
 const monthOf=r=>new Date(r.stamp*1000).toISOString().slice(0,7)
 const money=n=>n==null?'—':'$'+n.toFixed(4)
 async function post(route,data){
- const response=await fetch('/parent-'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:route==='logout'})
+ const response=await fetch('/parent-'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:route==='logout'||data.action==='queue-discard'})
  const result=await response.json()
  if(response.status===403&&route==='data')lock()
  if(!response.ok) throw Error(result.error||'Try again later.')
@@ -244,6 +265,7 @@ function gate(setup){
 }
 function lock(){
  version++
+ finishEdit(true)
  $('verify').close(); $('apply').onclick=null
  hideLink();tab(false)
  $('links').replaceChildren()
@@ -408,6 +430,22 @@ function showChoices(result){
    }
  }
 }
+function showVersions(container,id){
+ container.replaceChildren()
+ const versions=overview.revisions.filter(v=>v.job===id)
+ if(!versions.length)return
+ const summary=document.createElement('summary')
+ summary.textContent='Edited by a parent · Earlier versions ('+versions.length+')'
+ const history=document.createElement('details')
+ history.append(summary)
+ for(const v of versions){
+   const stamp=document.createElement('small'),text=document.createElement('p')
+   stamp.textContent='Replaced '+when(v.stamp)+(v.title?' · '+v.title:'')
+   text.textContent=v.idea
+   history.append(stamp,text)
+ }
+ container.append(history)
+}
 function logPrompts(month,title){
  const prompts=overview.prompts||[]
  const pending=p=>p.flag&&!p.decision
@@ -437,7 +475,10 @@ function logPrompts(month,title){
      const prior=prompts.find(x=>x.id===p.previous)
      if(prior)add('p','From '+prior.sender+' · '+new Date(prior.stamp*1000).toLocaleString())
    }
-   add('p',p.idea)
+   add('p',p.idea).id='idea-'+p.id
+   const versions=add('div','')
+   versions.id='versions-'+p.id
+   showVersions(versions,p.id)
    if(p.stage&&!['Live','Canceled','Resuming'].includes(p.state))add('strong',p.stage)
    if(p.error)add('p',p.error)
    if(p.run){
@@ -476,6 +517,97 @@ function logPrompts(month,title){
 function gameName(r){
  return overview.catalog.find(entry=>entry.game===r.game)?.title||({'game-one':'Purple vs Red','dream-house':'Build a Dream House','feed-the-animals':'Zoo','easter-eggs':'Easter Eggs',restaurant:'Restaurant',frosty:'Frosty'})[r.game]||r.game||'Earlier request'
 }
+let editing,editTimer
+function editorState(){
+ if(!editing)return
+ const seconds=Math.max(0,Math.ceil((editing.until-Date.now())/1000))
+ const idea=$('editIdea').value
+ $('editLength').textContent=idea.length+' / 1,200'
+ $('editTime').textContent=seconds?'Time left · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Hold expired. Reopen the request to edit.'
+ const unchanged=idea.trim()===editing.idea&&$('editTitle').value.trim()===editing.title
+ $('saveEdit').disabled=editing.saving||!seconds||unchanged||!idea.trim()||(!editing.game&&!$('editTitle').value.trim())
+ $('discardEdit').disabled=!!editing.saving
+}
+function releaseEdit({target,token}){
+ return post('data',{action:'queue-discard',target,token})
+}
+function finishEdit(discard){
+ const old=editing
+ editing=null
+ clearInterval(editTimer)
+ $('editor').close()
+ $('editTitle').value=$('editIdea').value=''
+ $('editContext').textContent=$('editError').textContent=$('editTime').textContent=$('editLength').textContent=''
+ if(discard&&old&&!old.saving){
+   releaseEdit(old).then(()=>refreshQueue()).catch(()=>{if(overview)report(Error('Could not release the request. Its hold will expire automatically.'))})
+ }
+}
+async function openEditor(item){
+ const gen=version
+ const target=item.id
+ $('lineup').inert=true
+ $('queueNote').textContent='Opening request…'
+ try{
+   const draft=await post('data',{action:'queue-open',target})
+   if(gen!==version){releaseEdit({target,token:draft.token}).catch(()=>{});return}
+   editing={...draft,target,until:draft.expires*1000}
+   $('editContext').textContent=(draft.game?gameName(item):'New game')+' · '+item.sender
+   $('editName').hidden=$('editTitle').disabled=!!draft.game
+   $('editTitle').value=draft.title
+   $('editIdea').value=draft.idea
+   $('queueNote').textContent=''
+   $('editor').showModal()
+   $('editIdea').focus()
+   editorState()
+   editTimer=setInterval(editorState,1000)
+ }catch(e){
+   if(gen===version){
+     $('queueNote').className='problem'
+     $('queueNote').textContent=e.message
+     await refreshQueue()
+   }
+ }finally{if(gen===version)$('lineup').inert=false}
+}
+$('editForm').oninput=editorState
+$('discardEdit').onclick=()=>finishEdit(true)
+$('editor').oncancel=e=>{e.preventDefault();if(!editing?.saving)finishEdit(true)}
+$('editForm').onsubmit=async e=>{
+ e.preventDefault()
+ if(!editing||$('saveEdit').disabled)return
+ const current=editing
+ const {target,token}=current
+ current.saving=true
+ editorState()
+ $('editError').textContent=''
+ $('editTitle').readOnly=$('editIdea').readOnly=true
+ try{
+   const result=await post('data',{action:'queue-save',target,token,title:$('editTitle').value,idea:$('editIdea').value})
+   if(editing!==current)return
+   finishEdit(false)
+   overview.revisions.push(result.previous)
+   const prompt=overview.prompts.find(p=>p.id===target)
+   if(prompt){
+     prompt.idea=result.idea;prompt.title=result.title
+     if($('idea-'+target)){
+       $('idea-'+target).textContent=result.idea
+       showVersions($('versions-'+target),target)
+       if(!prompt.game)$('state-'+target).parentNode.firstChild.textContent=result.title+' · '+prompt.sender+' · '
+     }
+   }
+   const row=rows.find(r=>r.id===target)
+   if(row&&result.title){
+     row.title=result.title
+     const game=overview.catalog.find(g=>g.game===row.game)
+     if(game)game.title=result.title
+     drawCosts(rows.filter(r=>monthOf(r)===$('month').value),gameName)
+   }
+   showQueue(result.queue,result.usage)
+   $('queueNote').className=''
+   $('queueNote').textContent='Changes saved. The request kept its place.'
+ }catch(e){
+   if(editing===current){$('editError').textContent=e.message;current.saving=false;editorState()}
+ }finally{$('editTitle').readOnly=$('editIdea').readOnly=false}
+}
 let queueVersion=0
 const isWaiting=item=>item&&['Queued','Resuming'].includes(item.state)
 function showQueue(entries,usage){
@@ -505,6 +637,11 @@ function showQueue(entries,usage){
    row.append(moves)
    const target=item.id,expected=item.state
    const name='request '+item.position+' for '+game
+   if(item.state==='Queued'){
+     const edit=control(moves,'Edit',()=>openEditor(item))
+     edit.disabled=item.hold==='Being edited'
+     edit.setAttribute('aria-label','Edit '+name)
+   }
    for(const [direction,text,delta] of [['up','↑ Up',-1],['down','↓ Down',1]]){
      const neighbor=entries[index+delta]
      const button=control(moves,text,()=>refreshQueue({action:'queue-move',target,expected,direction,neighbor:neighbor.id}))
@@ -515,12 +652,13 @@ function showQueue(entries,usage){
      const effect=item.state==='Resuming'?'The original request and its cost will still count.':'This frees its request slot. The idea stays in the prompt log.'
      verify('queue-cancel',{target,expected},'Cancel '+name+'? '+effect+(item.preview?'\\n\\n“'+item.preview+'”':''))
    },true)
+   cancel.disabled=item.hold==='Being edited'
    cancel.setAttribute('aria-label','Cancel '+name)
  }
 }
 async function refreshQueue(change){
  const current=overview
- if(!current||(!change&&($('summaryPanel').hidden||document.hidden||$('refreshQueue').disabled||$('verify').open)))return
+ if(!current||(!change&&($('summaryPanel').hidden||document.hidden||$('refreshQueue').disabled||$('verify').open||editing)))return
  const stamp=++queueVersion
  const note=$('queueNote')
  $('refreshQueue').disabled=true
@@ -531,7 +669,7 @@ async function refreshQueue(change){
  }
  try{
    const result=await post('data',change||{action:'queue'})
-   if(current!==overview||stamp!==queueVersion)return
+   if(current!==overview||stamp!==queueVersion||editing)return
    showQueue(result.queue,result.usage)
    if(change?.action==='queue-cancel'){
      for(const list of [rows,overview.prompts]){
@@ -580,6 +718,9 @@ function draw(){
  $('days').replaceChildren()
  days.forEach((usd,i)=>{const bar=document.createElement('span');bar.title='Day '+(i+1)+' · '+money(usd);bar.style.height=(usd?Math.max(4,60*usd/Math.max(...days)):2)+'px';$('days').append(bar)})
  $('range').textContent='Day 1 – '+days.length+' · Peak '+money(Math.max(...days))
+ drawCosts(items,title)
+}
+function drawCosts(items,title){
  for(const id of ['people','games']) $(id).textContent=items.length?'':'No requests this month.'
  for(const id of ['people','games']){
    const groups=new Map()
