@@ -1,14 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { leaders, metres, playTick, record, start, step, verify, powers, hazards } from './game.ts'
+import { buttons, pullTicks, leaders, metres, playTick, record, start, step, verify, powers, hazards } from './game.ts'
 
 test('replay matches each frame including death, random layout, pickups and missed taps', () => {
   for (const seed of [0, 1, 934, 0xffffffff]) {
     const run = start(seed)
     const frames = []
     while (!run.dead && run.tick < 5000) {
-      step(run, [97, 100, 121, 200].includes(run.tick))
-      frames.push([run.x, run.y, run.chips, run.dead])
+      const input = run.tick === 97 ? buttons.Jump : run.tick === 248 ? buttons.Duck :
+        run.tick === 310 ? buttons.Power | buttons.Jump : 0
+      step(run, input)
+      frames.push([run.x, run.y, run.duck, run.chips, run.dead])
     }
     assert.ok(run.dead && run.chips > 4)
     const tape = JSON.parse(JSON.stringify(record(run, 'Dad')))
@@ -16,10 +18,10 @@ test('replay matches each frame including death, random layout, pickups and miss
     const replay = start(seed)
     for (const frame of frames) {
       playTick(replay, tape)
-      assert.deepEqual([replay.x, replay.y, replay.chips, replay.dead], frame)
+      assert.deepEqual([replay.x, replay.y, replay.duck, replay.chips, replay.dead], frame)
     }
     assert.deepEqual(replay, run)
-    for (const patch of [{ taps: [100, 97] }, { ticks: run.tick + 1 }, { version: 2 }, { chips: 0 }, { taps: [] }])
+    for (const patch of [{ taps: [100, 97] }, { ticks: run.tick + 1 }, { version: 3 }, { taps: [8] }, { taps: [1,2] }, { chips: 0 }, { taps: [] }])
       assert.equal(verify({ ...tape, ...patch }), false)
   }
 })
@@ -32,7 +34,7 @@ test('follow the chip route through all hazards and speed changes with no powers
     const jump = run.items.find(item => item.kind in hazards && item.y < 90 &&
       item.x > run.x && item.x - run.x <= 24 * Math.min(9, 5 + Math.floor(run.x / 7000)))
     if (jump) seen.add(jump.kind)
-    step(run, !!jump && !run.y)
+    step(run, !jump || run.y || run.duck ? 0 : jump.y === 46 ? buttons.Duck : buttons.Jump)
     assert.ok(!run.dead)
     assert.equal(metres(run.tick), Math.floor(run.x / 20))
   }
@@ -43,23 +45,32 @@ test('power pickups change the simulation, expire and remain independent of ghos
   const run = start(42)
   const ghost = start(42)
   run.items = powers.map(kind => ({ kind, x: 5, y: 30 }))
-  step(run, false)
-  assert.ok(powers.every(p => run.timers[p] && !ghost.timers[p]))
-  run.items = [{ kind: 'chip', x: 160, y: 100 }, { kind: 'car', x: 10, y: 0 }]
-  step(run, false)
+  step(run)
+  assert.deepEqual(run.ready, ['Smash','Shield','Flight'])
+  assert.ok(run.timers.Magnet && run.timers.Double && !run.timers.Shield)
+  assert.ok(!ghost.ready.length && powers.every(p => !ghost.timers[p]))
+  step(run, buttons.Power)
+  step(run, buttons.Power)
+  run.items = [{ kind: 'chip', x: 160, y: 100 }, { kind: 'car', x: 20, y: 0 }]
+  step(run)
+  assert.equal(run.chips, 0)
+  assert.equal(run.pulls.length, 1)
+  run.timers.Magnet = 1
+  for (let i=0; i<pullTicks; i++) step(run)
+  assert.equal(run.pulls.length, 0)
   assert.equal(run.chips, 2)
   assert.ok(run.timers.Shield)
   run.timers.Smash = 0
-  run.items = [{ kind: 'bot', x: 15, y: 0 }]
-  step(run, false)
+  run.items = [{ kind: 'bot', x: run.x + 5, y: 0 }]
+  step(run)
   assert.equal(run.timers.Shield, 0)
-  step(run, true)
-  for (let i = 0; i < 32; i++) step(run, false)
-  step(run, true)
+  step(run, buttons.Jump | buttons.Power)
+  for (let i = 0; i < 32; i++) step(run)
+  step(run, buttons.Jump)
   assert.ok(run.vy > 0 && run.y > 300)
   run.next = 99999
   run.items = []
-  while (run.tick < 740) step(run, false)
+  while (run.tick < 740) step(run)
   assert.equal(run.y, 0)
   assert.ok(powers.every(p => !run.timers[p]))
 })
@@ -70,4 +81,34 @@ test('family bests rank by metres then chips and allow multiple runners per devi
   const c = { ...a, name: 'dad', ticks: 150 }
   assert.deepEqual(leaders([a,b]), [b,a])
   assert.deepEqual(leaders([a,b,c]), [c,b])
+})
+
+test('duck slides below overhead hazards, dives from the air and never bypasses a car', () => {
+  for (const kind of ['drone','card','car'] as const) {
+    for (const input of [0,buttons.Duck]) {
+      const r=start(0)
+      r.items=[{kind, x:100, y:kind==='car'?0:46}]
+      step(r,input)
+      for (let i=0;i<60;i++) step(r)
+      assert.equal(r.dead, !input || kind==='car')
+      if (!r.dead) assert.equal(r.duck,0)
+    }
+  }
+  const r=start(0)
+  step(r,buttons.Jump)
+  for(let i=0;i<20;i++) step(r)
+  step(r,buttons.Duck)
+  for(let i=0;i<9;i++) step(r)
+  assert.ok(!r.y && r.duck)
+  step(r,buttons.Jump)
+  assert.ok(r.y && !r.duck)
+})
+
+test('original one-button recordings retain course layout, automatic triggers and magnet scoring', () => {
+  const original = { version:1 as const, name:'Old', seed:0, taps:[97,262,424,591,755], ticks:799, chips:41 }
+  assert.ok(verify(original))
+  assert.ok(verify({...original, seed:7, ticks:920, chips:72}))
+  const challenger = start(0,true)
+  while(!challenger.dead) step(challenger, challenger.tick === 97 ? buttons.Jump : 0)
+  assert.ok(verify(record(challenger,'New')))
 })

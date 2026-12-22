@@ -8,11 +8,11 @@ export async function races(db, owner, action, tape, send) {
   if (action === 'share') {
     const name = nickname(tape?.name)
     if (!name || !verify(tape)) return send({error:'This run could not be verified.'},400)
-    const {version,seed,ticks,taps,chips} = tape
+    const {version,classic,seed,ticks,taps,chips} = tape
     const saved = await db.prepare(`INSERT INTO chip_dash VALUES (?,?,?,?,?)
       ON CONFLICT(owner,runner) DO UPDATE SET metres=excluded.metres,chips=excluded.chips,tape=excluded.tape
       WHERE excluded.metres>chip_dash.metres OR (excluded.metres=chip_dash.metres AND excluded.chips>chip_dash.chips)
-      RETURNING runner`).bind(owner,name.toLowerCase(),metres(ticks),chips,JSON.stringify({version,name,seed,ticks,taps,chips})).first()
+      RETURNING runner`).bind(owner,name.toLowerCase(),metres(ticks),chips,JSON.stringify({version,classic,name,seed,ticks,taps,chips})).first()
     return send({saved:!!saved})
   }
   if (action === 'remove') {

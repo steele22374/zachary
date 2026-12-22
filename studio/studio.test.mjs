@@ -990,7 +990,7 @@ test('family races require membership and a real replay, keep the best and respe
   }
   function play(jump){
     const r=start(12)
-    while(!r.dead)step(r,jump&&r.tick===97)
+    while(!r.dead)step(r,jump&&r.tick===97 ? 1 : 0)
     return tapeFor(r,'Dad')
   }
   const best=play(true)

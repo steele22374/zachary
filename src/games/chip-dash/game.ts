@@ -1,4 +1,4 @@
-// Version 1 uses integer positions and 60 ticks per second. No wall clock,
+// Both versions use integer positions and 60 ticks per second. No wall clock,
 // viewport or visual random numbers enter a recorded race.
 export const powers = ['Flight', 'Shield', 'Magnet', 'Smash', 'Double'] as const
 export type Power = typeof powers[number]
@@ -8,10 +8,14 @@ export const hazards = {
 } as const
 export type Hazard = keyof typeof hazards
 export type Item = { kind: Hazard | Power | 'chip', x: number, y: number }
-export type Recording = { version: 1, seed: number, taps: number[], ticks: number, chips: number, name: string }
-export type Flash = { kind: 'jump' | 'land' | 'break' | 'crash' | 'chip' | Power, x: number, y: number }
-export function start(seed: number) {
+export const buttons = { Jump: 1, Duck: 2, Power: 4 } as const
+export type Recording = { version: 1 | 2, classic?: true, seed: number, taps: number[], ticks: number, chips: number, name: string }
+export type Flash = { kind: 'jump' | 'duck' | 'ready' | 'land' | 'break' | 'crash' | 'chip' | Power, x: number, y: number, power?: Power }
+export const pullTicks = 18
+export function start(seed: number, classic = false) {
   return {
+    classic, duck: 0, ready: [] as Power[],
+    pulls: [] as { x: number, y: number, tick: number }[],
     seed, random: seed, tick: 0, x: 0, y: 0, vy: 0, air: 0, dead: false, chips: 0,
     next: 610, section: 0, boost: -1, buffer: 0,
     items: [150, 200, 250, 300].map(x => ({ kind: 'chip', x, y: 32 } as Item)),
@@ -29,12 +33,14 @@ const types = Object.keys(hazards) as Hazard[]
 function generate(r: Run) {
   const x = r.next
   const i = r.section++
-  const kind = i === 0 ? 'car' : i === 1 ? 'cone' : types[pick(r, types.length)]
-  const high = (kind === 'drone' || kind === 'card') && pick(r, 2)
-  r.items.push({ kind, x, y: high ? 116 : kind === 'drone' ? 34 : 0 })
+  const kind = i === 0 ? 'car' : i === 1 ? (r.classic ? 'cone' : 'drone') : types[pick(r, types.length)]
+  const flying = kind === 'drone' || kind === 'card'
+  const high = flying && pick(r, 2)
+  const low = !r.classic && flying && (kind === 'drone' || high)
+  r.items.push({ kind, x, y: low ? 46 : high ? 116 : kind === 'drone' ? 34 : 0 })
   const stride = Math.floor(speed(x) * 6)
   for (let j = -3; j <= 3; j++) {
-    r.items.push({ kind: 'chip', x: x + stride * j, y: high ? 32 : 176 - j * j * 7 })
+    r.items.push({ kind: 'chip', x: x + stride * j, y: low ? 17 : high ? 32 : 176 - j * j * 7 })
   }
   // A power sits in the landing zone between obstacles. Shuffle the first,
   // then rotate so every run offers all five and never repeats back to back.
@@ -58,17 +64,35 @@ export function metres(ticks: number) {
   }
   return Math.floor(x / 20)
 }
-export function step(r: Run, tap: boolean) {
+function activate(r: Run, kind: Power) {
+  r.timers[kind] = kind === 'Shield' ? 720 : 420
+  r.events.push({ kind, x: r.x, y: r.y/2 + 32 })
+}
+
+// Version 2 packs a tick and its three button bits into one number so
+// simultaneous taps (e.g. Flight + Jump) replay in the same order.
+export function step(r: Run, input = 0, legacy = false) {
   if (r.dead) return
   r.events.length = 0
-  if (tap) {
-    r.taps.push(r.tick)
-    r.buffer = 6
-  }
+  if (input) r.taps.push(legacy ? r.tick : r.tick * 8 + input)
   r.tick++
   r.x += speed(r.x)
   while (r.next < r.x + 1600) generate(r)
   for (const p of powers) if (r.timers[p]) r.timers[p]--
+  if (r.duck) r.duck--
+  if (input & buttons.Power) {
+    const power = r.ready.shift()
+    if (power) activate(r,power)
+  }
+  if (input & buttons.Duck) {
+    r.buffer = 0
+    r.duck = 54
+    if (r.y) r.vy = -36
+    r.events.push({ kind: 'duck', x: r.x, y: r.y/2 })
+  } else if (input & buttons.Jump) {
+    r.duck = 0
+    r.buffer = 6
+  }
   if (r.buffer && (!r.y || r.timers.Flight)) {
     r.vy = r.y ? 15 : r.timers.Flight ? 18 : 24
     r.buffer = 0
@@ -88,6 +112,13 @@ export function step(r: Run, tap: boolean) {
     }
   }
   const feet = r.y / 2
+  // Once a chip locks on it finishes its flight even if Magnet expires.
+  // Original recordings awarded these chips immediately.
+  while (r.pulls.length && r.tick - r.pulls[0].tick >= pullTicks) {
+    r.pulls.shift()
+    if (!legacy) r.chips += r.timers.Double ? 2 : 1
+    r.events.push({ kind: 'chip', x: r.x, y: feet + (r.duck ? 16 : 30) })
+  }
   for (let i = r.items.length - 1; i >= 0; i--) {
     const item = r.items[i]
     const { x, y, kind } = item
@@ -96,16 +127,23 @@ export function step(r: Run, tap: boolean) {
     if (dx > 245) continue
     if (kind === 'chip') {
       const dy = Math.abs(y - feet - 30)
-      if (!(dx <= 35 && dy <= 50 || r.timers.Magnet && dx * dx + dy * dy <= 240 ** 2)) continue
-      r.chips += r.timers.Double ? 2 : 1
-      r.events.push({ kind, x, y })
+      if (dx <= 35 && dy <= 50) {
+        r.chips += r.timers.Double ? 2 : 1
+        r.events.push({ kind, x, y })
+      } else if (r.timers.Magnet && dx * dx + dy * dy <= 240 ** 2) {
+        r.pulls.push({ x, y, tick: r.tick })
+        if (legacy) r.chips += r.timers.Double ? 2 : 1
+      } else continue
     } else if (isPower(kind)) {
       if (dx > 38 || Math.abs(y - feet - 30) > 58) continue
-      r.timers[kind] = kind === 'Shield' ? 720 : 420
-      r.events.push({ kind, x, y })
+      if (legacy || kind === 'Magnet' || kind === 'Double') activate(r,kind)
+      else {
+        r.ready.push(kind)
+        r.events.push({ kind: 'ready', power: kind, x, y })
+      }
     } else {
       const [w, h] = hazards[kind]
-      if (dx >= w / 2 + 13 || feet + 52 <= y || feet >= y + h - 4) continue
+      if (dx >= w / 2 + 13 || feet + (r.duck ? 31 : 52) <= y || feet >= y + h - 4) continue
       if (!r.timers.Smash && !r.timers.Shield) {
         r.dead = true
         r.events.push({ kind: 'crash', x: r.x, y: feet + 30 })
@@ -121,20 +159,26 @@ export function isPower(kind: string): kind is Power {
   return powers.some(p => p === kind)
 }
 export function record(r: Run, name: string): Recording {
-  return { version: 1, name, seed: r.seed, taps: r.taps.slice(), ticks: r.tick, chips: r.chips }
+  return { version: 2, ...(r.classic && { classic: true as const }), name, seed: r.seed, taps: r.taps.slice(), ticks: r.tick, chips: r.chips }
 }
 export function playTick(r: Run, tape: Recording) {
-  step(r, tape.taps[r.taps.length] === r.tick)
+  const next = tape.taps[r.taps.length]
+  if (tape.version === 1) step(r, next === r.tick ? buttons.Jump : 0, true)
+  else step(r, Math.floor(next / 8) === r.tick ? next % 8 : 0)
 }
 export function validTape(t: Recording) {
-  return t?.version === 1 && Number.isInteger(t.seed) && t.seed >= 0 && t.seed <= 0xffffffff &&
+  if (t?.version !== 1 && t?.version !== 2) return false
+  if (t.classic !== undefined && t.classic !== true) return false
+  const unit = t.version === 1 ? 1 : 8
+  return Number.isInteger(t.seed) && t.seed >= 0 && t.seed <= 0xffffffff &&
     Number.isSafeInteger(t.ticks) && t.ticks > 0 && Number.isSafeInteger(t.chips) && t.chips >= 0 &&
     typeof t.name === 'string' && t.name.length > 0 && t.name.length <= 20 && Array.isArray(t.taps) &&
-    t.taps.every((n, i) => Number.isInteger(n) && n >= 0 && n < t.ticks && (!i || n > t.taps[i - 1]))
+    t.taps.every((n, i) => Number.isSafeInteger(n) && n >= 0 && n < t.ticks * unit &&
+      (unit === 1 || n % unit !== 0) && (!i || Math.floor(n/unit) > Math.floor(t.taps[i-1]/unit)))
 }
 export function verify(t: Recording) {
   if (!validTape(t) || t.ticks > 108000) return false
-  const r = start(t.seed)
+  const r = start(t.seed, t.version === 1 || t.classic)
   while (!r.dead && r.tick < t.ticks) playTick(r, t)
   return r.dead && r.tick === t.ticks && r.chips === t.chips
 }
