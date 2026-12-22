@@ -94,7 +94,6 @@ function Controls({game}: {game: Match}) {
     </button>
   }
   return <div className="cd-controls">
-    {movement('Jump')}
     <div className="cd-slots" role="group" aria-label="Stored powers">
       {slotButtons.map((input,i)=>{
         const kind = ready[i]
@@ -111,6 +110,7 @@ function Controls({game}: {game: Match}) {
         </button>
       })}
     </div>
+    {movement('Jump')}
     {movement('Duck')}
   </div>
 }

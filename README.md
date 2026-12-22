@@ -10,7 +10,7 @@ When a new version is live, the menu shows **Update ready!** Tap **Refresh** to 
 
 Tap the name on the title screen to switch runners. Choose **Left** or **Right** to put the controls on that side. The choice is saved for each nickname on this browser. Tap **Jump** (↑ or Space) to leap over obstacles. Tap **Duck** (↓) to slide under low drones and cards or dive out of a jump.
 
-Store up to three power-ups between Jump and Duck. Tap an icon or press **1**, **2** or **3** to use it and free its slot. **X** uses the first occupied slot. New pickups pass by when all three slots are full.
+Store up to three power-ups above Jump. Tap an icon or press **1**, **2** or **3** to use it and free its slot. **X** uses the first occupied slot. New pickups pass by when all three slots are full.
 
 Flight turns Jump into Fly. Hold Fly to climb and release to descend. Shield breaks on the first hit, even during Shock. Shock turns each obstacle you hit into five chips (ten with Double). Magnet makes nearby chips fly into the robot and Double doubles their value. The city changes every 250 metres.
 
