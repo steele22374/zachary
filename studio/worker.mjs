@@ -28,8 +28,6 @@ export async function enqueue(db, draft, id, who={source:'Studio'}) {
   // One atomic statement prevents simultaneous submissions bypassing quotas.
   const queued=await db.prepare(`INSERT INTO jobs(id,payload) SELECT ?,?
     WHERE ${canSubmit}
-    AND (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of day')) < 5
-    AND (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of month')) < 30
     ON CONFLICT(id) DO NOTHING RETURNING id`).bind(id,JSON.stringify(clean)).first()
   if (queued) {
     const game=clean.game||'game-'+id.slice(0,12)

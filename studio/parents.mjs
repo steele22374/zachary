@@ -1,4 +1,4 @@
-import { queue } from './queue.mjs'
+import { queue, requestUsage } from './queue.mjs'
 import { manageFamily } from './household.mjs'
 import { diagnosticTables, resume } from './diagnostics.mjs'
 import { auditSchema, review } from './audit.mjs'
@@ -21,6 +21,7 @@ export async function ledger(db) {
   await db.exec('CREATE TABLE IF NOT EXISTS ai_settings (id INTEGER PRIMARY KEY,choices TEXT)')
   await db.exec('CREATE TABLE IF NOT EXISTS ai_runs (id TEXT PRIMARY KEY,model TEXT,effort TEXT)')
   await db.exec('CREATE TABLE IF NOT EXISTS charges (id TEXT PRIMARY KEY, game TEXT, title TEXT, author TEXT, kind TEXT, input INTEGER, cached INTEGER, output INTEGER, usd REAL)')
+  await db.exec('CREATE TABLE IF NOT EXISTS request_limits (id INTEGER PRIMARY KEY,daily INTEGER NOT NULL,monthly INTEGER NOT NULL)')
   await db.exec('CREATE TABLE IF NOT EXISTS parents (id INTEGER PRIMARY KEY, verifier TEXT, budget REAL DEFAULT 50, paused INTEGER DEFAULT 0)')
 }
 
@@ -69,7 +70,7 @@ export async function parent(request,env,route,data,reply,enqueue) {
   const account=await signIn(request,env,route,data,reply,settings)
   if(account instanceof Response)return account
   if(typeof data.action==='string'&&data.action.startsWith('family-'))return manageFamily(env,data,reply)
-  if(data.action==='queue')return reply({queue:await queue(db)})
+  if(data.action==='queue')return reply({queue:await queue(db),usage:await requestUsage(db)})
   if(data.action==='resume')return resume(db,data.target,reply)
   if(['approve','decline','retry'].includes(data.action))return review(db,data,enqueue,reply)
   if(data.action==='ai'){
@@ -80,9 +81,17 @@ export async function parent(request,env,route,data,reply,enqueue) {
   }
   if (data.action==='limits') {
     if (!Number.isFinite(data.budget) || data.budget<0.01 || data.budget>10000 || typeof data.paused!=='boolean') return reply({error:'Check the monthly limit.'},400)
+    const updates=[db.prepare('UPDATE parents SET budget=?,paused=? WHERE id=1').bind(data.budget,Number(data.paused))]
+    // An older open dashboard may submit only the budget and pause switch.
+    if(data.dailyLimit!==undefined||data.monthlyLimit!==undefined){
+      if(![data.dailyLimit,data.monthlyLimit].every(n=>Number.isSafeInteger(n)&&n>=0))
+        return reply({error:'Enter a whole number of zero or more for both request limits.'},400)
+      updates.push(db.prepare('INSERT OR REPLACE INTO request_limits(id,daily,monthly) VALUES(1,?,?)')
+        .bind(data.dailyLimit,data.monthlyLimit))
+    }
+    await db.batch(updates)
     settings.budget=data.budget
     settings.paused=Number(data.paused)
-    await db.prepare('UPDATE parents SET budget=?,paused=? WHERE id=1').bind(settings.budget,settings.paused).run()
   }
   await db.exec('CREATE TABLE IF NOT EXISTS devices (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL)')
   if (data.action==='revoke') await db.exec('DELETE FROM devices')
@@ -91,5 +100,5 @@ export async function parent(request,env,route,data,reply,enqueue) {
     FROM jobs LEFT JOIN charges USING(id) LEFT JOIN ai_runs USING(id) LEFT JOIN build_steps USING(id) ORDER BY stamp DESC`).all()
   const {results:prompts}=await db.prepare(`SELECT p.*,j.state,j.pr,j.error,b.stage,b.run,b.resumes,s.expires AS savedUntil FROM prompt_log p
     LEFT JOIN jobs j USING(id) LEFT JOIN build_steps b USING(id) LEFT JOIN saved_edits s ON s.id=p.id AND s.expires>unixepoch() ORDER BY p.stamp DESC,p.rowid DESC`).all()
-  return reply({account,queue:await queue(db),...await overview(db),prompts,ai:await preferences(db),models,efforts,rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
+  return reply({account,queue:await queue(db),usage:await requestUsage(db),...await overview(db),prompts,ai:await preferences(db),models,efforts,rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
 }

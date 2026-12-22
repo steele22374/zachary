@@ -8,6 +8,14 @@ function db() {
   const sql=new DatabaseSync(':memory:')
   return {
     exec:query=>sql.exec(query),
+    batch(statements){
+      sql.exec('BEGIN')
+      try{
+        const results=statements.map(stmt=>stmt.run())
+        sql.exec('COMMIT')
+        return results
+      }catch(error){sql.exec('ROLLBACK');throw error}
+    },
     prepare(query) {
       const stmt=sql.prepare(query)
       const bind=(...args)=>({first:()=>stmt.get(...args),run:()=>stmt.run(...args),all:()=>({results:stmt.all(...args)})})
@@ -706,4 +714,36 @@ test('saved builds rejoin at the tail, even when older than a queued request',as
   assert.deepEqual(queue.map(q=>q.id),[next,id])
   assert.equal((await (await call('status',{id})).json()).position,2)
   assert.equal(db.prepare('SELECT count(*) AS n FROM jobs').first().n,2)
+})
+
+test('only parents set whole request limits, and both UTC windows govern admission',async()=>{
+  const {call,cookie,pin,key,config}=await household()
+  const parent=cookie(await call('parent-login',{pin}))
+  const trusted=cookie(await call('trust',{key}))
+  const limits={action:'limits',dailyLimit:1,monthlyLimit:2,budget:45,paused:false}
+  const save=changes=>call('parent-data',{...limits,...changes},parent)
+  const usage=async()=>(await (await call('parent-data',{action:'queue'},parent)).json()).usage
+  const submit=letter=>call('build',{draft,id:letter.repeat(32)},trusted)
+  assert.deepEqual(await usage(),{dailyUsed:0,monthlyUsed:0,dailyLimit:5,monthlyLimit:30})
+  assert.equal((await call('parent-data',limits,trusted)).status,403)
+  for(const changes of [{dailyLimit:-1},{monthlyLimit:0.2},{dailyLimit:null},{monthlyLimit:'4'},{dailyLimit:1e20},{monthlyLimit:undefined}]){
+    assert.equal((await save(changes)).status,400)
+  }
+  assert.equal((await (await call('parent-data',{},parent)).json()).budget,50)
+  assert.equal((await save({})).status,200)
+  const concurrent=await Promise.all([submit('a'),submit('b')])
+  assert.deepEqual(concurrent.map(r=>r.status).sort(),[202,429])
+  assert.match((await concurrent.find(r=>r.status===429).json()).error,/daily request limit \(1\)/)
+  await save({dailyLimit:7})
+  assert.equal((await submit('c')).status,202)
+  assert.match((await (await submit('d')).json()).error,/monthly request limit \(2\)/)
+  await save({dailyLimit:0,monthlyLimit:40})
+  assert.equal((await submit('e')).status,429)
+  assert.equal((await (await call('parent-data',{action:'queue'},parent)).json()).queue.length,2)
+  config.DB.exec("UPDATE jobs SET stamp=unixepoch('now','start of month')-1")
+  await call('parent-data',{action:'limits',budget:30,paused:false},parent)
+  assert.deepEqual(await usage(),{dailyUsed:0,monthlyUsed:0,dailyLimit:0,monthlyLimit:40})
+  await save({dailyLimit:10,monthlyLimit:40})
+  for(const c of '012345')assert.equal((await submit(c)).status,202)
+  assert.equal((await usage()).dailyUsed,6)
 })

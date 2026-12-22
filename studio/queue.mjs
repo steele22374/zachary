@@ -8,16 +8,27 @@ export const order=`CASE WHEN ${running} THEN 0 ELSE 1 END, jobs.rowid`
 // Recheck at dispatch: an earlier generation may have used the remaining budget.
 const atLimit=`budget<=(SELECT coalesce(sum(usd),0) FROM charges JOIN jobs USING(id)
   WHERE stamp>=unixepoch('now','start of month'))`
-export const canSubmit=`NOT EXISTS (SELECT 1 FROM parents WHERE paused=1 OR ${atLimit})`
+// Keep defaults for existing installations without rewriting their settings.
+// Both admission and the dashboard use the same UTC windows and counts.
+const usage=`SELECT
+  coalesce((SELECT daily FROM request_limits WHERE id=1),5) AS dailyLimit,
+  coalesce((SELECT monthly FROM request_limits WHERE id=1),30) AS monthlyLimit,
+  count(*) FILTER (WHERE stamp>=unixepoch('now','start of day')) AS dailyUsed,
+  count(*) AS monthlyUsed
+  FROM jobs WHERE stamp>=unixepoch('now','start of month')`
+
+export const requestUsage=db=>db.prepare(usage).first()
+export const canSubmit=`NOT EXISTS (SELECT 1 FROM parents WHERE paused=1 OR ${atLimit})
+  AND EXISTS (SELECT 1 FROM (${usage}) WHERE dailyUsed<dailyLimit AND monthlyUsed<monthlyLimit)`
 export const canStart=`NOT EXISTS (SELECT 1 FROM parents WHERE paused=1 OR (jobs.state='Queued' AND ${atLimit}))`
 
 export async function blockedReason(db){
   const {reason}=await db.prepare(`SELECT CASE
     WHEN EXISTS(SELECT 1 FROM parents WHERE paused=1) THEN 'A parent paused requests. Try again after they resume.'
     WHEN EXISTS(SELECT 1 FROM parents WHERE ${atLimit}) THEN 'Studio reached the monthly budget. Ask a parent to check the limit.'
-    WHEN (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of month'))>=30 THEN 'All 30 requests for this month have been used.'
-    WHEN (SELECT count(*) FROM jobs WHERE stamp>=unixepoch('now','start of day'))>=5 THEN 'All 5 requests for today have been used. Try again tomorrow.'
-    ELSE 'This request was already submitted.' END AS reason`).first()
+    WHEN monthlyUsed>=monthlyLimit THEN 'The monthly request limit ('||monthlyLimit||') has been reached. Ask a parent to check the limit.'
+    WHEN dailyUsed>=dailyLimit THEN 'The daily request limit ('||dailyLimit||') has been reached. Ask a parent or try again tomorrow.'
+    ELSE 'This request was already submitted.' END AS reason FROM (${usage})`).first()
   return reason
 }
 

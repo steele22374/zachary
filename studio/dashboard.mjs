@@ -82,6 +82,11 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 #audit textarea{width:100%;font:inherit;border-radius:10px;padding:10px;resize:vertical}
 #audit p{white-space:pre-wrap;margin:10px 0}
 #audit button{margin:6px 8px 0 0}
+#limits{margin:12px 0 16px;background:#f7f5ff;padding:14px}
+#limits summary{color:#442887}
+#usageNow{display:inline-block;margin-left:10px;color:#615883;font-size:.9rem;font-weight:500}
+#limits .choices{margin-top:15px}
+#limits input[type=number]{letter-spacing:normal;font-size:17px;margin-bottom:4px}
 #lineup .row:last-child{border:0}
 #lineup strong{background:#eee9ff;border-radius:9px;padding:5px 9px;font-size:.9rem;max-width:44%}
 #lineup .active strong{background:#ccf4e8;color:#12634e}
@@ -152,6 +157,18 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <section class="box" style="margin-top:16px">
 <div class="toolbar" style="margin:0"><h2>Request queue</h2><button class="alt" id="refreshQueue">Refresh queue</button></div>
 <small>Requests run one at a time, in order. This list updates every 30 seconds while open.</small>
+<details id="limits"><summary>Request limits <span id="usageNow"></span></summary>
+<form id="limitForm">
+<div class="choices">
+<label>Requests per day<input id="dailyLimit" type="number" inputmode="numeric" min="0" step="1" required></label>
+<label>Requests per month<input id="monthlyLimit" type="number" inputmode="numeric" min="0" step="1" required></label>
+<label>Monthly budget (USD)<input id="budget" type="number" inputmode="decimal" min=".01" max="10000" step=".01" required></label>
+</div>
+<small>Counts reset at midnight UTC daily and on the first of each month. Both limits apply to new requests. Zero stops new submissions. Requests already in line keep their places.</small>
+<label><input id="paused" type="checkbox"> Pause new and waiting requests</label>
+<p><small>Waiting requests stay in line during a pause or when the budget is spent. A running build can exceed the budget. OpenAI billing settings are separate.</small></p>
+<button id="save">Save limits</button>
+</form></details>
 <div id="lineup" aria-live="polite"></div></section>
 <section class="box"><h2>Prompt log &amp; parent review</h2>
 <p id="pending"></p>
@@ -180,11 +197,7 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <label>Reasoning effort<select id="editEffort" aria-label="Update reasoning effort"></select></label></div>
 <p style="margin-top:14px"><small>Astra costs 8× as much per token as Terra. Higher effort can use more tokens and take longer.</small></p>
 <button id="saveAI">Save AI settings</button></section>
-<details><summary>Build limits and trusted devices</summary>
-<label>Monthly Studio limit in USD<input id="budget" type="number" min=".01" max="10000" step=".01"></label>
-<label><input id="paused" type="checkbox"> Pause new and waiting requests</label>
-<p><small>Waiting requests stay in line until you resume or the monthly budget is available. An active build can exceed it. OpenAI billing settings are separate.</small></p>
-<button id="save">Save limits</button>
+<details><summary>Trusted devices</summary>
 <p id="devices"></p><button class="alt" id="revoke">Forget all trusted browsers</button></details>
 </div></div><section class="box"><h2>Request history</h2><div id="history"></div></section></section>
 </section>
@@ -228,7 +241,9 @@ function lock(){
  $('panel').hidden=$('lock').hidden=true
  for(const id of ['lineup','session','notice','linked','audit','pending','starts','tokenCount','requests','members','plays','playRange','usage','roster','builders','tokens','buildState','people','games','history','devices','month','days','counts','total','left','range','error']) $(id).replaceChildren()
  for(const k of ['create','edit'])for(const field of ['Model','Effort'])$(k+field).replaceChildren()
- $('budget').value=''
+ $('limits').open=false
+ $('usageNow').textContent=''
+ $('dailyLimit').value=$('monthlyLimit').value=$('budget').value=''
  $('meter').value=0
  $('paused').checked=false
  gate(!configured)
@@ -438,7 +453,8 @@ function logPrompts(month,title){
 function gameName(r){
  return overview.catalog.find(entry=>entry.game===r.game)?.title||({'game-one':'Purple vs Red','dream-house':'Build a Dream House','feed-the-animals':'Zoo','easter-eggs':'Easter Eggs',restaurant:'Restaurant',frosty:'Frosty'})[r.game]||r.game||'Earlier request'
 }
-function showQueue(entries){
+function showQueue(entries,usage){
+ $('usageNow').textContent=fmt(usage.dailyUsed)+' / '+fmt(usage.dailyLimit)+' today · '+fmt(usage.monthlyUsed)+' / '+fmt(usage.monthlyLimit)+' this month'
  const list=$('lineup')
  list.textContent=entries.length?'':'No requests in progress.'
  for(const item of entries){
@@ -466,7 +482,7 @@ async function refreshQueue(){
  $('refreshQueue').disabled=true
  try{
   const result=await post('data',{action:'queue'})
-  if(current===overview)showQueue(result.queue)
+  if(current===overview)showQueue(result.queue,result.usage)
  }catch(e){if(current===overview)report(e)}
  finally{$('refreshQueue').disabled=false}
 }
@@ -533,8 +549,10 @@ async function load(gen=version){
  }
  expiry=setTimeout(check,Math.min(remaining,86400000))
  const month=$('month').value
- overview=result;roster();showChoices(result);showQueue(result.queue)
+ overview=result;roster();showChoices(result);showQueue(result.queue,result.usage)
  rows=result.rows; budget=result.budget
+ $('dailyLimit').value=result.usage.dailyLimit
+ $('monthlyLimit').value=result.usage.monthlyLimit
  $('budget').value=budget; $('paused').checked=result.paused
  $('devices').textContent=result.devices+' trusted browsers'
  const months=new Set([new Date().toISOString().slice(0,7),...rows.map(monthOf),...overview.opens.map(r=>r.day.slice(0,7))].sort().reverse())
@@ -618,7 +636,7 @@ async function update(action,details){
 $('month').onchange=draw
 function verify(action,details={},message){
  $('renameField').hidden=action!=='family-name'
- $('confirmText').textContent=message||({ai:'Save these AI settings for future builds?',limits:'Update the monthly limit and pause setting?',revoke:'Forget every trusted build browser and disconnect all family books linked to them?',approve:'Approve and build this idea using API credits?',retry:'Generate this game again using API credits?',decline:'Decline this idea?',resume:'Resume this saved build?',unlink:'Disconnect Google and sign out everywhere?', 'logout-all':'Sign out of Parent Hub on every device?'})[action]
+ $('confirmText').textContent=message||({ai:'Save these AI settings for future builds?',revoke:'Forget every trusted build browser and disconnect all family books linked to them?',approve:'Approve and build this idea using API credits?',retry:'Generate this game again using API credits?',decline:'Decline this idea?',resume:'Resume this saved build?',unlink:'Disconnect Google and sign out everywhere?', 'logout-all':'Sign out of Parent Hub on every device?'})[action]
  $('apply').onclick=()=>update(action,details)
  $('verify').showModal()
  if(action==='family-name')$('rename').focus()
@@ -629,7 +647,12 @@ $('disconnect').onclick=()=>verify('unlink')
 $('logoutAll').onclick=()=>verify('logout-all')
 $('cancel').onclick=()=>$('verify').close()
 $('saveAI').onclick=()=>verify('ai')
-$('save').onclick=()=>verify('limits')
+$('limitForm').onsubmit=e=>{
+ e.preventDefault()
+ const dailyLimit=$('dailyLimit').valueAsNumber,monthlyLimit=$('monthlyLimit').valueAsNumber
+ const pause=$('paused').checked?'Pause new and waiting requests.':'Allow requests within these limits.'
+ verify('limits',{dailyLimit,monthlyLimit},'Save '+fmt(dailyLimit)+' requests per day, '+fmt(monthlyLimit)+' per month and a $'+$('budget').value+' monthly budget? '+pause)
+}
 $('revoke').onclick=()=>verify('revoke')
 $('enter').onclick=unlock
 $('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&!$('enter').disabled){e.preventDefault();unlock()}}
