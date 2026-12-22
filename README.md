@@ -4,6 +4,8 @@
 
 Tap a tile to play. The house button returns to the hub. Purple vs Red starts in same-device mode and keeps your local board while the page stays open.
 
+When a new version is live, the menu shows **Update ready!** Tap **Refresh** to load it. The menu checks when you return and every 30 seconds while visible. Finish any open matches before refreshing. Saved games and ideas on this device stay in browser storage.
+
 ## [Chip Dash](https://steele22374.github.io/zachary/#chip-dash) by Dad
 
 Tap the name on the title screen to switch runners, then start a run. Tap anywhere on the course or press Space to jump. Follow the gold chips, run under high drones and cards, and tap again in midair when Flight is active. Shield absorbs one hit, Smash breaks obstacles, Magnet attracts chips and Double doubles their value. The city changes every 250 metres.

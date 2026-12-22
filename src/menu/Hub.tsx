@@ -1,6 +1,7 @@
 import { Device, noteVisit } from '../shared/Device'
 import { studio } from './studio'
 import { Creator } from './Creator'
+import { UpdateNotice } from './UpdateNotice'
 import { Activity, useEffect, useState } from 'react'
 import { Icon } from '../shared/Icons'
 import { SoundButton } from '../shared/SoundButton'
@@ -66,6 +67,7 @@ export default function Hub() {
         <Creator home/>
       </nav>
       {studio && <a className="parent-link" href={studio+'/parent'} target="_blank" rel="noreferrer"><Icon name="lock"/> Parent hub</a>}
+      {import.meta.env.PROD && <UpdateNotice/>}
     </main>}
     {/* Keep opened matches in memory, with effects and keyboard listeners off in the hub. */}
     {games.map(({ id, Game }) => opened.has(id) &&
