@@ -94,7 +94,7 @@ export function step(r: Run, input = 0, legacy = false) {
     r.buffer = 6
   }
   if (r.buffer && (!r.y || r.timers.Flight)) {
-    r.vy = r.y ? 15 : r.timers.Flight ? 18 : 24
+    r.vy = r.y ? 15 : r.timers.Flight ? 18 : legacy ? 24 : 26
     r.buffer = 0
     r.air = 0
     r.events.push({ kind: 'jump', x: r.x, y: r.y / 2 })

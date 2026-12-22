@@ -1,6 +1,6 @@
 import { android, chip, colors, drawItem, sparkle, type Pen } from './art.ts'
 import { city } from './city.ts'
-import { isPower, type Run } from './game.ts'
+import { isPower, pullTicks, type Run } from './game.ts'
 import { chime, note, rumble } from '../../shared/audio.ts'
 
 export function title(c: Pen, w: number, h: number, t: number, cover = false) {
@@ -64,9 +64,15 @@ export function effects(scene: Scene) {
     scene.until = r.tick+80
     chime(2)
   }
-  for(const {kind,x,y} of r.events) {
+  for(const {kind,x,y,power:stored} of r.events) {
     const power = isPower(kind)
     const smash = kind==='break' || kind==='crash'
+    if (kind==='duck') note(360,80,.22,0,.08,'triangle')
+    if (stored) {
+      chime(1)
+      scene.text = stored+' ready!'
+      scene.until = r.tick+58
+    }
     if (kind==='jump') note(285,910,.19,0,.07,'triangle')
     if (kind==='land') note(95,42,.11)
     if (kind==='chip') note(660+55*(r.chips%8),1390,.12,0,.048)
@@ -74,7 +80,7 @@ export function effects(scene: Scene) {
     if (kind==='crash') note(340,45,.5,0,.11,'triangle')
     if (power || kind==='break') {
       chime(2)
-      scene.text = power ? kind==='Flight' ? 'Tap to fly!' : kind+'!' : 'Bam!'
+      scene.text = power ? kind==='Flight' ? 'Jump to fly!' : kind+'!' : 'Bam!'
       scene.until = r.tick+65
     }
     for(let i=0;i<(smash?35:power?18:6);i++) {
@@ -111,13 +117,45 @@ function runner(c: Pen, r: Run, x: number, floor: number, ghost: boolean, crash 
     c.fillStyle=ghost?'#ff83f6':aura||'#54eaff'
     c.fillRect(-40-(r.tick*3+i*13)%60,-6-i*9,14+i*4,2)
   }
-  android(c,r.tick,r.air,!!r.timers.Flight,ghost)
+  android(c,r.tick,r.air,!!r.timers.Flight,ghost,!!r.duck)
   c.restore()
 }
+function magneticChips(c: Pen, r: Run, x: number, floor: number) {
+  c.save()
+  c.lineCap = 'round'
+  for (const pull of r.pulls) {
+    const t = (r.tick - pull.tick) / pullTicks
+    const target = r.y/2 + (r.duck ? 16 : 32)
+    const dx = pull.x - r.x
+    const dy = target - pull.y
+    const arc = Math.min(64, Math.abs(dx)*.25 + 24)
+    // Bend toward the current player position, even during a jump or dive.
+    const px = (u: number) => x + dx * (1-u*u)
+    const py = (u: number) => floor - pull.y - dy*u*u - arc*4*u*(1-u)
+    for (let i=5; i>0; i--) {
+      const u = Math.max(0,t-i*.045)
+      c.beginPath()
+      c.moveTo(px(u),py(u))
+      c.lineTo(px(u+.045),py(u+.045))
+      c.strokeStyle = i>2 ? '#ff73d7a0' : '#ffe497'
+      c.lineWidth = (6-i)*1.5
+      c.stroke()
+    }
+    c.save()
+    c.translate(px(t),py(t))
+    c.rotate(t*Math.PI)
+    c.scale(1-.45*t,1-.45*t)
+    chip(c,r.tick*.15)
+    sparkle(c,12,-12,7)
+    c.restore()
+  }
+  c.restore()
+}
+
 export function paint(c: Pen, w: number, h: number, scene: Scene) {
   const { run:r, ghost, sparks }=scene
   const x = Math.round(w*.203)
-  const floor = Math.round(h*.79)
+  const floor = Math.round(h*.765)
   city(c,w,floor,r.x,r.tick)
   for(const item of r.items) {
     const px=x+item.x-r.x
@@ -127,6 +165,7 @@ export function paint(c: Pen, w: number, h: number, scene: Scene) {
     c.fillStyle=p.color
     c.fillRect(p.x+x-r.x,floor-p.y,Math.min(7,p.life),4)
   }
+  if(r.pulls.length) magneticChips(c,r,x,floor)
   if(ghost && !ghost.dead) runner(c,ghost,x-32,floor-6,true)
   runner(c,r,x,floor,false,scene.crash)
   if (scene.until>r.tick && !r.dead) {

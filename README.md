@@ -8,9 +8,11 @@ When a new version is live, the menu shows **Update ready!** Tap **Refresh** to 
 
 ## [Chip Dash](https://steele22374.github.io/zachary/#chip-dash) by Dad
 
-Tap the name on the title screen to switch runners, then start a run. Tap anywhere on the course or press Space to jump. Follow the gold chips, run under high drones and cards, and tap again in midair when Flight is active. Shield absorbs one hit, Smash breaks obstacles, Magnet attracts chips and Double doubles their value. The city changes every 250 metres.
+Tap the name on the title screen to switch runners, then start a run. Tap **Jump** (↑ or Space) to leap over obstacles. Tap **Duck** (↓) to slide under low drones and cards or dive out of a jump.
 
-The leaderboard ranks distance first and chips second. **On device** keeps each nickname’s best, and **Recent** keeps the last 30 finishes. Choose **Replay** to watch a run or **Race ghost** to chase its pink robot. Each recording contains the course seed and timed taps. Both runners have their own chips and powers.
+Tap **Power** (X) to use the next stored pickup. Flight lets you jump again in midair, Shield absorbs one hit and Smash breaks obstacles. Magnet and Double activate automatically. Magnet makes nearby chips fly into the robot and Double doubles their value. The city changes every 250 metres.
+
+The leaderboard ranks distance first and chips second. **On device** keeps each nickname’s best, and **Recent** keeps the last 30 finishes. Choose **Replay** to watch a run or **Race ghost** to chase its pink robot. Each recording contains the course seed and timed button presses. Both runners have their own chips and powers.
 
 For different devices, join each browser through **Parent Hub → Family**. Existing family picture book members are already connected. Choose **Post to family** to share a run, then **Leaderboard → Family** on another device to race it. The family board keeps the best verified run per nickname per browser and shows the top 50. Use **Unshare** on the original browser to remove it. Runs over 30 minutes are local only.
 

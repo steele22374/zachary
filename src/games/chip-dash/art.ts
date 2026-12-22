@@ -36,7 +36,7 @@ export function sparkle(c: Pen, x: number, y: number, size: number) {
 }
 
 // Each limb has two moving joints. Anchor at the shoes for both the runner and the cover pose.
-export function android(c: Pen, time: number, air = 0, flight = false, ghost = false) {
+export function android(c: Pen, time: number, air = 0, flight = false, ghost = false, duck = false) {
   const phase = time * .28
   const wave = Math.sin(phase)
   const blue = ghost ? '#df63ff' : '#3275fd'
@@ -44,60 +44,79 @@ export function android(c: Pen, time: number, air = 0, flight = false, ghost = f
   const light = ghost ? '#ff96f1' : '#45ffff'
   c.save()
   c.lineJoin = c.lineCap = 'round'
-  if (air && !flight) {
-    c.translate(0,-32)
-    const trick = Math.floor((time - air) / 110) % 3
-    const progress = Math.min(1,Math.max(0,(air-8)/32))
-    if (trick === 2) c.scale(Math.cos(progress*Math.PI*2),1)
-    else c.rotate((trick ? -1 : 1)*Math.PI*2*progress)
-    c.translate(0,32)
-  }
-  c.translate(0, air ? 0 : -Math.abs(wave) * 3)
-  if (flight) {
-    for (const x of [-17, 3]) {
-      line(c,'#1d92ff',10,x,-21,x-8,6+wave*5)
-      line(c,'#7fffff',6,x,-21,x-10,12-wave*5)
-      line(c,'white',3,x,-21,x-6,1)
+  if (duck) {
+    // Feet-first slide, with the scarf trailing along the pavement.
+    line(c,ink,8,-14,-18,-36,-22+wave*2,-57,-16)
+    line(c,'#ff315f',5,-14,-18,-36,-22+wave*2,-57,-16)
+    line(c,ink,13,-5,-13,15,-7,32,-6)
+    line(c,blue,7,-5,-13,15,-7,32,-6)
+    box(c,26,-16,13,16,4,ice,2)
+    box(c,35,-16,5,16,2,blue,2)
+    box(c,-8,-19,28,15,6,ice,2)
+    box(c,10,-15,11,12,4,'white',2)
+    for (let i=0;i<4;i++) {
+      const x = -25-(time*5+i*17)%62
+      line(c,i%2?'#ffca48':light,2,x,-i*2,x+10,-i*2-1)
     }
-  }
-  function limb(side: number) {
-    const stride = air ? (flight ? .35 : .8) * side : wave * side
-    const raised = air ? 6 : Math.max(0,Math.cos(phase)*side)*10
-    const foot = stride * 19 - raised * .65
-    const heel = -5 - Math.abs(stride) * 3 - raised
-    const knee = stride * 8 + 4
-    const suit = side > 0 ? 'white' : '#7599de'
-    line(c,ink,10,0,-22,knee,-15-raised,foot,heel)
-    line(c,blue,5,0,-22,knee,-15-raised,foot,heel)
+    c.translate(-9,-17)
+    c.scale(.85,.85)
+    c.rotate(-.14)
+  } else {
+    if (air && !flight) {
+      c.translate(0,-32)
+      const trick = Math.floor((time - air) / 110) % 3
+      const progress = Math.min(1,Math.max(0,(air-8)/32))
+      if (trick === 2) c.scale(Math.cos(progress*Math.PI*2),1)
+      else c.rotate((trick ? -1 : 1)*Math.PI*2*progress)
+      c.translate(0,32)
+    }
+    c.translate(0, air ? 0 : -Math.abs(wave) * 3)
+    if (flight) {
+      for (const x of [-17, 3]) {
+        line(c,'#1d92ff',10,x,-21,x-8,6+wave*5)
+        line(c,'#7fffff',6,x,-21,x-10,12-wave*5)
+        line(c,'white',3,x,-21,x-6,1)
+      }
+    }
+    function limb(side: number) {
+      const stride = air ? (flight ? .35 : .8) * side : wave * side
+      const raised = air ? 6 : Math.max(0,Math.cos(phase)*side)*10
+      const foot = stride * 19 - raised * .65
+      const heel = -5 - Math.abs(stride) * 3 - raised
+      const knee = stride * 8 + 4
+      const suit = side > 0 ? 'white' : '#7599de'
+      line(c,ink,10,0,-22,knee,-15-raised,foot,heel)
+      line(c,blue,5,0,-22,knee,-15-raised,foot,heel)
+      c.save()
+      c.translate(foot,heel)
+      c.rotate(.38 - stride * .6)
+      box(c,-6,-6,17,11,4,suit,2.4)
+      box(c,-6,1,18,4,2,blue,1.5)
+      c.restore()
+      const hand = -stride * 21 - 1
+      line(c,ink,10,0,-35,hand*.75-5,-26,hand,-31+stride*4)
+      line(c,blue,5,0,-35,hand*.75-5,-26,hand,-31+stride*4)
+      box(c,hand-6,-37+stride*4,12,12,5,suit,2.4)
+      box(c,hand-5,-30+stride*4,10,4,2,ice)
+    }
+    limb(-1)
     c.save()
-    c.translate(foot,heel)
-    c.rotate(.38 - stride * .6)
-    box(c,-6,-6,17,11,4,suit,2.4)
-    box(c,-6,1,18,4,2,blue,1.5)
+    c.rotate(.27)
+    box(c,-19,-37,14,21,5,blue,3)
+    box(c,-18,-32,5,8,2,light)
+    box(c,-16,-40,22,21,7,ice,3)
+    box(c,-13,-39,18,14,5,'white')
+    box(c,-3,-34,7,7,2,blue)
     c.restore()
-    const hand = -stride * 21 - 1
-    line(c,ink,10,0,-35,hand*.75-5,-26,hand,-31+stride*4)
-    line(c,blue,5,0,-35,hand*.75-5,-26,hand,-31+stride*4)
-    box(c,hand-6,-37+stride*4,12,12,5,suit,2.4)
-    box(c,hand-5,-30+stride*4,10,4,2,ice)
+    const tail = Math.sin(time*.24)*3
+    line(c,ink,9,4,-40,-18,-41,-30,-47+tail,-48,-45-tail)
+    line(c,'#ff315f',6,4,-40,-18,-41,-30,-47+tail,-48,-45-tail)
+    line(c,'#ff9a72',1.6,-14,-43,-30,-49+tail,-45,-47-tail)
+    line(c,'#ff315f',4,-12,-41,-26,-38,-38,-40+tail)
+    limb(1)
+    c.translate(6,-54)
+    c.rotate(air ? -.13 : .09+wave*.04)
   }
-  limb(-1)
-  c.save()
-  c.rotate(.27)
-  box(c,-19,-37,14,21,5,blue,3)
-  box(c,-18,-32,5,8,2,light)
-  box(c,-16,-40,22,21,7,ice,3)
-  box(c,-13,-39,18,14,5,'white')
-  box(c,-3,-34,7,7,2,blue)
-  c.restore()
-  const tail = Math.sin(time*.24)*3
-  line(c,ink,9,4,-40,-18,-41,-30,-47+tail,-48,-45-tail)
-  line(c,'#ff315f',6,4,-40,-18,-41,-30,-47+tail,-48,-45-tail)
-  line(c,'#ff9a72',1.6,-14,-43,-30,-49+tail,-45,-47-tail)
-  line(c,'#ff315f',4,-12,-41,-26,-38,-38,-40+tail)
-  limb(1)
-  c.translate(6,-54)
-  c.rotate(air ? -.13 : .09+wave*.04)
   line(c,ink,3,-11,-12,-17,-22)
   disc(c,-17,-22,4,ink)
   disc(c,-17,-22,2.6,'#ff416f')

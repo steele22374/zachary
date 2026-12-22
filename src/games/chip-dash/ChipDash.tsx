@@ -5,7 +5,7 @@ import { Icon } from '../../shared/Icons'
 import { note } from '../../shared/audio'
 import { colors } from './art'
 import { effects, paint, title, type Scene } from './scene'
-import { leaders, metres, playTick, powers, rank, record, start, step, type Recording } from './game'
+import { buttons, leaders, metres, playTick, powers, rank, record, start, step, type Recording } from './game'
 import { archive, family, library, save, type Shared } from './recordings'
 import './dash.css'
 
@@ -23,11 +23,12 @@ function Cup() {
 }
 type Mode = 'title' | 'play' | 'pause' | 'over' | 'board' | 'name' | 'help'
 type Tab = 'Family' | 'On device' | 'Recent'
-type Match = Scene & { tape?: Recording, watch: boolean, tapped: boolean }
+type Match = Scene & { tape?: Recording, watch: boolean, input: number }
 function match(tape?: Recording, watch = false): Match {
   const seed = tape?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]
-  return { run: start(seed), ghost: tape && !watch ? start(seed) : undefined,
-    tape, watch, tapped: false, sparks: [], text: '', until: 0, crash: 0, district: 0 }
+  const classic = tape?.version === 1 || tape?.classic
+  return { run: start(seed,classic), ghost: tape && !watch ? start(seed,classic) : undefined,
+    tape, watch, input: 0, sparks: [], text: '', until: 0, crash: 0, district: 0 }
 }
 function Chips({ count }: { count: number }) {
   return <span className="cd-gold" aria-label={count+' chips'}>
@@ -45,7 +46,37 @@ function raceResult(run: Recording, target: Recording) {
   const result = rank(run,target)
   return result < 0 ? 'Ghost beaten!' : result > 0 ? 'Ghost wins!' : 'Dead heat!'
 }
-const tips = { Flight:'Tap again in the air to fly', Shield:'Block one hit', Magnet:'Pull in nearby chips', Smash:'Break through obstacles', Double:'Get two chips for one' }
+const tips = { Flight:'Tap Jump in the air to fly', Shield:'Block one hit', Magnet:'Pull in nearby chips', Smash:'Break through obstacles', Double:'Get two chips for one' }
+
+const keysToButtons: Record<string, number> = {
+  Space:buttons.Jump, ArrowUp:buttons.Jump, ArrowDown:buttons.Duck, KeyX:buttons.Power,
+}
+
+function Controls({game}: {game: Match}) {
+  const { ready, duck, timers } = game.run
+  return <div className="cd-controls">
+    {(['Duck','Power','Jump'] as const).map(label=>{
+      const power = label==='Power'
+      const hint = power ? ready[0] ? ready[0] + (ready.length>1 ? ' +'+(ready.length-1) : '') : 'Empty' :
+        label==='Jump' && timers.Flight ? 'Fly' : ''
+      return <button key={label} aria-label={label} disabled={power && !ready.length}
+        data-action={label} data-sliding={label==='Duck' && !!duck}
+        onPointerDown={e=>{
+          if (e.button===0) {
+            e.preventDefault()
+            game.input |= buttons[label]
+          }
+        }}
+        onClick={e=>{if (e.detail===0) game.input |= buttons[label]}}>
+        <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+          {power ? <path d="M15 1H29L19 13H28L8 31L13 19H4Z"/> :
+            <path d="M2 14L16 3L30 14L26 19L16 11L6 19ZM2 25L16 14L30 25L26 30L16 22L6 30Z"/>}
+        </svg>
+        <span>{label}{hint && <small>{hint}</small>}</span>
+      </button>
+    })}
+  </div>
+}
 
 export default function ChipDash(controls: GameControls) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -134,8 +165,8 @@ export default function ChipDash(controls: GameControls) {
         while (accumulator >= 1000/60) {
           accumulator -= 1000/60
           if (m.watch && m.tape) playTick(m.run,m.tape)
-          else step(m.run,m.tapped)
-          m.tapped=false
+          else step(m.run,m.input)
+          m.input=0
           if (m.ghost && m.tape && !m.crash) playTick(m.ghost,m.tape)
           effects(m)
           if (m.crash >= 30 || (!m.run.dead && m.watch && m.tape && m.run.tick>=m.tape.ticks)) {
@@ -160,11 +191,16 @@ export default function ChipDash(controls: GameControls) {
         else if (mode==='pause') show('play')
         else menu()
       }
-      if (e.code!=='Space' && e.code!=='ArrowUp') return
-      if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) return
-      e.preventDefault()
-      if (live && m) m.tapped=true
-      if (mode==='title') launch()
+      const input = keysToButtons[e.code]
+      if (!input || e.altKey || e.metaKey || e.ctrlKey) return
+      if (e.code==='Space' && (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)) return
+      if (live && m && !m.watch) {
+        e.preventDefault()
+        m.input |= input
+      } else if (mode==='title' && input===buttons.Jump) {
+        e.preventDefault()
+        launch()
+      }
     }
     const observer = new ResizeObserver(resize)
     observer.observe(el)
@@ -187,9 +223,7 @@ export default function ChipDash(controls: GameControls) {
   const leaderboard = <button className="cd-button" onClick={()=>board('On device')}><Cup/> Leaderboard</button>
   const notice = <>{message && <p role="status">{message}</p>}{!stored && <p>Storage unavailable. Runs will last until you reload.</p>}</>
   return <main className="cd">
-    <canvas tabIndex={-1} ref={canvas} aria-label="Chip Dash city course" onPointerDown={e=>{
-      if (live && game && e.button===0) { e.preventDefault(); game.tapped=true; canvas.current?.focus() }
-    }}/>
+    <canvas tabIndex={-1} ref={canvas} aria-label="Chip Dash city course"/>
     <header onClickCapture={e=>{ if (live && (e.target as Element).closest('.idea-wand')) show('pause') }}>
       <a className="circle" href="#hub" aria-label="Home" onClick={()=>{if(live) show('pause')}}><Icon name="home"/></a>
       <span/>
@@ -209,8 +243,11 @@ export default function ChipDash(controls: GameControls) {
       <div>{Math.floor(run.x/20)} m <Chips count={run.chips}/></div>
       {tape && <strong>{game.watch?'Replay':game.ghost?.dead?'Passed':'Ghost'} · {tape.name} · {metres(tape.ticks)} m</strong>}
       <aside>{powers.filter(p=>run.timers[p]).map(p=><b key={p} style={{color:colors[p]}}>{p} {Math.ceil(run.timers[p]/60)}s</b>)}</aside>
-      {!game.watch && run.tick>71 && run.tick<111 && !run.taps.length && <p>Tap to jump!</p>}
+      {!game.watch && run.tick>82 && run.tick<111 && !run.y && <p>Tap Jump!</p>}
+      {!game.watch && !run.classic && !run.duck && run.tick<310 && run.items.some(i=>
+        i.kind==='drone' && i.x>run.x && i.x-run.x<220) && <p>Tap Duck!</p>}
     </section>}
+    {live && game && !game.watch && !game.crash && <Controls game={game}/> }
     {mode!=='title' && !live && <section className="cd-shade"><div className="cd-panel" key={mode}>
       <button className="cd-close" aria-label="Back to title" onClick={menu}>×</button>
       {mode==='name' && <form onSubmit={e=>{
@@ -226,7 +263,8 @@ export default function ChipDash(controls: GameControls) {
       </form>}
       {mode==='help' && <>
         <h2>How to play</h2>
-        <p>Tap or press Space to jump. Follow the gold chips over obstacles or run under high ones. Go as far as you can!</p>
+        <p>Tap Jump (↑ or Space) to leap. Tap Duck (↓) to slide under low drones and cards or dive out of a jump.</p>
+        <p>Tap Power (X) to use Flight, Shield or Smash in pickup order. Magnet and Double start automatically.</p>
         {powers.map(p=><p key={p}><b style={{color:colors[p]}}>{p}</b> · {tips[p]}</p>)}
         <p>Pick a run on the leaderboard to race its pink ghost on the same course.</p>
         <button className="cd-button cd-go" onClick={()=>launch()}>Start run</button>

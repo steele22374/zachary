@@ -179,3 +179,68 @@
   .cd-hud div { font-size:20px; margin-top:12px }
 }
 .cd-gold svg { width:.85em; vertical-align:-.02em }
+
+.cd-controls {
+  position:absolute;
+  inset:auto 0 max(3dvh, env(safe-area-inset-bottom)) 0;
+  margin:auto;
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0,1fr));
+  gap:clamp(7px,2vw,26px);
+  width:min(94%,1040px);
+  pointer-events:none;
+}
+.cd-controls button {
+  --top:#fff375;
+  --bottom:#ffae17;
+  --rim:#fc7324;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  justify-self:center;
+  gap:.32em;
+  width:min(100%,245px);
+  min-height:clamp(51px,13.5dvh,88px);
+  background:linear-gradient(var(--top),var(--bottom));
+  border:3px solid var(--edge);
+  border-radius:clamp(16px,3vw,26px);
+  box-shadow:inset 0 3px #ffffff78,inset 0 -6px var(--rim),0 5px var(--edge);
+  padding:2px 2px 7px;
+  color:#191648;
+  font:400 clamp(18px,min(5vw,5.2dvh),34px)/1 var(--display);
+  touch-action:none;
+  pointer-events:auto;
+}
+.cd-controls [data-action="Duck"] {
+  --top:#92ffff;
+  --bottom:#2eddec;
+  --rim:#218bd2;
+  justify-self:start;
+}
+.cd-controls [data-action="Duck"] svg { transform:rotate(180deg) }
+.cd-controls [data-action="Jump"] { justify-self:end }
+.cd-controls [data-action="Power"] {
+  --top:#ffbcf4;
+  --bottom:#f277ee;
+  --rim:#ae46d2;
+}
+.cd-controls [data-action="Power"]:enabled {
+  box-shadow:inset 0 3px #ffe4fe,inset 0 -6px var(--rim),0 5px var(--edge),0 0 22px #ff95fd;
+}
+.cd-controls button:disabled {
+  --top:#797da9;
+  --bottom:#4e558b;
+  --rim:#303863;
+  color:#f3f1ff;
+  opacity:1;
+}
+.cd-controls button:active:enabled,.cd-controls [data-sliding=true] { transform:translateY(4px); filter:brightness(1.12) }
+.cd-controls small { display:block; font:650 clamp(13px,2.5dvh,18px)/1.1 'Fredoka Variable',sans-serif }
+.cd-controls svg { width:1.15em }
+@media(max-width:520px) {
+  .cd-controls button { flex-direction:column; min-height:82px; gap:2px }
+}
+@media(max-height:480px) {
+  .cd-controls button { flex-direction:row; min-height:clamp(46px,14dvh,60px) }
+  .cd-controls { bottom: max(3dvh,min(5dvh,env(safe-area-inset-bottom))) }
+}
