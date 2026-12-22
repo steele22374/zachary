@@ -114,6 +114,7 @@ export default {
         if(audit?.flag)return reply(audit.decision&&audit.decision!=='Reviewing'?{state:audit.decision}:{state:'Flagged',message:warning})
         const job=await env.DB.prepare('SELECT state,pr,error,kind,stage,run FROM jobs LEFT JOIN charges USING(id) LEFT JOIN build_steps USING(id) WHERE id=?').bind(id).first()
         if(!job)return reply({},404)
+        if(job.state==='Canceled')return reply({state:'Canceled',message:'A parent canceled this request.'})
         if(job.state==='Queued'||job.state==='Resuming'){
           const position=await place(env.DB,id)
           return reply({state:job.state,kind:job.kind,...position})

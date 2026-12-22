@@ -3,7 +3,10 @@
 export const waiting="state IN ('Queued','Resuming')"
 export const running="state IN ('Building','Testing','Publishing')"
 export const inLine=`(${running} OR ${waiting})`
-export const order=`CASE WHEN ${running} THEN 0 ELSE 1 END, jobs.rowid`
+// Each resume gets a fresh rowid. Positions from earlier attempts cannot carry
+// over. Newly accepted work follows any explicitly ordered waiting requests.
+export const order=`CASE WHEN ${running} THEN 0 ELSE 1 END,
+  (SELECT position FROM queue_order o WHERE o.id=jobs.id AND o.ticket=jobs.rowid) NULLS LAST, jobs.rowid`
 
 // Recheck at dispatch: an earlier generation may have used the remaining budget.
 const atLimit=`budget<=(SELECT coalesce(sum(usd),0) FROM charges JOIN jobs USING(id)
@@ -15,7 +18,8 @@ const usage=`SELECT
   coalesce((SELECT monthly FROM request_limits WHERE id=1),30) AS monthlyLimit,
   count(*) FILTER (WHERE stamp>=unixepoch('now','start of day')) AS dailyUsed,
   count(*) AS monthlyUsed
-  FROM jobs WHERE stamp>=unixepoch('now','start of month')`
+  FROM jobs WHERE stamp>=unixepoch('now','start of month')
+    AND (state<>'Canceled' OR EXISTS (SELECT 1 FROM build_steps WHERE build_steps.id=jobs.id))`
 
 export const requestUsage=db=>db.prepare(usage).first()
 export const canSubmit=`NOT EXISTS (SELECT 1 FROM parents WHERE paused=1 OR ${atLimit})
@@ -47,4 +51,30 @@ export async function queue(db){
     CASE WHEN length(p.idea)>85 THEN substr(p.idea,1,84)||'…' ELSE p.idea END AS preview
     FROM (${positions}) q LEFT JOIN charges c USING(id) LEFT JOIN prompt_log p USING(id)
     ORDER BY position`).all()).results
+}
+
+// The worker's claim and each parent edit are single conditional writes. If a
+// job starts, is canceled or changes neighbors first, reject the stale edit.
+export async function changeQueue(db,{action,target,expected,neighbor,direction},reply){
+  const valid=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id)
+  if(!valid(target)||!['Queued','Resuming'].includes(expected))return reply({error:'Select a waiting request.'},400)
+  let changed
+  if(action==='queue-cancel'){
+    changed=await db.prepare(`UPDATE jobs SET state='Canceled',payload=NULL,error=NULL
+      WHERE id=? AND state=? AND ${waiting} RETURNING id`).bind(target,expected).first()
+  }else{
+    if(!valid(neighbor)||!['up','down'].includes(direction))return reply({error:'Choose a direction and a neighboring request.'},400)
+    // Snapshot the current sequence before writing any ranks. No IDs, timestamps,
+    // prompts or costs move between requests.
+    changed=await db.prepare(`WITH pending AS MATERIALIZED (
+        SELECT id,rowid AS ticket,state,row_number() OVER (ORDER BY ${order}) AS n FROM jobs WHERE ${waiting}
+      ), pair AS (
+        SELECT a.n AS src,b.n AS dest FROM pending a JOIN pending b ON b.n=a.n+?
+        WHERE a.id=? AND a.state=? AND b.id=?
+      )
+      INSERT OR REPLACE INTO queue_order(id,ticket,position)
+      SELECT id,ticket,CASE n WHEN src THEN dest WHEN dest THEN src ELSE n END
+      FROM pending CROSS JOIN pair RETURNING id`).bind(direction==='up'?-1:1,target,expected,neighbor).first()
+  }
+  if(!changed)return reply({error:'The queue changed. Check the latest order and try again.'},409)
 }

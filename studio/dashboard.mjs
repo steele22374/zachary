@@ -59,7 +59,7 @@ h3{font-size:1rem;margin:18px 0 6px}
 #family .row small{font-weight:400}
 #family .row strong{font-size:.85rem;background:#eee8ff;border-radius:9px;padding:4px 8px}
 #family .row button{padding:8px 11px;font-size:.92rem}
-#family .danger{background:#fff5f6;color:#a31a43;border:1px solid #edc6d5}
+#family .danger,#lineup .danger{background:#fff5f6;color:#a31a43;border:1px solid #edc6d5}
 #family .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #family .invite{background:linear-gradient(110deg,#e2dcff,#dbf8f1);border:0;padding:22px}
 .invite label{font-weight:650;font-size:.9rem}
@@ -87,7 +87,23 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 #usageNow{display:inline-block;margin-left:10px;color:#615883;font-size:.9rem;font-weight:500}
 #limits .choices{margin-top:15px}
 #limits input[type=number]{letter-spacing:normal;font-size:17px;margin-bottom:4px}
-#lineup .row:last-child{border:0}
+#lineup .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;padding:16px 0}
+#lineup .row:last-child{border:0;padding-bottom:2px}
+#lineup .row strong{max-width:200px;justify-self:end}
+#lineup .moves{display:flex;gap:6px;justify-self:end}
+.moves button{padding:9px 12px;min-height:42px;font-size:.9rem}
+.moves button:disabled{opacity:.4;cursor:default}
+#queueNote{font-size:.95rem;font-weight:600;color:#12634e;margin:0}
+#queueNote.problem{color:#a3194f}
+#verify p{overflow-wrap:anywhere;white-space:pre-line}
+@media(min-width:760px){
+ #lineup .row>div:first-child{grid-row:1/span 2}
+}
+@media(max-width:759px){
+ #lineup .moves{grid-column:1/-1;width:100%}
+ #lineup .moves button{flex:auto}
+ #lineup .row strong{max-width:110px}
+}
 #lineup strong{background:#eee9ff;border-radius:9px;padding:5px 9px;font-size:.9rem;max-width:44%}
 #lineup .active strong{background:#ccf4e8;color:#12634e}
 #lineup .row>div{font-weight:650}
@@ -152,11 +168,11 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <div class="toolbar"><label>Month <select id="month"></select></label><span id="buildState"></span></div>
 <div class="cards">
 <div>Game opens<b id="starts"></b></div><div>API tokens<b id="tokenCount"></b></div>
-<div>Requests<b id="requests"></b></div><div>Family browsers now<b id="members"></b></div>
+<div>Requests logged<b id="requests"></b></div><div>Family browsers now<b id="members"></b></div>
 </div>
 <section class="box" style="margin-top:16px">
 <div class="toolbar" style="margin:0"><h2>Request queue</h2><button class="alt" id="refreshQueue">Refresh queue</button></div>
-<small>Requests run one at a time, in order. This list updates every 30 seconds while open.</small>
+<small>Move or cancel waiting requests. A running build stays first. Canceled requests stay in history. This list refreshes every 30 seconds.</small>
 <details id="limits"><summary>Request limits <span id="usageNow"></span></summary>
 <form id="limitForm">
 <div class="choices">
@@ -169,7 +185,7 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <p><small>Waiting requests stay in line during a pause or when the budget is spent. A running build can exceed the budget. OpenAI billing settings are separate.</small></p>
 <button id="save">Save limits</button>
 </form></details>
-<div id="lineup" aria-live="polite"></div></section>
+<p id="queueNote" role="status"></p><div id="lineup" aria-live="polite"></div></section>
 <section class="box"><h2>Prompt log &amp; parent review</h2>
 <p id="pending"></p>
 <small>Pending flags from any month appear first. Other submissions follow the selected month. Names are self-reported. Only submitted ideas are logged.</small>
@@ -242,7 +258,9 @@ function lock(){
  for(const id of ['lineup','session','notice','linked','audit','pending','starts','tokenCount','requests','members','plays','playRange','usage','roster','builders','tokens','buildState','people','games','history','devices','month','days','counts','total','left','range','error']) $(id).replaceChildren()
  for(const k of ['create','edit'])for(const field of ['Model','Effort'])$(k+field).replaceChildren()
  $('limits').open=false
- $('usageNow').textContent=''
+ $('usageNow').textContent=$('queueNote').textContent=''
+ queueVersion++
+ $('refreshQueue').disabled=$('lineup').inert=false
  $('dailyLimit').value=$('monthlyLimit').value=$('budget').value=''
  $('meter').value=0
  $('paused').checked=false
@@ -277,6 +295,7 @@ function control(row,text,run,danger=false){
  button.textContent=text
  button.onclick=run
  row.append(button)
+ return button
 }
 function roster(){
  const {members,trusted,pending}=overview
@@ -406,7 +425,11 @@ function logPrompts(month,title){
      return el
    }
    const state=p.flag?'Flagged · '+(p.decision||'Needs approval'):p.decision||p.state||'Not queued'
-   add('summary',(p.game?title(p):p.title)+' · '+p.sender+' · '+state)
+   const heading=add('summary',(p.game?title(p):p.title)+' · '+p.sender+' · ')
+   const status=document.createElement('span')
+   status.id='state-'+p.id
+   status.textContent=state
+   heading.append(status)
    add('small',new Date(p.stamp*1000).toLocaleString()+' · '+p.source+(p.author?' · Creator '+p.author:''))
    if(p.flag)add('p','Reason · '+p.flag)
    if(p.reviewed)add('small','Parent decision · '+new Date(p.reviewed*1000).toLocaleString())
@@ -415,7 +438,7 @@ function logPrompts(month,title){
      if(prior)add('p','From '+prior.sender+' · '+new Date(prior.stamp*1000).toLocaleString())
    }
    add('p',p.idea)
-   if(p.stage&&p.state!=='Live')add('strong',p.stage)
+   if(p.stage&&!['Live','Canceled','Resuming'].includes(p.state))add('strong',p.stage)
    if(p.error)add('p',p.error)
    if(p.run){
      const link=add('a','View GitHub checks ↗')
@@ -453,15 +476,17 @@ function logPrompts(month,title){
 function gameName(r){
  return overview.catalog.find(entry=>entry.game===r.game)?.title||({'game-one':'Purple vs Red','dream-house':'Build a Dream House','feed-the-animals':'Zoo','easter-eggs':'Easter Eggs',restaurant:'Restaurant',frosty:'Frosty'})[r.game]||r.game||'Earlier request'
 }
+let queueVersion=0
+const isWaiting=item=>item&&['Queued','Resuming'].includes(item.state)
 function showQueue(entries,usage){
  $('usageNow').textContent=fmt(usage.dailyUsed)+' / '+fmt(usage.dailyLimit)+' today · '+fmt(usage.monthlyUsed)+' / '+fmt(usage.monthlyLimit)+' this month'
  const list=$('lineup')
  list.textContent=entries.length?'':'No requests in progress.'
- for(const item of entries){
-   const waiting=['Queued','Resuming'].includes(item.state)
+ for(const [index,item] of entries.entries()){
+   const waiting=isWaiting(item)
    const status=item.hold||(waiting?(item.position===1?'Up next':'Waiting'):item.state)
    const game=item.title||gameName(item)
-   const row=line('lineup',item.position+'. '+game,status,(item.kind==='Edit'?'Update':'New game')+' · '+(item.sender||'Studio'))
+   const row=line('lineup',item.position+'. '+game,status,(item.state==='Resuming'?'Resume saved build':item.kind==='Edit'?'Update':'New game')+' · '+(item.sender||'Studio'))
    if(item.preview){
      const excerpt=document.createElement('small')
      excerpt.textContent=item.preview
@@ -474,19 +499,70 @@ function showQueue(entries,usage){
    link.target='_blank'
    link.rel='noreferrer'
    row.firstChild.append(' · ',link)
+   if(!waiting)continue
+   const moves=document.createElement('div')
+   moves.className='moves'
+   row.append(moves)
+   const target=item.id,expected=item.state
+   const name='request '+item.position+' for '+game
+   for(const [direction,text,delta] of [['up','↑ Up',-1],['down','↓ Down',1]]){
+     const neighbor=entries[index+delta]
+     const button=control(moves,text,()=>refreshQueue({action:'queue-move',target,expected,direction,neighbor:neighbor.id}))
+     button.disabled=!isWaiting(neighbor)
+     button.setAttribute('aria-label','Move '+name+' '+direction)
+   }
+   const cancel=control(moves,'Cancel',()=>{
+     const effect=item.state==='Resuming'?'The original request and its cost will still count.':'This frees its request slot. The idea stays in the prompt log.'
+     verify('queue-cancel',{target,expected},'Cancel '+name+'? '+effect+(item.preview?'\\n\\n“'+item.preview+'”':''))
+   },true)
+   cancel.setAttribute('aria-label','Cancel '+name)
  }
 }
-async function refreshQueue(){
+async function refreshQueue(change){
  const current=overview
- if(!current||$('summaryPanel').hidden||document.hidden||$('refreshQueue').disabled)return
+ if(!current||(!change&&($('summaryPanel').hidden||document.hidden||$('refreshQueue').disabled||$('verify').open)))return
+ const stamp=++queueVersion
+ const note=$('queueNote')
  $('refreshQueue').disabled=true
+ if(change){
+   note.className=''
+   note.textContent='Saving…'
+   $('lineup').inert=true
+ }
  try{
-  const result=await post('data',{action:'queue'})
-  if(current===overview)showQueue(result.queue,result.usage)
- }catch(e){if(current===overview)report(e)}
- finally{$('refreshQueue').disabled=false}
+   const result=await post('data',change||{action:'queue'})
+   if(current!==overview||stamp!==queueVersion)return
+   showQueue(result.queue,result.usage)
+   if(change?.action==='queue-cancel'){
+     for(const list of [rows,overview.prompts]){
+       const entry=list.find(r=>r.id===change.target)
+       if(entry)entry.state='Canceled'
+     }
+     const status=$('state-'+change.target)
+     if(status)status.textContent='Canceled'
+     historyRows(rows.filter(r=>monthOf(r)===$('month').value),gameName)
+     note.textContent='Request canceled.'
+   }else if(change){
+     const item=result.queue.find(r=>r.id===change.target)
+     note.textContent=item?'Moved to position '+item.position+'.':'Queue updated.'
+   }
+ }catch(e){
+   if(stamp!==queueVersion||!overview)return
+   note.className='problem'
+   note.textContent=e.message
+   if(change){
+     $('refreshQueue').disabled=false
+     $('lineup').inert=false
+     await refreshQueue()
+   }
+ }finally{
+   if(stamp===queueVersion){
+     $('refreshQueue').disabled=false
+     $('lineup').inert=false
+   }
+ }
 }
-$('refreshQueue').onclick=refreshQueue
+$('refreshQueue').onclick=()=>refreshQueue()
 setInterval(refreshQueue,30000)
 function draw(){
  const month=$('month').value,items=rows.filter(r=>monthOf(r)===month)
@@ -504,7 +580,7 @@ function draw(){
  $('days').replaceChildren()
  days.forEach((usd,i)=>{const bar=document.createElement('span');bar.title='Day '+(i+1)+' · '+money(usd);bar.style.height=(usd?Math.max(4,60*usd/Math.max(...days)):2)+'px';$('days').append(bar)})
  $('range').textContent='Day 1 – '+days.length+' · Peak '+money(Math.max(...days))
- for(const id of ['people','games','history']) $(id).textContent=items.length?'':'No requests this month.'
+ for(const id of ['people','games']) $(id).textContent=items.length?'':'No requests this month.'
  for(const id of ['people','games']){
    const groups=new Map()
    for(const r of items){
@@ -514,9 +590,13 @@ function draw(){
    }
    for(const [name,value] of groups) line(id,name,value)
  }
+ historyRows(items,title)
+}
+function historyRows(items,title){
+ $('history').textContent=items.length?'':'No requests this month.'
  for(const r of items){
    const row=line('history',(r.kind||'Build')+' · '+title(r),r.usd,
-   new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.stage&&r.state!=='Live'?' · '+r.stage:'')+(r.model?' · '+namesAI[r.model]+' / '+namesAI[r.effort]:'')+(r.input==null?'':' · '+fmt(r.input+r.output)+' tokens')+(r.error?' · '+r.error:'')+(r.pr?' · PR #'+r.pr:'')+(r.help?' · '+r.help:''))
+   new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.stage&&!['Live','Canceled','Resuming'].includes(r.state)?' · '+r.stage:'')+(r.model?' · '+namesAI[r.model]+' / '+namesAI[r.effort]:'')+(r.input==null?'':' · '+fmt(r.input+r.output)+' tokens')+(r.error?' · '+r.error:'')+(r.pr?' · PR #'+r.pr:'')+(r.help?' · '+r.help:''))
    if(r.kind==='New'&&r.title&&!r.pr&&['Needs attention','Timed out'].includes(r.state)){
      const a=document.createElement('a')
      a.href='https://steele22374.github.io/zachary/#retry='+encodeURIComponent(r.title)
@@ -615,6 +695,7 @@ async function update(action,details){
  $('verify').close()
  $('notice').textContent=$('error').textContent=''
  try{
+  if(action==='queue-cancel')return await refreshQueue({action,...details})
   if(action==='logout-all')return await signOut(action)
   if(action==='unlink'){
     const pin=$('accountPin').value
@@ -630,6 +711,7 @@ async function update(action,details){
   if(action.startsWith('family-'))await refreshFamily(gen)
   else await load(gen)
   if(gen!==version)return
+  if(action==='limits'){$('queueNote').className='';$('queueNote').textContent='Limits saved.';return}
   $('notice').textContent=['approve','retry','resume'].includes(action)?'Build queued.':'Changes saved.'
  }catch(e){report(e)}
 }

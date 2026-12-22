@@ -33,6 +33,7 @@ export function describe(error,stage){
 }
 
 export async function diagnosticTables(db){
+  await db.exec('CREATE TABLE IF NOT EXISTS queue_order (id TEXT PRIMARY KEY,ticket INTEGER,position INTEGER)')
   await db.exec('CREATE TABLE IF NOT EXISTS build_steps (id TEXT PRIMARY KEY,stage TEXT,updated INTEGER,run INTEGER,restarted INTEGER,resumes INTEGER DEFAULT 0)')
   await db.exec('CREATE TABLE IF NOT EXISTS saved_edits (id TEXT PRIMARY KEY,edits TEXT,base TEXT,commit_sha TEXT,expires INTEGER)')
 }
