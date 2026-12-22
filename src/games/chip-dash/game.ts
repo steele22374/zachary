@@ -9,12 +9,15 @@ export const hazards = {
 export type Hazard = keyof typeof hazards
 export type Item = { kind: Hazard | Power | 'chip', x: number, y: number }
 export const buttons = { Jump: 1, Duck: 2, Power: 4, Fly: 8, Release: 16 } as const
-export type Recording = { version: 1 | 2 | 3, classic?: true, seed: number, taps: number[], ticks: number, chips: number, name: string }
-export type Flash = { kind: 'jump' | 'duck' | 'ready' | 'land' | 'break' | 'crash' | 'chip' | Power, x: number, y: number, power?: Power, reward?: number, shield?: boolean }
+// Slot one reuses the original Power bit. Each selection is independent,
+// including when two fingers press different slots in the same tick.
+export const slotButtons = [buttons.Power, 32, 64] as const
+export type Recording = { version: 1 | 2 | 3 | 4, classic?: true, seed: number, taps: number[], ticks: number, chips: number, name: string }
+export type Flash = { kind: 'jump' | 'duck' | 'ready' | 'full' | 'land' | 'break' | 'crash' | 'chip' | Power, x: number, y: number, power?: Power, reward?: number, shield?: boolean }
 export const pullTicks = 18
 export function start(seed: number, classic = false) {
   return {
-    classic, thrust: false, duck: 0, ready: [] as Power[],
+    classic, thrust: false, duck: 0, ready: [] as (Power | undefined)[],
     pulls: [] as { x: number, y: number, tick: number }[],
     seed, random: seed, tick: 0, x: 0, y: 0, vy: 0, air: 0, dead: false, chips: 0,
     next: 610, section: 0, boost: -1, buffer: 0,
@@ -72,9 +75,9 @@ function activate(r: Run, kind: Power) {
 // Store the button bits and tick together. Version 3 adds press and
 // release edges so even a long jetpack burn only takes two entries.
 function unit(version: Recording['version']) {
-  return version === 1 ? 1 : version === 2 ? 8 : 32
+  return version === 1 ? 1 : version === 2 ? 8 : version === 3 ? 32 : 128
 }
-export function step(r: Run, input = 0, version: Recording['version'] = 3) {
+export function step(r: Run, input = 0, version: Recording['version'] = 4) {
   const legacy = version === 1
   if (r.dead) return
   r.events.length = 0
@@ -84,7 +87,15 @@ export function step(r: Run, input = 0, version: Recording['version'] = 3) {
   while (r.next < r.x + 1600) generate(r)
   for (const p of powers) if (r.timers[p]) r.timers[p]--
   if (r.duck) r.duck--
-  if (input & buttons.Power) {
+  if (version === 4) {
+    for (let slot=0; slot<slotButtons.length; slot++) {
+      const power = r.ready[slot]
+      if (power && (input & slotButtons[slot])) {
+        r.ready[slot] = undefined
+        activate(r,power)
+      }
+    }
+  } else if (input & buttons.Power) {
     const power = r.ready.shift()
     if (power) activate(r,power)
   }
@@ -94,7 +105,7 @@ export function step(r: Run, input = 0, version: Recording['version'] = 3) {
     r.duck = 54
     if (r.y) r.vy = -36
     r.events.push({ kind: 'duck', x: r.x, y: r.y/2 })
-  } else if (version === 3 && r.timers.Flight && input & (buttons.Fly | buttons.Jump)) {
+  } else if (version >= 3 && r.timers.Flight && input & (buttons.Fly | buttons.Jump)) {
     r.buffer = r.duck = 0
     r.thrust = !!(input & buttons.Fly) && !(input & buttons.Release)
     r.vy = Math.max(8,r.vy)
@@ -115,7 +126,7 @@ export function step(r: Run, input = 0, version: Recording['version'] = 3) {
   if (r.y || r.vy) {
     r.air++
     r.y += r.vy
-    if (version === 3 && r.timers.Flight && !r.duck) {
+    if (version >= 3 && r.timers.Flight && !r.duck) {
       if (!r.thrust) r.vy = Math.max(-14,r.vy - (r.vy > 0 ? 2 : 1))
     } else if (!r.timers.Flight || r.tick % 2 === 0) r.vy--
     if (r.y > 520) { r.y = 520; r.vy = 0 }
@@ -149,10 +160,16 @@ export function step(r: Run, input = 0, version: Recording['version'] = 3) {
       } else continue
     } else if (isPower(kind)) {
       if (dx > 38 || Math.abs(y - feet - 30) > 58) continue
-      if (legacy || kind === 'Magnet' || kind === 'Double') activate(r,kind)
-      else {
-        r.ready.push(kind)
-        r.events.push({ kind: 'ready', power: kind, x, y })
+      if (legacy || (version < 4 && (kind === 'Magnet' || kind === 'Double'))) {
+        activate(r,kind)
+      } else {
+        const slot = version < 4 ? r.ready.length : slotButtons.findIndex((_,i) => !r.ready[i])
+        if (slot < 0) {
+          r.events.push({ kind: 'full', x, y })
+        } else {
+          r.ready[slot] = kind
+          r.events.push({ kind: 'ready', power: kind, x, y })
+        }
       }
     } else {
       const [w, h] = hazards[kind]
@@ -162,9 +179,9 @@ export function step(r: Run, input = 0, version: Recording['version'] = 3) {
         r.events.push({ kind: 'crash', x: r.x, y: feet + 30 })
         return
       }
-      const shield = !!r.timers.Shield && (version === 3 || !r.timers.Shock)
+      const shield = !!r.timers.Shield && (version >= 3 || !r.timers.Shock)
       if (shield) r.timers.Shield = 0
-      const reward = version === 3 && r.timers.Shock ? (r.timers.Double ? 10 : 5) : 0
+      const reward = version >= 3 && r.timers.Shock ? (r.timers.Double ? 10 : 5) : 0
       r.chips += reward
       r.events.push({ kind: 'break', x, y: y + h / 2, reward, shield })
     }
@@ -175,7 +192,7 @@ export function isPower(kind: string): kind is Power {
   return powers.some(p => p === kind)
 }
 export function record(r: Run, name: string): Recording {
-  return { version: 3, ...(r.classic && { classic: true as const }), name, seed: r.seed, taps: r.taps.slice(), ticks: r.tick, chips: r.chips }
+  return { version: 4, ...(r.classic && { classic: true as const }), name, seed: r.seed, taps: r.taps.slice(), ticks: r.tick, chips: r.chips }
 }
 export function playTick(r: Run, tape: Recording) {
   const next = tape.taps[r.taps.length]
@@ -184,7 +201,7 @@ export function playTick(r: Run, tape: Recording) {
   step(r, Math.floor(next / scale) === r.tick ? action : 0, tape.version)
 }
 export function validTape(t: Recording) {
-  if (t?.version !== 1 && t?.version !== 2 && t?.version !== 3) return false
+  if (t?.version !== 1 && t?.version !== 2 && t?.version !== 3 && t?.version !== 4) return false
   if (t.classic !== undefined && t.classic !== true) return false
   const scale = unit(t.version)
   return Number.isInteger(t.seed) && t.seed >= 0 && t.seed <= 0xffffffff &&

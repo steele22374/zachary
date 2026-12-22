@@ -68,6 +68,11 @@ export function effects(scene: Scene) {
     const power = isPower(kind)
     const smash = kind==='break' || kind==='crash'
     if (kind==='duck') note(360,80,.22,0,.08,'triangle')
+    if (kind==='full') {
+      scene.text = 'Slots full!'
+      scene.until = r.tick+50
+      continue
+    }
     if (stored) {
       chime(1)
       scene.text = stored+' ready!'

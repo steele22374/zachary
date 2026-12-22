@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buttons, pullTicks, leaders, metres, playTick, record, start, step, verify, powers, hazards } from './game.ts'
+import { buttons, slotButtons, pullTicks, leaders, metres, playTick, record, start, step, verify, powers, hazards } from './game.ts'
 
 test('replay matches each frame including death, random layout, pickups and missed taps', () => {
   for (const seed of [0, 1, 934, 0xffffffff]) {
@@ -21,7 +21,7 @@ test('replay matches each frame including death, random layout, pickups and miss
       assert.deepEqual([replay.x, replay.y, replay.duck, replay.chips, replay.dead], frame)
     }
     assert.deepEqual(replay, run)
-    for (const patch of [{ taps: [100, 97] }, { ticks: run.tick + 1 }, { version: 4 }, { taps: [32] }, { taps: [1,2] }, { chips: 0 }, { taps: [] }])
+    for (const patch of [{ taps: [100, 97] }, { ticks: run.tick + 1 }, { version: 5 }, { taps: [128] }, { taps: [1,2] }, { chips: 0 }, { taps: [] }])
       assert.equal(verify({ ...tape, ...patch }), false)
   }
 })
@@ -41,39 +41,61 @@ test('follow the chip route through all hazards and speed changes with no powers
   assert.equal(seen.size, Object.keys(hazards).length)
 })
 
-test('power pickups change the simulation, expire and remain independent of ghosts', () => {
+test('store three pickups, choose any slot, then refill the gap without moving the others', () => {
   const run = start(42)
   const ghost = start(42)
-  run.items = powers.map(kind => ({ kind, x: 5, y: 30 }))
-  step(run)
-  assert.deepEqual(run.ready, ['Shock','Shield','Flight'])
-  assert.ok(run.timers.Magnet && run.timers.Double && !run.timers.Shield)
+  function collect(kind: typeof powers[number]) {
+    run.items = [{kind, x:run.x+5, y:30}]
+    step(run)
+  }
+  collect('Flight')
+  collect('Magnet')
+  collect('Shock')
+  collect('Double')
+  assert.equal(run.events[0].kind,'full')
+  assert.deepEqual(run.ready, ['Flight','Magnet','Shock'])
+  assert.ok(powers.every(p => !run.timers[p]))
   assert.ok(!ghost.ready.length && powers.every(p => !ghost.timers[p]))
-  step(run, buttons.Power)
-  step(run, buttons.Power)
-  run.items = [{ kind: 'chip', x: 160, y: 100 }, { kind: 'car', x: 20, y: 0 }]
+  step(run,slotButtons[1])
+  assert.deepEqual(run.ready,['Flight',undefined,'Shock'])
+  assert.equal(run.timers.Magnet,420)
+  step(run,slotButtons[1])
+  assert.equal(run.timers.Magnet,419)
+  collect('Double')
+  assert.deepEqual(run.ready,['Flight','Double','Shock'])
+  step(run,slotButtons[2] | slotButtons[1])
+  assert.deepEqual(run.ready,['Flight',undefined,undefined])
+  run.items = [{ kind:'chip', x:run.x+160, y:100 }, { kind:'car', x:run.x+5, y:0 }]
   step(run)
-  assert.equal(run.chips, 10)
-  assert.equal(run.pulls.length, 1)
+  assert.equal(run.chips,10)
+  assert.equal(run.pulls.length,1)
   run.timers.Magnet = 1
   for (let i=0; i<pullTicks; i++) step(run)
-  assert.equal(run.pulls.length, 0)
-  assert.equal(run.chips, 12)
-  assert.equal(run.timers.Shield, 0)
-  run.timers.Shield = 12
+  assert.equal(run.pulls.length,0)
+  assert.equal(run.chips,12)
+  collect('Shield')
+  step(run,slotButtons[1])
   run.timers.Shock = 0
-  run.items = [{ kind: 'bot', x: run.x + 5, y: 0 }]
+  run.items = [{kind:'bot', x:run.x+5, y:0}]
   step(run)
-  assert.equal(run.timers.Shield, 0)
-  step(run, buttons.Fly | buttons.Power)
-  for (let i = 0; i < 32; i++) step(run)
+  assert.equal(run.timers.Shield,0)
+  assert.ok(!run.dead)
+  step(run, buttons.Fly | slotButtons[0])
+  for (let i=0; i<32; i++) step(run)
   assert.ok(run.thrust && run.y > 300)
   step(run,buttons.Release)
   run.next = 99999
   run.items = []
   while (run.tick < 740) step(run)
-  assert.equal(run.y, 0)
+  assert.equal(run.y,0)
   assert.ok(powers.every(p => !run.timers[p]))
+})
+
+test('old automatic pickups and held jetpack runs retain version 3 scoring', () => {
+  const old = { version:3 as const, name:'Old', taps:[3041,6884,8386,10280,13488] }
+  assert.ok(verify({...old, seed:2, ticks:455, chips:28}))
+  assert.ok(verify({...old, seed:6, ticks:461, chips:31}))
+  assert.ok(verify({...old, seed:8, ticks:462, chips:20}))
 })
 
 test('family bests rank by metres then chips and allow multiple runners per device', () => {
@@ -134,7 +156,7 @@ test('held flight climbs above a tap, releases, caps and never auto-jumps after 
   assert.equal(r.taps.length,3)
 })
 
-test('version 3 records jetpack edges and reproduces height and score', () => {
+test('current recordings store jetpack edges and reproduce height and score', () => {
   const r = start(8)
   const heights = []
   while (!r.dead && r.tick<1500) {
@@ -175,4 +197,20 @@ test('version 2 still scores the original lightning hits and tap-to-fly runs', (
   const old = { version:2 as const, name:'Old', taps:[761,1692,2090,2561,2761,2921,3209,3521,4561] }
   assert.ok(verify({...old, seed:4, ticks:793, chips:27}))
   assert.ok(verify({...old, seed:8, ticks:638, chips:28}))
+})
+
+test('a seeded race replays slot three then slot two and leaves the jetpack stored', () => {
+  const run=start(8)
+  const taps = new Map([
+    [96,buttons.Jump], [259,buttons.Duck], [444,buttons.Jump], [616,buttons.Jump],
+    [799,buttons.Jump], [951,buttons.Jump], [1114,buttons.Duck],
+    [1250,slotButtons[2]], [1270,buttons.Jump], [1300,slotButtons[1]],
+  ])
+  while (!run.dead && run.tick<2000) step(run,taps.get(run.tick))
+  assert.deepEqual(run.ready,['Flight',undefined,undefined])
+  const tape=record(run,'Sky')
+  assert.ok(verify(tape))
+  const ghost=start(tape.seed)
+  while(ghost.tick<tape.ticks && !ghost.dead) playTick(ghost,tape)
+  assert.deepEqual(ghost,run)
 })
