@@ -1,3 +1,4 @@
+import { editRequest } from './edit-request.mjs'
 import { queue, requestUsage, changeQueue } from './queue.mjs'
 import { manageFamily } from './household.mjs'
 import { diagnosticTables, resume } from './diagnostics.mjs'
@@ -70,6 +71,7 @@ export async function parent(request,env,route,data,reply,enqueue) {
   const account=await signIn(request,env,route,data,reply,settings)
   if(account instanceof Response)return account
   if(typeof data.action==='string'&&data.action.startsWith('family-'))return manageFamily(env,data,reply)
+  if(['queue-open','queue-save','queue-discard'].includes(data.action))return editRequest(db,data,reply,account.expires)
   if(['queue','queue-move','queue-cancel'].includes(data.action)){
     if(data.action!=='queue'){
       const error=await changeQueue(db,data,reply)
@@ -106,5 +108,6 @@ export async function parent(request,env,route,data,reply,enqueue) {
     FROM jobs LEFT JOIN charges USING(id) LEFT JOIN ai_runs USING(id) LEFT JOIN build_steps USING(id) ORDER BY stamp DESC`).all()
   const {results:prompts}=await db.prepare(`SELECT p.*,j.state,j.pr,j.error,b.stage,b.run,b.resumes,s.expires AS savedUntil FROM prompt_log p
     LEFT JOIN jobs j USING(id) LEFT JOIN build_steps b USING(id) LEFT JOIN saved_edits s ON s.id=p.id AND s.expires>unixepoch() ORDER BY p.stamp DESC,p.rowid DESC`).all()
-  return reply({account,queue:await queue(db),usage:await requestUsage(db),...await overview(db),prompts,ai:await preferences(db),models,efforts,rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
+  const {results:revisions}=await db.prepare('SELECT job,title,idea,stamp FROM prompt_revisions ORDER BY rowid').all()
+  return reply({account,revisions,queue:await queue(db),usage:await requestUsage(db),...await overview(db),prompts,ai:await preferences(db),models,efforts,rows:results.map(guidance),devices:devices.total,paused:!!settings.paused,budget:settings.budget})
 }
