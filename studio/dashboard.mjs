@@ -160,7 +160,7 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <section class="box"><h2 id="linkTitle">Pending invites</h2><div id="links"></div></section>
 <div class="columns">
 <section class="box" style="flex:1;min-width:min(365px,100%)"><h2 id="memberTitle">Picture books</h2>
-<small>Each entry is one browser. Private labels only appear here. Removing access keeps shared pictures in the books.</small><div id="roster"></div></section>
+<small>Each entry is one browser. Private labels only appear here. Access includes Chip Dash family races. Removing access keeps shared pictures and runs.</small><div id="roster"></div></section>
 <section class="box" style="flex:1;min-width:min(365px,100%)"><h2 id="builderTitle">Game builds</h2>
 <small>Trusted Studio browsers can request builds. Forgetting one also disconnects its linked picture books. The same device may appear in both lists.</small><div id="builders"></div></section>
 </div></section>
@@ -326,7 +326,7 @@ function roster(){
       $('rename').value=r.alias||''
       verify('family-name',{target:r.ref},'Label '+name+' in Parent Hub. Clear the label to show the browser nickname.')
     })
-    const message=book?'Remove '+name+' from both books and cancel its unused link? Shared photos will stay.':
+    const message=book?'Remove '+name+' from both books and Chip Dash races and cancel its unused link? Shared photos and runs will stay.':
       'Forget '+name+' for game builds? This also disconnects '+r.linked+' linked picture-book browsers.'
     control(actions,book?'Remove':'Forget',()=>verify(book?'family-remove':'family-forget',{target:r.ref},message),true)
    })
@@ -369,7 +369,7 @@ $('copyLink').onclick=async()=>{
 }
 function activity(month,items,title,days){
  const data=overview.opens.filter(r=>r.day.startsWith(month))
- const totals=new Map(['game-one','restaurant','feed-the-animals','easter-eggs','frosty','dream-house',...overview.catalog.map(r=>r.game)].map(g=>[g,{n:0,last:0}]))
+ const totals=new Map(['game-one','restaurant','feed-the-animals','easter-eggs','frosty','dream-house','chip-dash',...overview.catalog.map(r=>r.game)].map(g=>[g,{n:0,last:0}]))
  const daily=Array(days).fill(0)
  for(const r of data){
    daily[Number(r.day.slice(-2))-1]+=r.n
@@ -474,7 +474,7 @@ function logPrompts(month,title){
  }
 }
 function gameName(r){
- return overview.catalog.find(entry=>entry.game===r.game)?.title||({'game-one':'Purple vs Red','dream-house':'Build a Dream House','feed-the-animals':'Zoo','easter-eggs':'Easter Eggs',restaurant:'Restaurant',frosty:'Frosty'})[r.game]||r.game||'Earlier request'
+ return overview.catalog.find(entry=>entry.game===r.game)?.title||({'game-one':'Purple vs Red','dream-house':'Build a Dream House','feed-the-animals':'Zoo','easter-eggs':'Easter Eggs',restaurant:'Restaurant',frosty:'Frosty','chip-dash':'Chip Dash'})[r.game]||r.game||'Earlier request'
 }
 let queueVersion=0
 const isWaiting=item=>item&&['Queued','Resuming'].includes(item.state)

@@ -1,3 +1,4 @@
+import { races } from './races.mjs'
 import { activeReaders, acceptDirect, familyTables } from './household.mjs'
 import { seen } from './activity.mjs'
 import { nickname } from './nickname.mjs'
@@ -66,8 +67,8 @@ export async function family(request,env,reply){
       !(Number(request.headers.get('Content-Length'))<=96000 && Number(request.headers.get('Content-Length'))>0))return send({error:'Picture too large or missing.'},400)
   try{
     const db=env.DB
-    const {secret,code,game,action,photo,author,id,before,label}=await request.json()
-    check(typeof secret==='string'&&/^[0-9a-f]{64}$/.test(secret)&&games.includes(game))
+    const {secret,code,game,action,photo,author,id,before,label,tape}=await request.json()
+    check(typeof secret==='string'&&/^[0-9a-f]{64}$/.test(secret)&&(games.includes(game)||game==='chip-dash'))
     const owner=await fingerprint(env.PARENT_KEY,'album:'+secret)
     await familyTables(db)
     if(action==='connect'){
@@ -79,6 +80,7 @@ export async function family(request,env,reply){
     }
     const member=await db.prepare(`SELECT device,expires FROM (${activeReaders}) WHERE owner=?`).bind(owner).first()
     if(member)await seen(db,owner,label)
+    if(game==='chip-dash')return member?await races(db,owner,action,tape,send):send({error:'Connect this browser to the family first.'},401)
     if(action==='accept'){
       check(typeof code==='string'&&/^[0-9a-f]{32}$/.test(code))
       if(member)return send({connected:true,already:true})

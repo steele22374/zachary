@@ -827,3 +827,33 @@ test('canceling a waiting resume does not refund the original generation or eras
   assert.equal(after.usage.dailyUsed,1)
   assert.equal(db.prepare('SELECT usd FROM charges').first().usd,0.8)
 })
+
+import { start, step, record as tapeFor } from '../src/games/chip-dash/game.ts'
+
+test('family races require membership and a real replay, keep the best and respect revocation',async()=>{
+  const {call,cookie,pin,hub}=await household()
+  const session=cookie(await call('parent-login',{pin}))
+  const parent=(action,extra={})=>call('parent-data',{action,...extra},session)
+  const a='1'.repeat(64), b='2'.repeat(64)
+  const race=(secret,action,tape)=>call('albums',{secret,action,tape,game:'chip-dash'},'',hub)
+  assert.equal((await race(a,'list')).status,401)
+  for(const secret of [a,b]){
+    const {pass}=await (await parent('family-invite',{label:''})).json()
+    assert.equal((await call('albums',{secret,action:'accept',code:pass,game:'frosty'},'',hub)).status,200)
+  }
+  function play(jump){
+    const r=start(12)
+    while(!r.dead)step(r,jump&&r.tick===97)
+    return tapeFor(r,'Dad')
+  }
+  const best=play(true)
+  assert.equal((await race(a,'share',{...best,chips:9999})).status,400)
+  assert.equal((await race(a,'share',{...best,private:'never shared'})).status,200)
+  assert.deepEqual(await (await race(a,'share',play(false))).json(),{saved:false})
+  assert.deepEqual((await (await race(b,'list')).json()).entries,[{...best,mine:false}])
+  assert.equal((await race(b,'remove',best)).status,403)
+  assert.equal((await race(a,'remove',best)).status,200)
+  const {members}=await (await parent('family-list')).json()
+  for(const {ref} of members) await parent('family-remove',{target:ref})
+  assert.equal((await race(b,'list')).status,401)
+})

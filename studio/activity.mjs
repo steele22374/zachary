@@ -3,7 +3,7 @@ import { fingerprint } from './device.mjs'
 import { nickname } from './nickname.mjs'
 
 const hub='https://steele22374.github.io'
-const original=['game-one','restaurant','feed-the-animals','easter-eggs','frosty','dream-house']
+const original=['game-one','restaurant','feed-the-animals','easter-eggs','frosty','dream-house','chip-dash']
 
 const profiles='CREATE TABLE IF NOT EXISTS profiles (identity TEXT PRIMARY KEY,label TEXT,seen INTEGER)'
 async function schema(db){

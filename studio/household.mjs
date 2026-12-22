@@ -1,7 +1,7 @@
 import { fingerprint } from './device.mjs'
 import { nickname } from './nickname.mjs'
 
-// A direct invitation grants only picture-book access. The sentinel cannot
+// A direct invitation grants only family game access. The sentinel cannot
 // match a Studio fingerprint. Existing registrations keep their original expiry.
 export const activeReaders=`SELECT r.owner,r.device,d.expires FROM readers r
   LEFT JOIN devices d ON d.hash=r.device WHERE r.device='parent' OR d.expires>unixepoch()`

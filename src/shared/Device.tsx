@@ -88,7 +88,7 @@ export function Device(){
       {joined?<><h2>{joined}</h2><p>Open either picture book and tap 💛 Family pictures.</p>
         <a href="#dream-house">Dream House</a><a href="#frosty">Frosty</a></>:<>
         <h2>{code?'Join the family books?':'Name this device'}</h2>
-        {code&&<p>Join on this browser to see and share pictures in Dream House and Frosty. Only join if you know who sent this link.</p>}
+        {code&&<p>Join on this browser to see and share pictures in Dream House and Frosty and race on the Chip Dash family board. Only join if you know who sent this link.</p>}
         <NameInput value={value} change={change}/>
         <p>Use a nickname, not a full name. It appears on new shared pictures, in online battles and in the parent hub for registered browsers.</p>
         {error&&<p role="alert">{error}</p>}
@@ -122,7 +122,7 @@ export function Invite({game}:{game:string}){
   }
   return <details className="invite-panel">
     <summary>Invite family</summary>
-    <p>This link lets one browser see, share and invite in both books. Send it only to family.</p>
+    <p>This link lets one browser see, share and invite in both books and access the Chip Dash family board. Send it only to family.</p>
     {link?<>
       <input readOnly aria-label="One-time invite link" value={link} onFocus={e=>e.target.select()}/>
       <small>Good for one use until {until}.</small>

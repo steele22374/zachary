@@ -76,3 +76,7 @@ The local check holds clear cases before any model call. The generator also scre
 Request history and Studio status show the last operation and a sanitized error. The parent prompt log links to GitHub checks where available. The model receives the game files for edits plus a read-only component example and current shared types, sound button and base styles from the same revision. New games get the shared context and an empty game folder. Studio owns the menu and entry files.
 
 Once the proposed edits pass validation, Studio saves them in D1 for up to seven days or until a pull request is opened. On a pre-PR failure, use Resume saved build in the parent prompt log to recheck the changes and continue publishing without calling OpenAI. This requires the same main revision and an unchanged branch. It preserves the original cost, quota and request ID. If validation failed, the saved changes expired or the base changed, Generate again uses API credits. If a PR already exists, inspect that PR and its checks.
+
+## Chip Dash family races
+
+The family picture book registration also grants access to the Chip Dash family leaderboard. Only runs explicitly posted are shared. The Worker replays the seed and taps and checks the final tick and chip count before saving a best per browser and runner nickname. The sharing browser can remove it. Local runs stay playable without registration. Deploy the Worker with the hub whenever the versioned simulation in src/games/chip-dash/game.ts changes.
