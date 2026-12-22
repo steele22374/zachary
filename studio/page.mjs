@@ -4,7 +4,7 @@ export const page = `<!doctype html><html lang="en"><meta charset="utf-8">
 <style>
 [hidden]{display:none!important}
 body{background:#251b55;font:17px/1.4 system-ui;color:#261950}
-main{max-width:450px;background:#fffaf2;border-radius:24px;padding:24px;margin:6vh auto}
+main{overflow-wrap:anywhere;max-width:450px;background:#fffaf2;border-radius:24px;padding:24px;margin:6vh auto}
 textarea,input,button{display:block;font:inherit;width:100%;box-sizing:border-box;margin:10px 0;border:2px solid;border-radius:12px;padding:10px}
 button{background:#86eeab;font-weight:bold}a{color:#573bc4}#status{font-weight:bold}
 </style><main><h1>Game Studio</h1>
@@ -16,10 +16,10 @@ button{background:#86eeab;font-weight:bold}a{color:#573bc4}#status{font-weight:b
 <label>Sending as<input id="sender" maxlength="20" placeholder="Your nickname" autocomplete="off"></label>
 <p>Make it fun for kids! Silly cartoon battles are OK. No realistic violence or grown-up content. A parent can see your submitted idea and nickname.</p>
 <p>Keep private details out of your idea. Building uses API credits and can publish your game.</p>
-<button id="submit" hidden>Build my game</button></section>
+<button id="submit" hidden></button></section>
 <section id="login" hidden>
 <label>Parent key<input type="password" id="key" autocomplete="off"></label>
-<button id="once" hidden>Build just this once</button>
+<button id="once" hidden></button>
 <button id="trust">Trust this browser for 90 days</button>
 <small>Anyone using this browser can build games. Only trust a family device.</small></section>
 <section id="trusted" hidden>Trusted browser <button id="forget">Forget this browser</button></section>
@@ -57,12 +57,30 @@ async function session(route){
     const data=await post(route,{label,key:el('key').value})
     show(data.trusted)
     el('status').textContent=route==='trust'?'Trusted! You can build without typing the password.':''
-  }catch(e){ el('status').textContent=e.message }
+    return data.trusted
+  }catch(e){ el('status').textContent=e.message; return false }
   finally{ el('key').value='' }
 }
 el('trust').onclick=()=>session('trust')
 el('forget').onclick=()=>session('forget')
 const fragment=location.hash.slice(1)
+const hub='https://steele22374.github.io'
+function confirmTap(request){
+  if(!window.opener||!request||!/^[a-f0-9]{32}$/.test(request))return Promise.resolve(false)
+  return new Promise(resolve=>{
+    function finish(ok){
+      clearTimeout(timer)
+      window.removeEventListener('message',receive)
+      resolve(ok)
+    }
+    function receive(e){
+      if(e.origin===hub&&e.source===window.opener&&e.data?.submit===request)finish(true)
+    }
+    const timer=setTimeout(()=>finish(false),2500)
+    window.addEventListener('message',receive)
+    window.opener.postMessage({ready:true,request,fragment},hub)
+  })
+}
 
 if(/^[a-f0-9]{32}$/.test(fragment)) watch(fragment)
 else if(fragment==='family'||fragment.startsWith('family?')){
@@ -86,32 +104,56 @@ else if(fragment==='family'||fragment.startsWith('family?')){
 else if(fragment){
   history.replaceState(null,'','/')
   const draft=JSON.parse(decodeURIComponent(fragment))
+  const {request,gameTitle}=draft
+  const confirmed=confirmTap(request)
   label=draft.label||undefined
   delete draft.label
+  delete draft.gameTitle
+  delete draft.request
   el('sender').value=label||draft.author||''
-  el('target').textContent=draft.game?'Improve '+draft.game:'Create '+draft.title+' by '+draft.author
+  el('target').textContent=draft.game?'Update '+(gameTitle||draft.game):'Create '+draft.title+' by '+draft.author
+  el('submit').textContent=draft.game?'Update my game':'Build my game'
+  el('once').textContent=draft.game?'Update just this once':'Build just this once'
   el('idea').value=draft.idea
   el('review').hidden=false
   let id=crypto.randomUUID().replaceAll('-','')
-  el('once').onclick=el('submit').onclick=async()=>{
+  let sending=false
+  async function send(){
+    if(sending)return
     label=el('sender').value.trim()
     if(!/^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} .’'_-]*$/u.test(label)){
       el('status').textContent='Enter a short nickname starting with a letter or number.'
       return
     }
+    sending=true
+    el('status').textContent='Sending your request…'
     el('once').disabled=true
     el('submit').disabled=true
     draft.idea=el('idea').value
     try{
       const result=await post('build',{id,label,key:el('key').value,draft})
+      if(request&&window.opener)window.opener.postMessage({request,accepted:id},hub)
       el('review').hidden=true
       el('login').hidden=el('trusted').hidden=true
       history.replaceState(null,'','/#'+id)
       if(result.message)el('status').textContent=result.message
       else watch(id)
-    } catch(e){ if(e.status===429)id=crypto.randomUUID().replaceAll('-',''); if(e.message.includes('parent password')) show(false); el('status').textContent=e.message; el('submit').disabled=el('once').disabled=false }
+    } catch(e){
+      sending=false
+      if(e.status===429)id=crypto.randomUUID().replaceAll('-','')
+      if(e.status===403)show(false)
+      el('status').textContent=e.message
+      el('submit').disabled=el('once').disabled=false
+    }
     finally{ el('key').value='' }
   }
-} else el('target').textContent='Open a saved idea in the game hub to start.'
-if(!/^[a-f0-9]{32}$/.test(fragment)) session('session')
+  el('once').onclick=el('submit').onclick=send
+  el('status').textContent='Checking this browser…'
+  el('idea').readOnly=el('sender').readOnly=true
+  Promise.all([confirmed,session('session')]).then(async([direct,trusted])=>{
+    if(direct&&trusted)await send()
+    el('idea').readOnly=el('sender').readOnly=false
+  })
+} else el('target').textContent='Open the wand in a game or choose Create a Game in the hub.'
+if(!fragment||!el('album').hidden)session('session')
 </script></html>`

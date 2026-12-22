@@ -24,8 +24,11 @@ header .circle.idea-wand { background:#ffda65; flex:none }
 }
 .idea-actions { display:flex; gap:10px; margin:16px 0 }
 .idea-actions button { padding:11px; border-radius:16px; background:#ede4ff; flex:1; border:2px solid; box-shadow:0 3px }
-.idea-actions button:first-child { background:#84ed97 }
-.idea-actions button:disabled { opacity:.55 }
+.idea-book .send-idea {
+  background:#84ed97; color:#272054; padding:13px; border-radius:16px; border:2px solid;
+  box-shadow:0 3px; font:700 20px 'Fredoka Variable',sans-serif; width:100%; margin:14px 0 12px;
+}
+.idea-book .send-idea:disabled,.idea-actions button:disabled { opacity:.55 }
 .idea-book summary,.idea-book a { display:block; cursor:pointer; color:#6330af; margin-top:14px; text-decoration:underline }
 .idea-book details button { display:block; border-top:1px solid #ccc; width:100%; margin-top:8px; padding:8px; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 @media(max-width:540px) {

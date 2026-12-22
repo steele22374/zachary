@@ -59,7 +59,7 @@ export function guidance(row) {
   }
   if(row.state!=='Needs attention'||row.error!=='OpenAI 404'||row.pr)return row
   const start=row.kind==='Edit'?'Open the game and tap the wand':'Open Create a Game'
-  return {...row,help:'The AI model was unavailable. Nothing was published. '+start+' in the original browser, then choose Saved ideas on this device → your idea → Review & build. A new build uses API credits. If this happens again, check project access to the model selected in Parent Hub.'}
+  return {...row,help:'The AI model was unavailable. Nothing was published. '+start+' in the original browser, then choose Saved ideas on this device → your idea → '+(row.kind==='Edit'?'Update my game':'Build my game')+'. A new build uses API credits. If this happens again, check project access to the model selected in Parent Hub.'}
 }
 
 export async function parent(request,env,route,data,reply,enqueue) {

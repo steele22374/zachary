@@ -20,6 +20,17 @@ export function Creator({ home = false }: {home?: boolean}) {
   const [ideas, setIdeas] = useState<Idea[]>([])
   const [draft, setDraft] = useState<Idea>()
   const [message, setMessage] = useState('')
+  const [opening, setOpening] = useState(false)
+  const [fallback, setFallback] = useState('')
+  const [last, setLast] = useState('')
+  const current = useRef<Idea | undefined>(undefined)
+  const sender = deviceName() || draft?.author || 'Family'
+  const ready = !!draft?.idea.trim() && (!!game || !!draft.title.trim())
+  useEffect(()=>{
+    current.current=draft
+    setFallback('')
+    try { setLast(draft ? localStorage.getItem('studio-status-'+draft.id)||'' : '') } catch { setLast('') }
+  },[draft])
   const title = games.find(g => g.id === game)?.title
   function start(id: string) {
     setDraft({ id: crypto.randomUUID(), game:id, author:'', title:'', idea:'' })
@@ -47,7 +58,7 @@ export function Creator({ home = false }: {home?: boolean}) {
         setIdeas(all)
         if(matches.length===1){
           setDraft(matches[0])
-          setMessage('Check this saved idea, then choose Review & build. A new build uses API credits.')
+          setMessage('Check this saved idea, then choose Build my game. A new build uses API credits.')
         }else if(matches.length){
           setMessage('Several ideas have this title. Choose one under Saved ideas on this device.')
         }else{
@@ -66,8 +77,41 @@ export function Creator({ home = false }: {home?: boolean}) {
       const next = [item, ...read().filter(i => i.id !== item.id)]
       localStorage.setItem(key, JSON.stringify(next))
       setIdeas(next)
-      setMessage('Saved on this device. ' + (studio ? 'Ready to review and build.' : 'Online building isn’t connected yet.'))
+      setMessage('Saved on this device.')
     } catch { setMessage('Couldn’t save here. Copy your idea before leaving.') }
+  }
+  function send(item: Idea) {
+    save(item)
+    const request = crypto.randomUUID().replaceAll('-','')
+    const fragment = encodeURIComponent(JSON.stringify({...item,label:sender,gameTitle:title,request}))
+    const url = studio + '/#' + fragment
+    const popup = window.open(url, '_blank')
+    if (!popup) {
+      setFallback(url)
+      setMessage('Your browser blocked the new tab. Open Studio below to finish.')
+      return
+    }
+    setOpening(true)
+    setFallback('')
+    // A copied draft link must never start a paid request. Confirm this exact
+    // draft only to the Studio window opened by this tap, and only once.
+    let confirmed = false
+    function receive(event: MessageEvent) {
+      if (event.origin !== studio || event.source !== popup || event.data?.request !== request) return
+      if (event.data.ready && !confirmed && event.data.fragment === fragment) {
+        confirmed = true
+        popup?.postMessage({submit:request},studio)
+      } else if (event.data.accepted && /^[a-f0-9]{32}$/.test(event.data.accepted)) {
+        const id = event.data.accepted
+        try { localStorage.setItem('studio-status-'+item.id,id) } catch { /* The Studio tab also has the link. */ }
+        if (current.current?.id===item.id) setLast(id)
+        if (current.current===item) setMessage('Request sent. You can keep playing!')
+        window.removeEventListener('message',receive)
+      }
+    }
+    window.addEventListener('message',receive)
+    window.setTimeout(()=>setOpening(false),2500)
+    window.setTimeout(()=>window.removeEventListener('message',receive),60000)
   }
   function change(fields: Partial<Idea>) {
     if (draft) setDraft({...draft, ...fields})
@@ -96,13 +140,21 @@ export function Creator({ home = false }: {home?: boolean}) {
             placeholder={game ? 'I want to add…' : 'Fly through clouds and collect ten stars to win!'}/>
         </label>
         <small>Use the mic on your keyboard to talk. Leave out private details.</small>
+        {studio && <>
+          <button className="send-idea" type="button" disabled={!ready || opening}
+            onClick={e=>{if(e.currentTarget.form?.reportValidity())send(draft)}}>
+            {opening ? 'Opening Studio…' : game ? 'Update my game ↗' : 'Build my game ↗'}
+          </button>
+          <small>Sending as {sender}. This saves your idea, uses Studio credits and may publish your {game?'update':'game'}. A parent can see your request.</small>
+        </>}
+        <div role="status">{message}</div>
+        {fallback && <a href={fallback} rel="noreferrer" target="_blank">Open Game Studio ↗</a>}
+        {studio && /^[a-f0-9]{32}$/.test(last) &&
+          <a href={studio+'/#'+last} rel="noreferrer" target="_blank">Last request status ↗</a>}
         <div className="idea-actions">
-          <button disabled={!draft.idea.trim() || (!game && !draft.title.trim())}>Save idea</button>
+          <button disabled={!ready}>Save idea</button>
           <button type="button" onClick={()=>start(game)}>＋ New idea</button>
         </div>
-        <div role="status">{message}</div>
-        {studio && ideas.includes(draft) &&
-          <a href={studio + '/#' + encodeURIComponent(JSON.stringify({...draft,label:deviceName()}))} rel="noreferrer" target="_blank">Review &amp; build ↗</a>}
         {ideas.some(i=>i.game===game) && <details><summary>Saved ideas on this device</summary>
           {ideas.filter(i=>i.game===game).map(item=><button type="button" key={item.id}
             onClick={()=>{setDraft(item);setMessage('');dialog.current?.scrollTo(0,0)}}>{item.title || item.idea}</button>)}
