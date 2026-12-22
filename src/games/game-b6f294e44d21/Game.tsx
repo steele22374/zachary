@@ -4,16 +4,9 @@ import type { GameControls } from '../../shared/types'
 import { SoundButton } from '../../shared/SoundButton'
 import './sky.css'
 
-type Point = [number, number]
-type Shape = { name: string; stars: Point[]; paths: number[][] }
-const shapes: Shape[] = [
-  { name: 'Big Dipper', stars: [[65,100],[163,80],[250,125],[328,191],[548,146],[510,286],[365,305]], paths: [[0,1,2,3,4,5,6,3]] },
-  { name: 'Kite', stars: [[350,40],[490,139],[360,270],[199,141],[280,317],[177,297],[100,351]], paths: [[0,1,2,3,0],[3,1],[2,4,5,6]] },
-  { name: 'Fish', stars: [[60,190],[190,82],[350,95],[465,190],[350,286],[190,299],[585,88],[585,296]], paths: [[0,1,2,3,4,5,0],[3,6,7,3]] },
-  { name: 'Crown', stars: [[80,76],[212,185],[330,49],[448,185],[580,76],[514,309],[146,309]], paths: [[0,1,2,3,4,5,6,0],[1,3]] },
-  { name: 'Butterfly', stars: [[330,145],[201,58],[71,88],[116,197],[218,222],[330,259],[168,342],[93,291],[459,58],[589,88],[544,197],[442,222],[492,342],[567,291]], paths: [[0,1,2,3,4,5,0],[4,7,6,5],[0,8,9,10,11,5],[11,13,12,5]] }
-]
-const starPath = 'M0 -23 Q3 -23 8 -9 L22 -7 Q25 -6 22 -3 L11 7 L14 21 Q14 24 10 22 L0 15 L-12 22 Q-15 23 -14 19 L-11 7 L-22 -3 Q-25 -6 -21 -7 L-8 -9 L-2 -22 Z'
+import { shapes, starPath, trails, emptySky, type Point } from './stars'
+import { Atlas } from './Atlas'
+
 const sparkle = 'M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10'
 function Sky() {
   return <div className="fc-sky" aria-hidden="true">
@@ -37,7 +30,12 @@ function Sky() {
 
 export function Game(props: GameControls) {
   const [level,setLevel] = useState(0)
-  const [links,setLinks] = useState<number[]>([])
+  const [exploring,setExploring]=useState(true)
+  const [progress,setProgress]=useState(emptySky)
+  const [camera,setCamera]=useState<Point>([1,1])
+  const links=progress[level]
+  const finished=progress.map((lines,i)=>lines.length===trails[i].length)
+  const count=finished.filter(Boolean).length
   const [selected,setSelected] = useState<number | null>(null)
   const [cursor,setCursor] = useState<Point | null>(null)
   const [hint,setHint] = useState(false)
@@ -45,9 +43,9 @@ export function Game(props: GameControls) {
   const drag = useRef<{id:number; start:number; moved:boolean; traced:number[]} | null>(null)
   const board = useRef<SVGSVGElement>(null)
   const shape = shapes[level]
-  const edges = shape.paths.flatMap(path => path.slice(1).map((b,i) => [path[i],b]))
+  const edges = trails[level]
   const done = links.length === edges.length
-  const last = level === shapes.length-1
+  const last = count === shapes.length
   useEffect(() => () => { void audio.current?.close(); audio.current = null; drag.current = null },[])
   useEffect(() => { if(props.muted && audio.current) { void audio.current.close(); audio.current=null } },[props.muted])
   function chime(count:number,win=false) {
@@ -67,7 +65,7 @@ export function Game(props: GameControls) {
     const index=edges.findIndex(([x,y])=>(a===x && b===y)||(a===y && b===x))
     if(index<0 || traced.includes(index)) { setHint(true); return null }
     const next=[...traced,index]
-    setLinks(next); setHint(false); chime(next.length,next.length===edges.length)
+    setProgress(old=>old.map((lines,i)=>i===level?next:lines)); setHint(false); chime(next.length,next.length===edges.length)
     setSelected(edges.some((edge,i)=>!next.includes(i)&&edge.includes(b))?b:null)
     return next
   }
@@ -123,20 +121,28 @@ export function Game(props: GameControls) {
     else if(!d.moved) tap(d.start)
     else setSelected(edges.some((edge,i)=>edge.includes(d.start)&&!d.traced.includes(i))?d.start:null)
   }
-  function advance() {
-    setLevel(last?0:level+1);setLinks([]);setSelected(null);setHint(false);setCursor(null)
+  function explore(reset=false) {
+    if(reset){
+      setProgress(emptySky())
+      setCamera([1,1])
+    }
+    drag.current=null
+    setSelected(null);setHint(false);setCursor(null)
+    setExploring(true)
   }
   return <main className="fc-game">
     <Sky/>
     <header className="fc-head">
       <a className="circle fc-home" href="#hub" aria-label="Home"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M2 13L12 3Q14 1 16 3L26 13Q28 16 24 16H23V24Q23 26 21 26H17V17H11V26H7Q5 26 5 24V16H4Q0 16 2 13"/></svg></a>
-      <h1>Find <span>Constellation</span></h1>
+      <h1>Find the <span>Constellation</span></h1>
       <div className="fc-audio"><SoundButton {...props}/></div>
     </header>
-    <section className="fc-level" aria-label="Constellation progress">
-      <div className="fc-dots">{shapes.map((s,i)=><svg key={s.name} width="19" height="19" viewBox="-26 -26 52 52" aria-hidden="true"><path d={starPath} fill={i<=level?'#ffdf67':'#4b508a'} stroke={i<=level?'#fff2ac':'#858ccc'} strokeWidth="3"/></svg>)}</div>
-      <h2 aria-live="polite">{done?`You found the ${shape.name}!`:`Mystery constellation ${level+1}`}</h2>
+    <section className="fc-level" aria-label={`${count} of ${shapes.length} constellations found`}>
+      <div className="fc-dots">{shapes.map((s,i)=><svg key={s.name} width="19" height="19" viewBox="-26 -26 52 52" aria-hidden="true"><path d={starPath} fill={finished[i]?'#ffdf67':'#4b508a'} stroke={finished[i]?'#fff2ac':'#858ccc'} strokeWidth="3"/></svg>)}</div>
+      <h2 aria-live="polite">{exploring?`${count} of ${shapes.length} found`:done?`You found the ${shape.name}!`:'Trace the stars'}</h2>
     </section>
+    {exploring?<Atlas camera={camera} setCamera={setCamera} progress={progress}
+      restart={()=>explore(true)} open={i=>{setLevel(i);setExploring(false);chime(0)}}/>:<>
     <div className="fc-play">
       <svg ref={board} className="fc-board" width="660" height="390" viewBox="0 0 660 390" aria-label={done?shape.name:'Trace from star to star to discover the mystery constellation'} onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={()=>{drag.current=null;setCursor(null);setSelected(null)}}>
         {edges.map(([a,b],i)=>{
@@ -161,11 +167,15 @@ export function Game(props: GameControls) {
       </svg>
     </div>
     <footer className="fc-footer" aria-live="polite">
-      {done ? <><div className="fc-message">{last?'All 5 constellations found!':'Beautiful work!'}</div><button className="fc-next" onClick={advance}>{last?'Play again':'Next constellation'} <span aria-hidden="true">→</span></button></> : <>
+      {done ? <><div className="fc-message">{last?'All 5 constellations found!':'Beautiful work!'}</div><div className="fc-results">{last&&<button className="fc-return" onClick={()=>explore()}>See the sky</button>}<button className="fc-next" onClick={()=>explore(last)}>{last?'Play again':'Back to the sky'} <span aria-hidden="true">→</span></button></div></> : <>
         <div className="fc-instruction">{hint?'Try a star with a glowing ring!':selected!==null?'Keep tracing to a glowing star!':links.length===0?'Trace the stars to find the hidden shape!':'Start another trail at a glowing ring!'}</div>
+        <div className="fc-tools">
+        <button className="fc-return" onClick={()=>explore()}>← Sky</button>
         <div className="fc-progress"><span>{links.length} / {edges.length} lines</span><div><b style={{width:`${links.length/edges.length*100}%`}}/></div></div>
+        </div>
       </>}
     </footer>
+    </>}
   </main>
 }
 
