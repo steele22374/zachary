@@ -165,6 +165,26 @@ export const jetpack = [
   ['#ff781b','M3 21H12L7.5 32ZM20 21H29L24.5 32Z'],
   ['#fff588','M5 21H10L7.5 27ZM22 21H27L24.5 27Z'],
 ]
+// Shared paths keep the collectible, stored button and active timer identical.
+export const powerShapes: Record<Power, string[][]> = {
+  Flight: jetpack,
+  Shield: [
+    [colors.Shield,'M16 1L29 6Q29 23 16 31Q3 23 3 6Z'],
+    ['#5662d9','M16 5L25 9Q25 20 16 26Z'],
+    ['#fff','M7 9L16 5V8L10 11L11 16L8 15Z'],
+  ],
+  Shock: [
+    [colors.Shock,'M16 1H29L19 13H28L7 31L12 19H3Z'],
+    ['#ffea71','M18 3H24L12 17H8Z'],
+  ],
+  Magnet: [
+    [colors.Magnet,'M3 4H11V18A5 5 0 0 0 21 18V4H29V18A13 13 0 0 1 3 18Z'],
+    ['#fff','M3 3H11V10H3ZM21 3H29V10H21Z'],
+  ],
+  Double: [
+    [colors.Double,'M1 11Q1 5 9 5C17 5 18 13 13 17L7 22H16V27H1V22L10 14Q14 9 9 9Q6 9 6 12H1ZM18 13L21 10L25 14L29 10L32 13L28 17L32 21L29 24L25 20L21 24L18 21L22 17Z'],
+  ],
+}
 function power(c: Pen, kind: Power, t: number) {
   const color = colors[kind]
   c.translate(0,Math.sin(t)*4)
@@ -173,27 +193,13 @@ function power(c: Pen, kind: Power, t: number) {
   disc(c,0,0,25,color)
   c.shadowBlur = 0
   disc(c,0,0,21,ink)
-  c.fillStyle = color
-  if (kind === 'Flight') {
-    c.save()
-    c.translate(-16,-16)
-    for (const [fill,path] of jetpack) {
-      c.fillStyle = fill
-      c.fill(new Path2D(path))
-    }
-    c.restore()
-  } else if (kind === 'Shield') {
-    c.fill(new Path2D('M0 -14L12 -9Q12 7 0 15Q-12 7 -12 -9Z'))
-    line(c,'white',2,-7,-5,0,-9)
-  } else if (kind === 'Shock') c.fill(new Path2D('M1 -15H12L3 -2H11L-7 16L-3 3H-12Z'))
-  else if (kind === 'Magnet') {
-    line(c,color,7,-9,-8,-9,5,-4,10,4,10,9,5,9,-8)
-    for (const x of [-9,9]) box(c,x-3.5,-12,7,6,1,'white')
-  } else {
-    c.font = '22px "Lilita One", sans-serif'
-    c.textAlign = 'center'
-    c.fillText('2×',0,8)
+  c.save()
+  c.translate(-16,-16)
+  for (const [fill,path] of powerShapes[kind]) {
+    c.fillStyle = fill
+    c.fill(new Path2D(path))
   }
+  c.restore()
   sparkle(c,16,-16,7)
 }
 
