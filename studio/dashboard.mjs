@@ -50,6 +50,23 @@ h3{font-size:1rem;margin:18px 0 6px}
 #signin section{padding-top:14px}
 #signin button{margin:4px 4px 4px 0}
 #verify{max-width:min(92%,400px);padding:24px}
+#tabs{display:flex;gap:6px;padding:5px;background:#e8e2f8;border-radius:16px;margin:18px 0}
+#tabs button{flex:1;border:0;background:transparent;color:#59467f}
+#tabs button[aria-pressed=true]{background:#5230a5;color:white;box-shadow:0 2px 5px #37256226}
+#family .row{flex-wrap:wrap;gap:8px;padding:14px 0;border-bottom:1px solid #eee9fb}
+#family .row:last-child{border-bottom:0;padding-bottom:0}
+#family .row>div:first-child{flex:1;min-width:min(145px,100%);font-weight:650}
+#family .row small{font-weight:400}
+#family .row strong{font-size:.85rem;background:#eee8ff;border-radius:9px;padding:4px 8px}
+#family .row button{padding:8px 11px;font-size:.92rem}
+#family .danger{background:#fff5f6;color:#a31a43;border:1px solid #edc6d5}
+#family .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#family .invite{background:linear-gradient(110deg,#e2dcff,#dbf8f1);border:0;padding:22px}
+.invite label{font-weight:650;font-size:.9rem}
+.invite .actions label{flex:1;min-width:min(100%,215px)}
+.invite input{border:1px solid #ada2d4;font-size:1rem;color:#251f4a}
+.invite #newLink{margin-top:12px}
+#inviteHint{margin:8px 0 0;font-weight:600}
 #verify::backdrop{background:#140d39a6}
 #notice{font-weight:650;color:#12634e}
 input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:middle}
@@ -97,6 +114,31 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <button id="disconnect" class="alt">Disconnect Google</button>
 <button id="logoutAll" class="alt">Sign out everywhere</button>
 </section></details>
+<nav id="tabs" aria-label="Parent tools"><button id="overviewTab" aria-pressed="true">Overview</button><button id="familyTab" aria-pressed="false">Family</button></nav>
+<section id="family" hidden>
+<div class="box invite">
+<h2>Invite family</h2>
+<p>Invite one browser to see and share pictures in Dream House and Frosty until you remove it. This link doesn’t allow game builds or further invites.</p>
+<div class="actions">
+<label>Private label (optional)<input id="inviteName" maxlength="20" placeholder="e.g. Grandma’s iPad"></label>
+<button id="makeLink">Create one-use link</button>
+</div>
+<div id="newLink" hidden>
+<label>Send this link privately<input id="inviteUrl" readonly></label>
+<div class="actions"><button id="shareLink">Share link</button><button class="alt" id="copyLink">Copy link</button><button class="alt" id="hideLink">Done</button></div>
+<p id="inviteHint" role="status"></p>
+</div>
+<small>Links expire in 24 hours. Copy or share before leaving this page. You can cancel unused links below.</small>
+</div>
+<div class="toolbar"><h2>Family access</h2><button class="alt" id="refresh">Refresh list</button></div>
+<section class="box"><h2 id="linkTitle">Pending invites</h2><div id="links"></div></section>
+<div class="columns">
+<section class="box" style="flex:1;min-width:min(365px,100%)"><h2 id="memberTitle">Picture books</h2>
+<small>Each entry is one browser. Private labels only appear here. Removing access keeps shared pictures in the books.</small><div id="roster"></div></section>
+<section class="box" style="flex:1;min-width:min(365px,100%)"><h2 id="builderTitle">Game builds</h2>
+<small>Trusted Studio browsers can request builds. Forgetting one also disconnects its linked picture books. The same device may appear in both lists.</small><div id="builders"></div></section>
+</div></section>
+<section id="summaryPanel">
 <div class="toolbar"><label>Month <select id="month"></select></label><span id="buildState"></span></div>
 <div class="cards">
 <div>Game opens<b id="starts"></b></div><div>API tokens<b id="tokenCount"></b></div>
@@ -111,11 +153,6 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <div id="plays"></div><small id="playRange"></small>
 <div id="usage"></div>
 <small>Each game entry or reload counts once. Includes guests. Tracking began with this update. Offline visits may be missing.</small></section>
-<section class="box"><h2>Registered browsers · now</h2>
-<small>One iPad can appear in both lists. Names are editable. Older browsers may show their last picture credit or stay unnamed until they reconnect.</small>
-<h3>Family picture books</h3><div id="roster"></div>
-<h3>Trusted for game builds</h3><div id="builders"></div>
-<small>Linked browsers share the expiration of the Studio registration that granted access. Activity times use your local time.</small></section>
 </div><div>
 <div class="hero">Estimated Studio API cost <b id="total"></b><progress id="meter"></progress><div id="left"></div></div>
 <section class="box"><h2>OpenAI usage</h2>
@@ -140,10 +177,11 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <p><small>Blocks new builds once the estimated limit is reached. An active build can exceed it. OpenAI billing settings are separate.</small></p>
 <button id="save">Save limits</button>
 <p id="devices"></p><button class="alt" id="revoke">Forget all trusted browsers</button></details>
-</div></div><section class="box"><h2>Request history</h2><div id="history"></div></section>
+</div></div><section class="box"><h2>Request history</h2><div id="history"></div></section></section>
 </section>
 <dialog id="verify" style="border:0;border-radius:16px;color:inherit">
 <h2>Confirm change</h2><p id="confirmText"></p>
+<label id="renameField" hidden>Private label<input id="rename" maxlength="20" autocomplete="off"></label>
 <button id="apply">Confirm</button> <button id="cancel" class="alt">Cancel</button></dialog>
 <footer><a href="https://steele22374.github.io/zachary/">Back to the hub</a></footer></main>
 <script>
@@ -169,6 +207,10 @@ function gate(setup){
 function lock(){
  version++
  $('verify').close(); $('apply').onclick=null
+ hideLink();tab(false)
+ $('links').replaceChildren()
+ $('linkTitle').textContent=$('memberTitle').textContent=$('builderTitle').textContent=$('confirmText').textContent=''
+ $('inviteName').value=$('rename').value=''
  $('accountPin').value=$('client').value=''
  $('signin').open=$('remember').checked=false
  $('accountTitle').textContent='Parent sign-in'
@@ -192,16 +234,95 @@ function line(id,name,amount,info){
 }
 const fmt=n=>n.toLocaleString()
 const when=t=>t?new Date(t*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'not recorded'
+function tab(family){
+ $('family').hidden=!family
+ $('summaryPanel').hidden=family
+ $('overviewTab').setAttribute('aria-pressed',String(!family))
+ $('familyTab').setAttribute('aria-pressed',String(family))
+ $('error').textContent=$('notice').textContent=''
+}
+function hideLink(){
+ $('newLink').hidden=true
+ $('inviteUrl').value=$('inviteHint').textContent=''
+ $('makeLink').disabled=false
+ delete $('newLink').dataset.ref
+}
+function control(row,text,run,danger=false){
+ const button=document.createElement('button')
+ button.className=danger?'danger':'alt'
+ button.textContent=text
+ button.onclick=run
+ row.append(button)
+}
 function roster(){
- const {members,trusted}=overview
+ const {members,trusted,pending}=overview
  $('members').textContent=members.length
  $('buildState').textContent=overview.paused?'New builds paused':overview.devices+' trusted for builds'
+ $('memberTitle').textContent='Picture books · '+members.length
+ $('builderTitle').textContent='Game builds · '+trusted.length
+ $('linkTitle').textContent='Pending invites · '+pending.length
+ $('links').textContent=pending.length?'':'No unused links.'
+ if(!pending.some(p=>p.ref===$('newLink').dataset.ref))hideLink()
+ for(const p of pending){
+  const name=p.source==='book'?'From '+(p.alias||'a family browser'):p.alias||'Family invite'
+  const row=line('links',name,'One use','Expires '+when(p.expires))
+  control(row,'Cancel link',()=>verify('family-cancel',{target:p.ref},'Cancel the unused link for '+name+'?'),true)
+ }
  for(const [id,list] of [['roster',members],['builders',trusted]]){
    $(id).textContent=list.length?'':'No registered browsers.'
-   list.forEach((r,i)=>line(id,r.label||'Unnamed browser '+(i+1),
-     id==='roster'?r.pictures+(r.pictures===1?' photo':' photos'):r.linked+' linked',
-     'Last seen '+when(r.seen)+' · Expires '+new Date(r.expires*1000).toLocaleDateString()))
+   list.forEach((r,i)=>{
+    const book=id==='roster',name=r.alias||r.label||'Unnamed browser '+(i+1)
+    const info=[r.alias&&r.label?'Nickname '+r.label:'','Last seen '+when(r.seen),
+      r.expires?'Expires '+new Date(r.expires*1000).toLocaleDateString():'Until removed',
+      book&&r.expires?'Via '+(r.builder||'Studio'):''].filter(Boolean).join(' · ')
+    const row=line(id,name,book?r.pictures+(r.pictures===1?' photo':' photos'):r.linked+' linked',info)
+    const actions=document.createElement('div')
+    actions.className='actions'
+    row.append(actions)
+    control(actions,'Rename',()=>{
+      $('rename').value=r.alias||''
+      verify('family-name',{target:r.ref},'Label '+name+' in Parent Hub. Clear the label to show the browser nickname.')
+    })
+    const message=book?'Remove '+name+' from both books and cancel its unused link? Shared photos will stay.':
+      'Forget '+name+' for game builds? This also disconnects '+r.linked+' linked picture-book browsers.'
+    control(actions,book?'Remove':'Forget',()=>verify(book?'family-remove':'family-forget',{target:r.ref},message),true)
+   })
  }
+}
+$('overviewTab').onclick=()=>tab(false)
+$('familyTab').onclick=()=>tab(true)
+async function refreshFamily(gen=version){
+ const {members,trusted,pending,devices}=await post('data',{action:'family-list'})
+ if(gen!==version)return
+ Object.assign(overview,{members,trusted,pending,devices})
+ $('devices').textContent=devices+' trusted browsers'
+ roster()
+}
+$('refresh').onclick=()=>refreshFamily().catch(report)
+$('makeLink').onclick=async()=>{
+ const gen=version
+ $('makeLink').disabled=true
+ $('error').textContent=$('notice').textContent=''
+ try{
+  const {pass,ref,expires}=await post('data',{action:'family-invite',label:$('inviteName').value.trim()})
+  if(gen!==version)return
+  $('inviteName').value=''
+  $('inviteUrl').value='https://steele22374.github.io/zachary/#family-invite='+pass
+  $('newLink').dataset.ref=ref
+  $('newLink').hidden=false
+  $('inviteHint').textContent='Expires '+when(expires)
+  await refreshFamily(gen)
+ }catch(e){report(e);$('makeLink').disabled=!$('newLink').hidden}
+}
+$('hideLink').onclick=hideLink
+$('inviteUrl').onfocus=()=>$('inviteUrl').select()
+$('shareLink').hidden=!navigator.share
+$('shareLink').onclick=()=>navigator.share({title:'Family picture books',url:$('inviteUrl').value}).catch(e=>{
+ if(e.name!=='AbortError')$('inviteHint').textContent='Try Copy link instead.'
+})
+$('copyLink').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('inviteUrl').value);$('inviteHint').textContent='Copied!'}
+ catch{$('inviteUrl').select();$('inviteHint').textContent='Copy the selected link.'}
 }
 function activity(month,items,title,days){
  const data=overview.opens.filter(r=>r.day.startsWith(month))
@@ -434,19 +555,23 @@ async function update(action,details){
     await post('unlink',{pin})
     lock();await init();return
   }
+  if(action==='family-name')details.label=$('rename').value.trim()
   const choice=k=>({model:$(k+'Model').value,effort:$(k+'Effort').value})
   await post('data',{action,...details,ai:{create:choice('create'),edit:choice('edit')},budget:Number($('budget').value),paused:$('paused').checked})
   if(gen!==version)return
-  await load(gen)
+  if(action.startsWith('family-'))await refreshFamily(gen)
+  else await load(gen)
   if(gen!==version)return
   $('notice').textContent=['approve','retry','resume'].includes(action)?'Build queued.':'Changes saved.'
  }catch(e){report(e)}
 }
 $('month').onchange=draw
 function verify(action,details={},message){
+ $('renameField').hidden=action!=='family-name'
  $('confirmText').textContent=message||({ai:'Save these AI settings for future builds?',limits:'Update the monthly limit and pause setting?',revoke:'Forget every trusted build browser and disconnect all family books linked to them?',approve:'Approve and build this idea using API credits?',retry:'Generate this game again using API credits?',decline:'Decline this idea?',resume:'Resume this saved build?',unlink:'Disconnect Google and sign out everywhere?', 'logout-all':'Sign out of Parent Hub on every device?'})[action]
  $('apply').onclick=()=>update(action,details)
  $('verify').showModal()
+ if(action==='family-name')$('rename').focus()
 }
 $('google').onclick=()=>googleStart(false)
 $('connect').onclick=()=>googleStart(true)

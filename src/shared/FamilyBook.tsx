@@ -15,6 +15,7 @@ export function FamilyBook<T>({game,photo,Print,read,back}:{
   const [items,setItems]=useState<Entry<T>[]>([])
   const [selected,select]=useState<Entry<T>>()
   const [history,pages]=useState<number[]>([])
+  const [canInvite,setCanInvite]=useState(false)
   const [more,setMore]=useState(false)
   const [published,setPublished]=useState('')
   const [message,say]=useState('')
@@ -70,6 +71,7 @@ export function FamilyBook<T>({game,photo,Print,read,back}:{
       } else {
         const entries:Entry<T>[]=data.entries.map((r:Entry<T>)=>({...r,photo:read(JSON.stringify([r.photo]))}))
         setItems(entries)
+        setCanInvite(data.canInvite===true)
         setMore(data.more)
         pages(trail)
       }
@@ -91,9 +93,10 @@ export function FamilyBook<T>({game,photo,Print,read,back}:{
       status==='error'? <p>Return to My pictures and try again.</p> :
       status==='link'? <>
         <h3>Link your family books</h3>
-        <p>Connect once for Dream House and Frosty. Ask a grown-up if this browser isn’t trusted yet.</p>
+        <p>Ask a grown-up for an invite link from Parent Hub → Family. Open it on this device to join Dream House and Frosty.</p>
+        <details><summary>Already trusted for game builds?</summary>
         <button className="fb-main" onClick={()=>{popup.current=window.open(studio+'/#family?'+encodeURIComponent(deviceName()),'_blank')}}>Connect with Game Studio ↗</button>
-        <details><summary>Have a one-time code?</summary>
+        <p>Or enter your one-time code</p>
           <input aria-label="Family book code" maxLength={12} value={code} onChange={e=>setCode(e.target.value.trim().toLowerCase())}/>
           <button disabled={!/^[0-9a-f]{12}$/.test(code)} onClick={()=>run('connect',{code})}>Connect</button>
         </details>
@@ -116,7 +119,7 @@ export function FamilyBook<T>({game,photo,Print,read,back}:{
           <div className="fb-actions"><button onClick={()=>select(undefined)}>All family pictures</button>
             {!!selected.mine&&<button className="fb-remove" onClick={()=>confirm(true)}>Stop sharing</button>}</div>}
       </> : <>
-        <Invite game={game}/>
+        {canInvite && <Invite game={game}/>}
         {published&&<p role="status">{published}</p>}
         {!items.length&&<p>No family pictures here yet. Open a saved picture and tap Share with family.</p>}
         <div className="fb-grid">{items.map(item=><button key={item.id} onClick={()=>select(item)}>

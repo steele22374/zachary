@@ -1,3 +1,4 @@
+import { activeReaders, roster } from './household.mjs'
 import { fingerprint } from './device.mjs'
 import { nickname } from './nickname.mjs'
 
@@ -44,7 +45,7 @@ export async function activity(request,env,reply){
     // No persistent identifier for visitors outside the family books.
     if(typeof secret==='string'&&/^[a-f0-9]{64}$/.test(secret)){
       const owner=await fingerprint(env.PARENT_KEY,'album:'+secret)
-      if(await db.prepare('SELECT 1 FROM readers JOIN devices ON hash=device WHERE owner=? AND expires>unixepoch()').bind(owner).first()){
+      if(await db.prepare(`SELECT 1 FROM (${activeReaders}) WHERE owner=?`).bind(owner).first()){
         await seen(db,owner,label)
       }
     }
@@ -52,21 +53,11 @@ export async function activity(request,env,reply){
   }catch{return send(400)}
 }
 
-// Only called after the parent PIN check. Never return access tokens or hashes.
+// Only called after parent authentication.
 export async function overview(db){
-  await db.exec(profiles)
   await schema(db)
-  await db.exec('CREATE TABLE IF NOT EXISTS readers (owner TEXT PRIMARY KEY,device TEXT)')
-  await db.exec('CREATE TABLE IF NOT EXISTS gallery (id TEXT PRIMARY KEY,game TEXT,owner TEXT,signature TEXT,author TEXT,picture TEXT,UNIQUE(game,owner,signature))')
-  await db.prepare('DELETE FROM profiles WHERE identity NOT IN (SELECT hash FROM devices WHERE expires>unixepoch() UNION SELECT owner FROM readers JOIN devices ON hash=device WHERE expires>unixepoch())').run()
   const all=async sql=>(await db.prepare(sql).all()).results
-  const members=await all(`SELECT coalesce(p.label,(SELECT author FROM gallery WHERE owner=r.owner ORDER BY rowid DESC LIMIT 1)) AS label,
-    p.seen,d.expires,(SELECT count(*) FROM gallery WHERE owner=r.owner) AS pictures
-    FROM readers r JOIN devices d ON d.hash=r.device LEFT JOIN profiles p ON p.identity=r.owner
-    WHERE d.expires>unixepoch() ORDER BY p.seen DESC,r.rowid`)
-  const trusted=await all(`SELECT label,seen,expires,(SELECT count(*) FROM readers WHERE device=hash) AS linked
-    FROM devices LEFT JOIN profiles ON identity=hash WHERE expires>unixepoch() ORDER BY expires DESC`)
   const opens=await all(`SELECT day,game,n,latest FROM opens ORDER BY day DESC`)
   const catalog=await all("SELECT DISTINCT game,title FROM charges WHERE kind='New' AND title<>''")
-  return {members,trusted,opens,catalog}
+  return {...await roster(db),opens,catalog}
 }

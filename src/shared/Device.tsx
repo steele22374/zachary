@@ -7,9 +7,13 @@ export const albumKey='family-books-v1'
 export function deviceName() {
   try { return localStorage.getItem(deviceKey)||'' } catch { return '' }
 }
-export function saveName(value:string){
+function validatedName(value:string){
   const name=value.trim()
   if(name && (name.length>20 || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .’'_\u002D]*$/u.test(name))) throw Error('Start with a letter or number. Use a short nickname.')
+  return name
+}
+export function saveName(value:string){
+  const name=validatedName(value)
   if(name) localStorage.setItem(deviceKey,name)
   else localStorage.removeItem(deviceKey)
   noteVisit()
@@ -63,15 +67,15 @@ export function Device(){
     try{
       pending(true)
       warn('')
-      const label=saveName(value)
-      setName(label)
-      if(!code){dialog.current?.close();return}
+      if(!code){setName(saveName(value));dialog.current?.close();return}
+      const label=validatedName(value)
       const secret=localStorage.getItem(albumKey)||(crypto.randomUUID()+crypto.randomUUID()).replaceAll('-','')
       localStorage.setItem(albumKey,secret)
       const response=await fetch(studio+'/albums',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({game:'frosty',action:'accept',code,secret,label})})
       const result=await response.json()
       if(!response.ok){warn(result.error||'Could not connect. Try again.');return}
+      setName(saveName(label))
       clearLink()
       done(result.already?'Already connected!':'You’re in!')
     }catch(e){warn(e instanceof Error && e.message.startsWith('Start with')?e.message:'Check your connection and browser storage.')}
@@ -84,7 +88,7 @@ export function Device(){
       {joined?<><h2>{joined}</h2><p>Open either picture book and tap 💛 Family pictures.</p>
         <a href="#dream-house">Dream House</a><a href="#frosty">Frosty</a></>:<>
         <h2>{code?'Join the family books?':'Name this device'}</h2>
-        {code&&<p>You can see shared pictures, share your own and invite family to Dream House and Frosty.</p>}
+        {code&&<p>Join on this browser to see and share pictures in Dream House and Frosty. Only join if you know who sent this link.</p>}
         <NameInput value={value} change={change}/>
         <p>Use a nickname, not a full name. It appears on new shared pictures, in online battles and in the parent hub for registered browsers.</p>
         {error&&<p role="alert">{error}</p>}

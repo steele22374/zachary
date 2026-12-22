@@ -1,3 +1,4 @@
+import { manageFamily } from './household.mjs'
 import { diagnosticTables, resume } from './diagnostics.mjs'
 import { auditSchema, review } from './audit.mjs'
 import { overview } from './activity.mjs'
@@ -66,6 +67,7 @@ export async function parent(request,env,route,data,reply,enqueue) {
   const settings=await db.prepare('SELECT * FROM parents WHERE id=1').first()
   const account=await signIn(request,env,route,data,reply,settings)
   if(account instanceof Response)return account
+  if(typeof data.action==='string'&&data.action.startsWith('family-'))return manageFamily(env,data,reply)
   if(data.action==='resume')return resume(db,data.target,reply)
   if(['approve','decline','retry'].includes(data.action))return review(db,data,enqueue,reply)
   if(data.action==='ai'){
