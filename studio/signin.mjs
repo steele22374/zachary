@@ -71,6 +71,8 @@ export async function signIn(request,env,route,data,reply,settings){
   const clear=()=>reply({signedIn:false},200,cookie('parent','',0))
   if(route==='/parent-info')return reply({configured:!!settings,google:!!auth.client,signedIn:!!session})
   if(route==='/parent-logout'){
+    const pending=await digest(request,env,'google')
+    if(pending)await db.prepare('DELETE FROM google_requests WHERE digest=?').bind(pending).run()
     await db.prepare('DELETE FROM parent_sessions WHERE digest=?').bind(hash).run()
     return clear()
   }
@@ -118,7 +120,8 @@ export async function signIn(request,env,route,data,reply,settings){
     await db.prepare('UPDATE parent_auth SET epoch=?,client=NULL,subject=NULL,email=NULL WHERE id=1').bind(random()).run()
     return clear()
   }
-  if(!session||data.pin!==undefined){
+  if(!session&&data.pin===undefined)return reply({error:'Your parent session ended. Sign in again.'},403)
+  if(data.pin!==undefined){
     const error=await pin()
     if(error)return error
   }

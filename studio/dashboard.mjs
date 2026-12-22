@@ -518,6 +518,7 @@ async function unlock(){
  try{
   if(!$('setup').hidden){
    await post('setup',{key:$('key').value,pin})
+   signouts?.postMessage('signed-out')
    configured=true
    $('google').hidden=true
    if(gen!==version)return
@@ -536,10 +537,13 @@ async function googleStart(link){
   location.assign('/parent/google')
  }catch(e){report(e)}
 }
+const signouts=typeof BroadcastChannel==='function'?new BroadcastChannel('parent-signout'):null
+if(signouts)signouts.onmessage=()=>{lock();init()}
 async function signOut(route='logout',details={}){
  lock()
  try{
   await post(route,details)
+  signouts?.postMessage('signed-out')
   await init()
  }catch(e){report(Error('Could not confirm sign-out. '+e.message+' Reload to check.'))}
 }
@@ -553,6 +557,7 @@ async function update(action,details){
     const pin=$('accountPin').value
     $('accountPin').value=''
     await post('unlink',{pin})
+    signouts?.postMessage('signed-out')
     lock();await init();return
   }
   if(action==='family-name')details.label=$('rename').value.trim()
@@ -588,7 +593,12 @@ $('lock').onclick=()=>signOut()
 window.onpagehide=lock
 window.onpageshow=e=>{if(e.persisted)init()}
 document.onvisibilitychange=()=>{
- if(!document.hidden&&overview&&Date.now()>=overview.account.expires*1000)lock()
+ if(document.hidden||!overview)return
+ if(Date.now()>=overview.account.expires*1000){lock();return}
+ const gen=version
+ post('info',{}).then(info=>{
+   if(gen===version&&!info.signedIn){lock();$('google').hidden=!info.google}
+ }).catch(()=>{if(gen===version){lock();report(Error('Reconnect and reload to check your session.'))}})
 }
 init()
 </script></html>`
