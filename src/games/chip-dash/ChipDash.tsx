@@ -223,7 +223,7 @@ export default function ChipDash(controls: GameControls) {
   const leaderboard = <button className="cd-button" onClick={()=>board('On device')}><Cup/> Leaderboard</button>
   const notice = <>{message && <p role="status">{message}</p>}{!stored && <p>Storage unavailable. Runs will last until you reload.</p>}</>
   return <main className="cd">
-    <canvas tabIndex={-1} ref={canvas} aria-label="Chip Dash city course"/>
+    <canvas tabIndex={-1} ref={canvas} aria-label="Astra Bot city course"/>
     <header onClickCapture={e=>{ if (live && (e.target as Element).closest('.idea-wand')) show('pause') }}>
       <a className="circle" href="#hub" aria-label="Home" onClick={()=>{if(live) show('pause')}}><Icon name="home"/></a>
       <span/>
@@ -232,7 +232,7 @@ export default function ChipDash(controls: GameControls) {
       {live && <button className="circle" aria-label="Pause" onClick={()=>show('pause')}>Ⅱ</button>}
     </header>
     {mode==='title' && <div className="cd-start">
-      <h1><span>CHIP</span> <span>DASH</span></h1>
+      <h1><span>ASTRA</span> <span>BOT</span></h1>
       <div className="cd-launch">
         <button className="cd-player" onClick={()=>{change(name);show('name')}}> <span>{name}</span> ✎ {best && <b>★ {metres(best.ticks)} m</b>}</button>
         <button className="cd-button cd-go" onClick={()=>launch()}><Icon name="play"/> Start run</button>

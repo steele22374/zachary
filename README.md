@@ -6,7 +6,7 @@ Tap a tile to play. The house button returns to the hub. Purple vs Red starts in
 
 When a new version is live, the menu shows **Update ready!** Tap **Refresh** to load it. The menu checks when you return and every 30 seconds while visible. Finish any open matches before refreshing. Saved games and ideas on this device stay in browser storage.
 
-## [Chip Dash](https://steele22374.github.io/zachary/#chip-dash) by Dad
+## [Astra Bot](https://steele22374.github.io/zachary/#chip-dash) by Dad
 
 Tap the name on the title screen to switch runners, then start a run. Tap **Jump** (↑ or Space) to leap over obstacles. Tap **Duck** (↓) to slide under low drones and cards or dive out of a jump.
 

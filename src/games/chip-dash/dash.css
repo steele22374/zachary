@@ -32,7 +32,7 @@
 .cd h1 {
   margin:0 0 .27em;
   transform:skew(-11deg) rotate(-6deg);
-  font:400 min(15.2vw,22dvh)/.76 var(--display);
+  font:400 min(13vw,20dvh)/.76 var(--display);
   letter-spacing:-.035em;
   filter:drop-shadow(0 .04em 0 #ff377b);
 }
@@ -42,7 +42,7 @@
   -webkit-text-stroke:.107em var(--edge);
   text-shadow:0 .046em #4acfff,0 .088em var(--edge);
 }
-.cd h1 span+span { color:#ffdf38; text-shadow:0 .046em #ff7428,0 .088em var(--edge) }
+.cd h1 span+span { font-size:1.18em; color:#ffdf38; text-shadow:0 .046em #ff7428,0 .088em var(--edge) }
 .cd-launch { width:85%; max-width:380px; margin:auto; display:grid; gap:clamp(9px,2dvh,18px) }
 .cd-player {
   display:flex;
