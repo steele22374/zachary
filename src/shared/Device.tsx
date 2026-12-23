@@ -46,7 +46,7 @@ async function familyRequest(data:Record<string,unknown>){
   return result
 }
 
-export function Device(){
+export function Device({account,onChange}:{account?:string,onChange:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null)
   const [name,setName]=useState(deviceName)
   const [value,change]=useState(name)
@@ -98,7 +98,7 @@ export function Device(){
     try{
       pending(true)
       warn('')
-      if(!family){setName(saveName(value));dialog.current?.close();return}
+      if(!family){setName(saveName(value));onChange();dialog.current?.close();return}
       const label=validatedName(value)
       if(joining&&pin!==confirm){warn('The PINs don’t match. Try again.');return}
       const secret=mode==='login'?undefined:localStorage.getItem(albumKey)||(crypto.randomUUID()+crypto.randomUUID()).replaceAll('-','')
@@ -106,6 +106,7 @@ export function Device(){
       if(result.already){warn('Already connected. Open Family sign in on the hub to check your account.');return}
       localStorage.setItem(albumKey,result.secret||secret)
       setName(saveName(result.name))
+      onChange()
       change(result.name)
       clearLink()
       setMode('connected')
@@ -115,13 +116,14 @@ export function Device(){
   return <>
     <div className="hub-family">
       <button className="device-label" onClick={()=>open('nickname')}>✎ {name||'Name this device'}</button>
-      <button className="device-label" onClick={signIn}>Family sign in</button>
+      <button className="device-label" onClick={signIn}>{account ? 'Playing as '+account : 'Family sign in'}</button>
     </div>
     <dialog className="device-card" ref={dialog} onCancel={e=>{if(busy)e.preventDefault()}} onClose={clearLink}>
-      {mode==='connected'?<><h2>Welcome, {value}!</h2><p>You’re connected to the family books and races.</p>
-        <a href="#dream-house">Dream House</a><a href="#frosty">Frosty</a><a href="#chip-dash">Astra Bot</a></>:<>
+      {mode==='connected'?<><h2>Welcome, {value}!</h2><p>Your favorites, family books and races are connected.</p>
+        <a href="#dream-house">Dream House</a><a href="#frosty">Frosty</a><a href="#chip-dash">Astra Bot</a>
+        <button onClick={()=>{clear();change('');setMode('login')}}>Switch player</button></>:<>
         <h2>{mode==='accept'?'Join the family':mode==='enroll'?'Set up family sign in':family?'Family sign in':'Name this device'}</h2>
-        {joining&&<p>Choose a nickname and PIN for your family pictures and races. Use them on other devices. Pick a different PIN from the parent PIN.</p>}
+        {joining&&<p>Choose a nickname and PIN for your favorites, family pictures and races. Use them on other devices. Pick a different PIN from the parent PIN.</p>}
         {mode==='accept'&&<p>Only join if you know who invited you.</p>}
         {family?<>
           <label className="hub-name">Family name
@@ -135,7 +137,7 @@ export function Device(){
           </label>}
         </>:<>
           <NameInput value={value} change={change}/>
-          <p>Use a nickname, not a full name. It appears on new shared pictures, online battles and the parent hub. Changing it doesn’t change your family sign-in name.</p>
+          <p>Use a nickname, not a full name. It appears on new shared pictures, online battles and the parent hub. Changing it doesn’t change your family sign-in name. Guest favorites are saved under this nickname on this browser.</p>
         </>}
         {error&&<p role="alert">{error}</p>}
         <button disabled={busy||family&&(!value.trim()||pin.length!==4||joining&&confirm.length!==4)} onClick={save}>

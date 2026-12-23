@@ -5,9 +5,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: clamp(30px, 6svh, 72px);
-  padding: 88px 4vw 70px;
+  gap: clamp(22px, 3.5svh, 34px);
+  padding: clamp(32px, 5svh, 55px) 4vw 64px;
   isolation: isolate;
   user-select: none;
   color: var(--navy);
@@ -36,7 +35,7 @@
 .hub .hub-title {
   margin: 0;
   text-align: center;
-  font: 400 min(13vw, 13svh, 136px)/.93 'Lilita One', sans-serif;
+  font: 400 min(10vw, 10svh, 102px)/.93 'Lilita One', sans-serif;
   color: white;
   transform: rotate(-3deg);
   filter: drop-shadow(0 .055em var(--navy)) drop-shadow(0 .04em .01em #09073966);
@@ -59,15 +58,92 @@
   transform: rotate(-19deg);
 }
 .hub .hub-title svg:last-child { left: 105%; transform: rotate(19deg) }
-.hub .games {
-  width: min(100%, 1440px);
+.hub-library {
+  width: min(100%, 1240px);
+  --gutter: clamp(16px, 2vw, 30px);
+}
+.hub-tools, .creator-tabs, .hub-sort {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 38px;
+}
+.hub-tools {
+  gap: 16px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  font-size: clamp(17px, 2vw, 22px);
+}
+.creator-tabs {
+  gap: 3px;
+  background: #171245e6;
+  border: 2px solid #aca3ff;
+  color: white;
+  box-shadow: 0 4px #100b47;
+  border-radius: 40px;
+  padding: 4px;
+}
+.creator-tabs button {
+  padding: 0 clamp(12px, 2vw, 30px);
+  min-height: 44px;
+  border-radius: 36px;
+}
+.creator-tabs button[aria-pressed=true] {
+  color: var(--navy);
+  background: linear-gradient(#ffed82,#ffd237);
+  box-shadow: inset 0 -4px #f8a21e;
+}
+.hub-sort {
+  position: relative;
+  background: #fffefa;
+  border: 3px solid var(--navy);
+  border-radius: 30px;
+  box-shadow: inset 0 -4px #d7d0ff, 0 3px var(--navy);
+}
+.hub-sort svg { position: absolute; left: 14px; width: 1em; pointer-events: none }
+.hub-sort::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  width: .36em;
+  height: .36em;
+  transform: translateY(-20%) rotate(45deg);
+  border: solid currentColor;
+  border-width: 0 3px 3px 0;
+  pointer-events: none;
+}
+.hub-sort select {
+  appearance: none;
+  cursor: pointer;
+  min-height: 46px;
+  padding: 0 39px 2px calc(1em + 23px);
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+}
+.hub .games {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px var(--gutter);
+}
+@media (max-width: 1030px) {
+  .hub-library { max-width: 864px }
+  .hub .games { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 760px) {
+  .hub-tools { justify-content: center; gap: 14px }
+  .creator-tabs { width: 100%; gap: 0; max-width: 490px }
+  .creator-tabs button { min-width: 44px; padding-inline: 0; flex: auto; font-size: clamp(14px, 4.3vw, 18px) }
+}
+@media (max-width: 640px) {
+  .hub-library { max-width: 425px }
+  .hub .games { grid-template-columns: 1fr }
 }
 .hub .tile {
-  width: min(100%, 425px);
+  width: 100%;
+  position: relative;
   background: #fffefa;
   padding: 9px;
   border: 5px solid var(--navy);
@@ -79,14 +155,54 @@
   -webkit-tap-highlight-color: transparent;
   container-type: inline-size;
 }
-.hub .tile:only-child { width: min(100%, 63vw, 66svh, 560px) }
-.hub .tile:focus-visible, .hub button:focus-visible { outline-color: #ffde48; outline-offset: 9px }
+.hub .tile-link, .hub .make-tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.hub .tile-link {
+  text-decoration: none;
+  color: inherit;
+  border-radius: 20px;
+}
+.hub .favorite {
+  position: absolute;
+  z-index: 2;
+  top: 19px;
+  left: 19px;
+  width: clamp(44px, 12cqw, 54px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--navy);
+  background: #fffefa;
+  box-shadow: 0 3px var(--navy);
+}
+.hub .favorite svg { width: 70%; stroke-width: 3.4 }
+.hub .favorite[aria-pressed=false] path { fill: #e7e3fa }
+.hub .favorite[aria-pressed=true] {
+  background: var(--navy);
+  box-shadow: inset 0 0 0 2px #ffe678, 0 3px var(--navy);
+  color: #fff19c;
+}
+.hub .favorite:active { transform: translateY(2px); box-shadow: 0 1px var(--navy) }
+.hub .favorites-error {
+  text-align: center;
+  background: #201346;
+  color: white;
+  padding: 10px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+}
+.hub .favorites-error button { color: #ffe068; text-decoration: underline; padding: 8px }
+.hub :is(.tile-link, button, select):focus-visible { outline: 3px solid #ffde48; outline-offset: 4px }
+.hub .tile-link:focus-visible { outline-offset: 15px }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .hub .tile { transition: transform .18s }
   .hub .tile:hover { transform: translateY(-5px) }
 }
-.hub .tile:active .play { transform: translateY(4px); box-shadow: inset 0 -3px #30bb48 }
+.hub :is(.tile-link, .make-tile):active .play { transform: translateY(4px); box-shadow: inset 0 -3px #30bb48 }
 .hub .cover {
+  width: 100%;
   display: block;
   position: relative;
   overflow: hidden;
@@ -95,8 +211,11 @@
   aspect-ratio: 2.12;
 }
 .hub .tile-info {
+  width: 100%;
+  margin-block: auto;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
   padding: 4cqw 3cqw 4.4cqw;
   column-gap: 2cqw;
   text-align: left;
@@ -129,8 +248,8 @@
 }
 .hub .play svg { width: .7em }
 @media (max-width: 680px) and (orientation: portrait) {
-  .hub .tile:only-child { width: 100% }
-  .hub .hub-title { font-size: 14.5vw }
+  .hub { padding-top: 80px }
+  .hub .hub-title { font-size: 12.5vw }
   .hub .tile { padding: 6px; border-width: 4px; border-radius: 25px }
   .hub .cover { border-radius: 16px }
 }
@@ -139,7 +258,6 @@
   .hub .hub-title { font-size: min(5vw, 10svh); margin-right: 55px }
   .hub .hub-title span { display: inline; font-size: 1em }
   .hub .hub-title svg { display: none }
-  .hub .tile:only-child { width: min(60vw, 83svh) }
 }
 .hub .parent-link { color:white; background:#21134c; padding:12px 20px; border:2px solid #c7b6ff; border-radius:30px; text-decoration:none }
 

@@ -6,6 +6,8 @@ import { Activity, useEffect, useRef, useState } from 'react'
 import { Icon } from '../shared/Icons'
 import { SoundButton } from '../shared/SoundButton'
 import { mute } from '../shared/audio'
+import { catalog, creators, orders, type CreatorTab, type Order } from './catalog'
+import { useFavorites } from './useFavorites'
 import { games } from './games'
 import hubCode from './hub-qr.svg'
 import './hub.css'
@@ -18,6 +20,9 @@ export default function Hub() {
   const [active, setActive] = useState(currentGame)
   const [opened, setOpened] = useState(() => new Set(active ? [active.id] : []))
   const [muted, setMuted] = useState(false)
+  const [tab, setTab] = useState<CreatorTab>('All')
+  const [order, setOrder] = useState<Order>('Newest first')
+  const favorites = useFavorites(!active)
 
   useEffect(() => {
     const timer = window.setTimeout(() => noteVisit(active?.id), 0)
@@ -54,20 +59,49 @@ export default function Hub() {
         <span>Zachary and Becca’s</span>{' '}
         <span><Icon name="star"/>Game Hub<Icon name="star"/></span>
       </h1>
-      <Device/>
-      <nav className="games" aria-label="Choose a game">
-        {games.map(({ id, title, players, creator, Cover }) =>
-          <a className="tile" key={id} href={'#' + id} aria-label={`${title} by ${creator}, ${players}, Play`}>
-            <span className="cover" aria-hidden="true"><Cover/><span className="creator-badge">by {creator}</span></span>
-            <span className="tile-info">
-              <span className="tile-title">{title}</span>
-              <span className="players"><Icon name="players"/>{players}</span>
-              <span className="play"><Icon name="play"/>Play</span>
-            </span>
-          </a>
-        )}
-        <Creator home/>
-      </nav>
+      <Device account={favorites.name} onChange={favorites.refresh}/>
+      <div className="hub-library">
+        <div className="hub-tools">
+          <div className="creator-tabs" role="group" aria-label="Filter by creator">
+            {creators.map(creator =>
+              <button key={creator} aria-pressed={tab === creator} onClick={() => setTab(creator)}>
+                {creator}
+              </button>
+            )}
+          </div>
+          <label className="hub-sort">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 20V4L2 8M6 4l4 4m8-4v16l4-4m-4 4-4-4"/>
+            </svg>
+            <select aria-label="Sort games" value={order} onChange={e => setOrder(e.target.value as Order)}>
+              {orders.map(option => <option key={option}>{option}</option>)}
+            </select>
+          </label>
+        </div>
+        {favorites.error && <div className="favorites-error" role="alert">
+          {favorites.error} <button onClick={favorites.refresh}>Try again</button>
+        </div>}
+        <nav className="games" aria-label="Choose a game">
+          {catalog(games, tab, order, favorites.ids).map(({ id, title, players, creator, Cover }) =>
+            <div className="tile" key={id}>
+              <a className="tile-link" href={'#' + id} aria-label={`${title} by ${creator}, ${players}, Play`}>
+                <span className="cover" aria-hidden="true"><Cover/><span className="creator-badge">by {creator}</span></span>
+                <span className="tile-info">
+                  <span className="tile-title">{title}</span>
+                  <span className="players"><Icon name="players"/>{players}</span>
+                  <span className="play"><Icon name="play"/>Play</span>
+                </span>
+              </a>
+              <button className="favorite" aria-label={`Favorite ${title}`} aria-pressed={favorites.ids.has(id)}
+                aria-disabled={favorites.disabled(id)} onClick={() => favorites.toggle(id)}>
+                <Icon name="star"/>
+              </button>
+            </div>
+          )}
+          <Creator home/>
+        </nav>
+      </div>
       {studio && <a className="parent-link" href={studio+'/parent'} target="_blank" rel="noreferrer"><Icon name="lock"/> Parent hub</a>}
       {import.meta.env.PROD && <UpdateNotice/>}
     </main>}

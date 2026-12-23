@@ -2,6 +2,10 @@
 
 [Play the games](https://steele22374.github.io/zachary/) in a browser. On iPad, open that link in Safari, tap **Share**, then **Add to Home Screen**. Look under **View More** if needed. Turn on **Open as Web App** if offered and tap **Add**.
 
+Choose **All**, **Zachary**, **Becca**, **Friends** or **Dad** to browse by creator. Friends includes Rose and other guest creators. Games start in newest-first order. You can also choose **Oldest first** or **Favorites first**. Favorites first puts starred games at the top of the selected tab and shows the newest games in each group first.
+
+Tap a game’s star to add or remove it from your favorites. Use **Family sign in** to keep your stars across devices. On a shared iPad, tap **Playing as** and then **Switch player** to sign in as someone else. Guest stars stay in the current browser under the device nickname, separate from family favorites.
+
 Tap a tile to play. The house button returns to the hub. Purple vs Red starts in same-device mode and keeps your local board while the page stays open.
 
 When a new version is live, the menu shows **Update ready!** Tap **Refresh** to load it. The menu checks when you return and every 30 seconds while visible. Finish any open matches before refreshing. Saved games and ideas on this device stay in browser storage.
@@ -45,8 +49,8 @@ The hub uses React, TypeScript and Vite. [src/main.tsx](src/main.tsx) loads the 
 ## How to add a game
 
 1. Create a folder under `src/games` using a unique URL-safe name.
-2. Export a `GameEntry` from its `index.ts` with an id, title, player count, cover and game component. See [Purple vs Red](src/games/game-one/index.ts) for an example.
-3. Import the entry in [src/menu/games.ts](src/menu/games.ts) and add it to the `games` array. The hub builds the tile and URL from that entry.
+2. Export a `GameEntry` from its `index.ts` with an id, title, creator, player count, cover and game component. See [Purple vs Red](src/games/game-one/index.ts) for an example.
+3. Import the entry in [src/menu/games.ts](src/menu/games.ts) and append it to the end of the `games` array. Keep that list in release order, oldest first. The hub builds the tile and URL from that entry.
 4. Put tests next to the game code in files ending in `.test.ts`. Run `npm test` and `npm run build`.
 
 Use a link to `#hub` for Home. Use the shared sound controls and keep styles local to the game. Clean up listeners and timers in React effects so they stop while the game is hidden. Keep assets relative for GitHub Pages. Test touch input, including returning to the menu and reopening the game.
