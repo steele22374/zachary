@@ -84,6 +84,7 @@
   padding: 4px;
 }
 .creator-tabs button {
+  min-width: 44px;
   padding: 0 clamp(10px, 1.35vw, 24px);
   min-height: 44px;
   border-radius: 36px;
@@ -135,7 +136,7 @@
 @media (max-width: 760px) {
   .hub-tools { justify-content: center; gap: 14px }
   .creator-tabs { width: 100%; gap: 0; max-width: 560px }
-  .creator-tabs button { min-width: 44px; padding-inline: 0; flex: auto; font-size: clamp(14px, 4.3vw, 18px) }
+  .creator-tabs button { padding-inline: 0; flex: auto; font-size: clamp(14px, 4.3vw, 18px) }
 }
 @media (max-width: 640px) {
   .creator-tabs { flex-wrap: wrap; border-radius: 25px }
