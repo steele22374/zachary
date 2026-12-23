@@ -1,3 +1,4 @@
+import { costume } from './round'
 const ink='#422249'
 const arms=[
   'M-12 90Q-40 80 -54 55 M12 90Q40 80 54 55',
@@ -28,9 +29,7 @@ export const outfits=[
   ['#ad80ff','#7132aa','#eddbff'],['#52d696','#137e7b','#dcffe4'],
   ['#ffc245','#d16824','#fff7ac'],['#ef4260','#9d194a','#fff0e3']
 ]
-export function costume(player:number){
-  return {character:0,skin:player?3:1,hair:player?0:1,style:player,dress:player,skirt:0,accessory:0}
-}
+export { costume } from './round'
 export type Look=ReturnType<typeof costume>
 
 export function Dancer({player,pose=4,look=costume(player)}:{player:number,pose?:number,look?:Look}){

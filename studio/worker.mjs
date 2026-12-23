@@ -1,3 +1,4 @@
+import { rooms } from './rooms.mjs'
 import { blockedReason, canStart, canSubmit, inLine, order, place, running } from './queue.mjs'
 import { chooser } from './google.mjs'
 import { describe, diagnosticTables } from './diagnostics.mjs'
@@ -89,6 +90,7 @@ export default {
     const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}})
     if (request.method==='GET' && url.pathname==='/parent/google') return chooser(headers)
     if (request.method==='GET' && ['/','/parent','/parent/','/parents'].includes(url.pathname)) return new Response(url.pathname==='/'?page:dashboard,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
+    if (url.pathname==='/rooms' && env.DB && env.PARENT_KEY) return rooms(request,env,reply)
     if (url.pathname==='/pvr' && env.DB && env.PARENT_KEY) return match(request,env,reply)
     if (!env.DB || !env.OPENAI_API_KEY || !env.GITHUB_TOKEN || !(env.PARENT_KEY?.length>=12)) return reply({error:'Setup incomplete'},503)
     if (url.pathname==='/activity') return activity(request,env,reply)

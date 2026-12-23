@@ -12,6 +12,15 @@ function view(row,side,rev) {
   return {code:row.code,side,ready:!!row.red,rev:row.rev,game:JSON.parse(row.state),hit:JSON.parse(row.hit),again:row.again}
 }
 
+export async function allowLobby(env,request){
+    const db=env.DB
+    const source=await fingerprint(env.PARENT_KEY,'lobby:'+request.headers.get('CF-Connecting-IP'))
+    await db.exec('CREATE TABLE IF NOT EXISTS attempts (source TEXT PRIMARY KEY, tries INTEGER, until INTEGER)')
+    await db.prepare('DELETE FROM attempts WHERE until<=unixepoch()').run()
+    return await db.prepare(`INSERT INTO attempts VALUES (?,1,unixepoch()+60)
+      ON CONFLICT(source) DO UPDATE SET tries=tries+1 WHERE tries<12 RETURNING tries`).bind(source).first()
+}
+
 // Four digits only claim the second seat. Subsequent reads and moves require
 // the private random seat token. Never send player tokens or IPs to the peer.
 export async function match(request,env,reply) {
@@ -29,11 +38,7 @@ export async function match(request,env,reply) {
   const key=await fingerprint(env.PARENT_KEY,'pvr:'+token)
   if(action==='host'||action==='join'){
     const label=nickname(data.nickname)
-    const source=await fingerprint(env.PARENT_KEY,'lobby:'+request.headers.get('CF-Connecting-IP'))
-    await db.exec('CREATE TABLE IF NOT EXISTS attempts (source TEXT PRIMARY KEY, tries INTEGER, until INTEGER)')
-    await db.prepare('DELETE FROM attempts WHERE until<=unixepoch()').run()
-    const allowed=await db.prepare(`INSERT INTO attempts VALUES (?,1,unixepoch()+60)
-      ON CONFLICT(source) DO UPDATE SET tries=tries+1 WHERE tries<12 RETURNING tries`).bind(source).first()
+    const allowed=await allowLobby(env,request)
     if(!allowed)return send({error:'Wait a minute before trying again.'},429)
     await db.exec(schema)
     await db.prepare('DELETE FROM matches WHERE expires<=unixepoch()').run()

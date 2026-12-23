@@ -5,7 +5,9 @@ import { note } from '../../shared/audio'
 import type { GameControls } from '../../shared/types'
 import { DressingRoom } from './DressingRoom'
 import { Dancer, costume } from './Dancer'
-import { nextMove, starter, moves, position, judge, award, goal } from './dance'
+import { Multiplayer, type Match } from '../../shared/Multiplayer'
+import { opening, perform, dancer, type Ballet, type Action } from './round'
+import { starter, moves, position, judge, goal } from './dance'
 import './ballet.css'
 
 function Theatre({spot}:{spot?:number}){
@@ -38,18 +40,39 @@ export function Cover(){
 }
 
 export function Game(props:GameControls){
-  const [looks,setLooks]=useState(()=>[costume(0),costume(1)])
-  const [room,setRoom]=useState<number|null>(0)
-  const [started,setStarted]=useState(false)
-  const [labels,setLabels]=useState(['',''])
-  const names=labels.map((label,i)=>label.trim()||`Player ${i+1}`)
-  const [cue,setCue]=useState(()=>Math.floor(Math.random()*moves.length))
-  const [round,setRound]=useState(1)
-  const [stars,setStars]=useState([0,0])
-  const [turn,setTurn]=useState(0)
-  const [taps,setTaps]=useState<Array<{pose:number,mark:number,score:number}|null>>([null,null])
+  return <main className="bt">
+    <header>
+      <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
+      <h1>The Ballerina Test <small>by Rose</small></h1>
+      <SoundButton {...props}/>
+    </header>
+    <Multiplayer initial={opening} art={<div className="bt-poster"><Cover/></div>}>
+      {match=><Dance {...match}/>}
+    </Multiplayer>
+  </main>
+}
+
+function Dance({state,side,busy,act}:Match<Ballet>){
+  const {stars,round,turn,cue,taps,labels,looks,ready}=state
+  const [edit,setEdit]=useState<number|null>(null)
+  const [look,setLook]=useState(costume(0))
+  const [label,setLabel]=useState('')
+  const [frozen,freeze]=useState<number|null>(null)
   const first=starter(round)
-  const player=turn===0?first:1-first
+  const player=dancer(state)
+  const mine=side===null||side===player
+  const names=labels.map((name,i)=>name||'Player '+(i+1))
+  const setup=side===null?ready.indexOf(false):ready[side]?-1:side
+  const room=edit??(setup===-1?null:setup)
+  const dressed=ready.every(Boolean)
+  function submit(action:Action,i=side??player){
+    return act(action,side===null?perform(state,i,action,true):null)
+  }
+  function dress(i:number){
+    setLabel(labels[i])
+    setLook(looks[i])
+    setEdit(i)
+  }
   const scores=taps.map(tap=>tap?.score??0)
   const poses=taps.map(tap=>tap?.pose)
   const marker=useRef<HTMLDivElement>(null)
@@ -60,7 +83,7 @@ export function Game(props:GameControls){
   const over=stars.includes(goal)
 
   useEffect(()=>{
-    if(waiting||room!==null)return
+    if(waiting||room!==null||!dressed||frozen!==null)return
     held.current=null
     let last=performance.now()
     let elapsed=0
@@ -75,52 +98,46 @@ export function Game(props:GameControls){
     }
     swing()
     return ()=>cancelAnimationFrame(frame)
-  },[round,player,waiting,room])
+  },[round,player,waiting,room,dressed,frozen])
 
-  function dance(index:number){
-    if(waiting)return
-    const score=judge(index,cue,shown.current)
-    const results=[...taps]
-    results[player]={pose:index,mark:shown.current,score}
-    setTaps(results)
-    if(turn===1)setStars(award(stars,results.map(tap=>tap?.score??0)))
-    const notes=score===0?[330,294]:score>=80?[523,659,784,1047]:[523,659,784]
-    notes.forEach((hz,i)=>note(hz,hz,.45,i*.11))
+  async function dance(index:number){
+    if(waiting||busy||!mine||frozen!==null)return
+    const mark=shown.current
+    freeze(mark)
+    const score=judge(index,cue,mark)
+    const sent=await submit({kind:'dance',pose:index,mark})
+    freeze(null)
+    if(sent){
+      const notes=score===0?[330,294]:score>=80?[523,659,784,1047]:[523,659,784]
+      notes.forEach((hz,i)=>note(hz,hz,.45,i*.11))
+    }
   }
 
-  function proceed(){
-    setCue(nextMove(cue,taps[player]?.pose))
-    if(complete){
-      if(over)setStars([0,0])
-      setRound(over?1:round+1)
-      setTaps([null,null])
-      setTurn(0)
-    }else setTurn(1)
-  }
-
+  const next=complete?player:1-first
+  const canContinue=side===null||(over?!state.again[side]:side===next)
   const best=scores[0]===scores[1]?-1:scores[0]>scores[1]?0:1
   const spot=waiting?undefined:player
   const winners=names.filter((_,i)=>over?stars[i]===goal:scores[i]>0&&scores[i]===Math.max(...scores))
   const result=over?stars[0]===stars[1]?'You both win!':`${names[stars.indexOf(goal)]} wins!`:
     best>=0?`${names[best]} earns a star!`:scores[0]?'A star each!':'Both missed! Try again.'
-  return <main className="bt">
-    <header>
-      <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
-      <h1>The Ballerina Test <small>by Rose</small></h1>
-      <SoundButton {...props}/>
-    </header>
-    {room!==null?<DressingRoom player={room} name={labels[room]} look={looks[room]} editing={started}
-      rename={name=>setLabels(labels.map((label,i)=>i===room?name:label))}
-      change={look=>setLooks(looks.map((item,i)=>i===room?look:item))}
-      back={()=>setRoom(0)}
-      done={()=>{
-        if(!started&&room===0)setRoom(1)
-        else {setStarted(true);setRoom(null)}
-      }}/> : <>
+  if(room!==null)return <DressingRoom key={room} player={room} name={label} look={edit===null?costume(room):look}
+    editing={dressed||side!==null} rename={setLabel} change={value=>{setEdit(room);setLook(value)}}
+    back={()=>dress(0)} done={async()=>{
+      if(!busy&&await submit({kind:'dress',label,look:edit===null?costume(room):look},room)){
+        setEdit(null)
+        setLabel('')
+      }
+    }}/>
+  if(!dressed)return <div className="bt-wait">
+    <svg viewBox="-70 -6 140 210"><Dancer player={side??0} look={looks[side??0]}/></svg>
+    <h2>Ready, {names[side??0]}!</h2>
+    <p>Waiting for your partner to dress up…</p>
+  </div>
+  return <>
     <div className="bt-score">
       {stars.map((count,i)=><div key={i} className={spot===i?'bt-active':''}>
         <span aria-label={count+' stars'}>{Array.from({length:goal},(_,j)=><span key={j} style={{color:j<count?'#ffcf38':'#fff'}} >★</span>)}</span>
-        <button className="bt-edit" aria-label={`Dress up ${names[i]}`} onClick={()=>setRoom(i)}>{names[i]} ✎</button>
+        <button className="bt-edit" aria-label={`Dress up ${names[i]}`} disabled={busy||side!==null&&side!==i} onClick={()=>dress(i)}>{names[i]}{(side===null||side===i)&&' ✎'}</button>
       </div>)}
       <div>Round {round}<small>First to {goal} ★</small></div>
     </div>
@@ -146,14 +163,14 @@ export function Game(props:GameControls){
     <section className="bt-controls">
       <div className="bt-message" aria-live="polite">
         {complete?result:waiting?scores[first]? `${names[first]} scored ${scores[first]} / 100!`:'Oops! Different move':
-          `${names[player]} • Tap ${moves[cue]} on the star!`}
+          !mine?`${names[player]} is dancing…`:`${names[player]} • Tap ${moves[cue]} on the star!`}
       </div>
       <div className="bt-track" aria-hidden="true">
         {turn===1&&taps[first]&&<span className="bt-ghost" style={{left:taps[first].mark+'%',background:first?'#9eeff6':'#ffb8d2'}}/>}
-        <div ref={marker} style={waiting?{left:taps[player]?.mark+"%"}:undefined}/>
+        <div ref={marker} style={waiting||frozen!==null?{left:(taps[player]?.mark??frozen)+"%"}:undefined}/>
       </div>
       {!waiting?<div className="bt-choices">
-        {moves.map((name,i)=><button key={name} onPointerDown={e=>{
+        {moves.map((name,i)=><button key={name} disabled={!mine||busy||frozen!==null} onPointerDown={e=>{
           // Freeze immediately, but keep the button mounted until the tap finishes.
           if(!e.isPrimary||e.button!==0||held.current!==null)return
           held.current=e.pointerId
@@ -166,9 +183,8 @@ export function Game(props:GameControls){
         </button>)}
       </div>:<div className="bt-next">
         <div>{taps.map((tap,i)=>tap&&<span key={i}>{names[i]} · {moves[tap.pose]} · {tap.score}</span>)}</div>
-        <button onClick={proceed}>{over?'Play again':complete?'Next round':`${names[1-first]} ready`} ▶</button>
+        {canContinue?<button disabled={busy} onClick={()=>submit({kind:'next'},next)}>{over?'Play again':complete?'Next round':`${names[1-first]} ready`} ▶</button>:<strong>Waiting for {names[1-(side??0)]}…</strong>}
       </div>}
     </section>
-    </>}
-  </main>
+  </>
 }

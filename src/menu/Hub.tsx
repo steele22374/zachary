@@ -11,7 +11,7 @@ import hubCode from './hub-qr.svg'
 import './hub.css'
 
 function currentGame() {
-  return games.find(game => game.id === location.hash.slice(1))
+  return games.find(game => game.id === location.hash.slice(1).split('?')[0])
 }
 
 export default function Hub() {

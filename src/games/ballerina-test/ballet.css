@@ -131,3 +131,11 @@
  .bt-options button{min-height:36px}
  .bt-options [style]{height:36px;max-width:36px}
 }
+.bt-poster{width:min(600px,98%,66vh);aspect-ratio:450/210;flex:none;overflow:hidden;border-radius:24px;border:3px solid #ffcd71;margin-top:auto}
+.bt .mp-card{margin-top:0}
+.bt .mp-card:only-child{margin:auto}
+.bt-wait{margin:auto;padding:14px}
+.bt-wait svg{width:min(220px,40vh)}
+.bt-choices button:disabled{opacity:.68}
+@media(max-height:650px){.bt-poster{display:none}.bt .mp-card{margin:auto}.bt .mp-bar{font-size:14px;margin-bottom:2px}.bt .mp-bar button{padding:4px 10px}}
+.bt .mp-card small{color:#643963;font-size:15px}
