@@ -1,6 +1,8 @@
 import type { GameEntry } from '../shared/types'
 
-export const creators = ['All', 'Zachary', 'Becca', 'Ayden', 'Evie', 'Friends', 'Dad'] as const
+const familyCreators = ['Zachary', 'Becca', 'Ayden', 'Evie'] as const
+export const creators = ['All', ...familyCreators, 'Friends', 'Dad'] as const
+export const ideaAuthors = [...familyCreators, 'Rose'] as const
 export type CreatorTab = typeof creators[number]
 export const orders = ['Newest first', 'Oldest first', 'Favorites first'] as const
 export type Order = typeof orders[number]

@@ -1,3 +1,4 @@
+import { ideaAuthors } from '../src/menu/catalog.ts'
 import { blockedReason } from './queue.mjs'
 import { nickname } from './nickname.mjs'
 import { fingerprint } from './device.mjs'
@@ -13,9 +14,10 @@ export function validate(draft) {
   const { game, idea, title, author } = draft
   if (typeof idea !== 'string' || !idea.trim() || idea.length > 1200 ||
       typeof game !== 'string' || (game && !/^[a-z][a-z0-9-]{0,55}$/.test(game))) throw Error('Invalid idea')
-  if (!game && (!['Zachary','Becca'].includes(author) || typeof title !== 'string' ||
+  const knownAuthor = ideaAuthors.includes(author)
+  if (!game && (!knownAuthor || typeof title !== 'string' ||
       !title.trim() || title.length > 50 || !/^[\p{L}\p{N} ’'!?&-]+$/u.test(title))) throw Error('Invalid game')
-  return {game, idea:idea.trim(), title:game?'':title.trim(), author:['Zachary','Becca'].includes(author)?author:''}
+  return {game, idea:idea.trim(), title:game?'':title.trim(), author:knownAuthor?author:''}
 }
 
 // Catch clear cases before any generation. The model also checks context and

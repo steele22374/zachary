@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { ideaAuthors } from './catalog'
 import { games } from './games'
 import { Icon } from '../shared/Icons'
 import './creator.css'
@@ -133,7 +134,8 @@ export function Creator({ home = false }: {home?: boolean}) {
           <label>Game name<input required maxLength={50} value={draft.title} placeholder="Dragon Adventure" onChange={e=>change({title:e.target.value})}/></label>
         }
           <label>{game ? "Idea by" : "Created by"}<select required={!game} value={draft.author} onChange={e=>change({author:e.target.value})}>
-            <option value="">Pick a creator</option><option>Becca</option><option>Zachary</option>
+            <option value="">Pick a creator</option>
+            {ideaAuthors.map(name => <option key={name}>{name}</option>)}
           </select></label>
         <label>{game ? 'What would you change?' : 'How do you play?'}
           <textarea required maxLength={1200} rows={4} value={draft.idea} onChange={e=>change({idea:e.target.value})}

@@ -56,9 +56,19 @@ test('waiting jobs count towards the daily and monthly quotas',async()=>{
   store.exec("DELETE FROM jobs; WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<30) INSERT INTO jobs(id,state,stamp) SELECT 'test'||i,'Live',unixepoch('now','start of month') FROM n")
   assert.ok(!await enqueue(store,draft,'over'))
 })
-for (const create of [true,false]) test('simulated GitHub and OpenAI '+(create?'new game':'edit'),async t=>{
+test('only selectable idea authors can receive new game credits',()=>{
+  for(const author of ['Becca','Zachary','Ayden','Evie','Rose']){
+    assert.equal(validate({...draft,author}).author,author)
+  }
+  for(const author of ['','Friends','All','Unknown']){
+    assert.throws(()=>validate({...draft,game:'',title:'Stars',author}),/Invalid game/)
+  }
+})
+
+for (const author of ['Becca','Ayden','Evie','Rose',null]) test('simulated GitHub and OpenAI '+(author?'new game by '+author:'edit'),async t=>{
+  const create=!!author
   const DB=db()
-  await enqueue(DB,create?{game:'',title:'Stars',author:'Becca',idea:'Collect stars'}:draft,id)
+  await enqueue(DB,create?{game:'',title:'Stars',author,idea:'Collect stars'}:draft,id)
   const later='b'.repeat(32)
   await enqueue(DB,draft,later)
   const row=()=>DB.prepare('SELECT * FROM jobs WHERE id=?').bind(id).first()
@@ -74,7 +84,7 @@ for (const create of [true,false]) test('simulated GitHub and OpenAI '+(create?'
       assert.equal(body.model,'gpt-6.3-astra')
       assert.equal(body.reasoning.effort,'medium')
       assert.equal(body.store,false)
-      assert.ok(!body.input.includes('Becca'))
+      if(create)assert.ok(!body.input.includes(author))
       const edits=[{file,before:create?'':'a',after:'b'}]
       return json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({safety:'safe',edits})}]}]})
     }
@@ -83,6 +93,7 @@ for (const create of [true,false]) test('simulated GitHub and OpenAI '+(create?'
     if(url.endsWith('/git/blobs/source'))return json({content:btoa(create?'export const games = [abc]':'a')})
     if(url.endsWith('/git/trees')){
       assert.equal(body.tree.length,create?3:1)
+      if(create)assert.ok(body.tree.find(file=>file.path.endsWith('/index.ts')).content.includes(`creator:'${author}'`))
       assert.equal(body.tree.at(-1).path,path)
       return json({sha:'tree2'})
     }
