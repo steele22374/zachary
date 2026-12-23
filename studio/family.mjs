@@ -75,7 +75,8 @@ export async function family(request,env,reply){
       await familyTables(db)
       return await account(request,env,data,null,null,send)
     }
-    check(typeof secret==='string'&&/^[0-9a-f]{64}$/.test(secret)&&(games.includes(game)||game==='chip-dash'))
+    const favorites=game==='hub'&&action==='favorites'
+    check(typeof secret==='string'&&/^[0-9a-f]{64}$/.test(secret)&&(games.includes(game)||game==='chip-dash'||favorites))
     await familyTables(db)
     const digest=await fingerprint(env.PARENT_KEY,'album:'+secret)
     const owner=action==='connect'?digest:await reader(db,digest)
@@ -89,6 +90,19 @@ export async function family(request,env,reply){
     const member=await db.prepare(`SELECT device,expires FROM (${activeReaders}) WHERE owner=?`).bind(owner).first()
     if(action==='accept'&&member)return send({connected:true,already:true})
     if(action==='accept'||action==='enroll')return await account(request,env,data,owner,member,send)
+    if(favorites){
+      if(!member)return send({error:'Sign in to see your favorites.'},401)
+      if(id!==undefined||data.favorite!==undefined){
+        if(typeof id!=='string'||!/^[a-z0-9-]{1,80}$/.test(id)||typeof data.favorite!=='boolean')
+          return send({error:'Choose a game to favorite.'},400)
+        // Update one game so changes from a second device never replace the whole list.
+        await db.prepare(data.favorite?'INSERT OR IGNORE INTO favorites (owner,game) VALUES (?,?)':
+          'DELETE FROM favorites WHERE owner=? AND game=?').bind(owner,id).run()
+      }
+      const {results}=await db.prepare('SELECT game FROM favorites WHERE owner=?').bind(owner).all()
+      const profile=await db.prepare('SELECT name FROM family_accounts WHERE owner=?').bind(owner).first()
+      return send({favorites:results.map(row=>row.game),name:profile?.name})
+    }
     if(action==='profile'){
       const profile=member&&await db.prepare('SELECT name FROM family_accounts WHERE owner=?').bind(owner).first()
       return send({connected:!!member,name:profile?.name})

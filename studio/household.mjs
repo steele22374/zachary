@@ -10,6 +10,7 @@ export const activeReaders=`SELECT r.owner,r.device,d.expires FROM readers r
 
 export async function familyTables(db){
   await memberTables(db)
+  await db.exec('CREATE TABLE IF NOT EXISTS favorites (owner TEXT, game TEXT, PRIMARY KEY(owner,game))')
   await db.exec('CREATE TABLE IF NOT EXISTS devices (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL)')
   await db.exec('CREATE TABLE IF NOT EXISTS invitations (code TEXT PRIMARY KEY,device TEXT,expires INTEGER)')
   await db.exec('CREATE TABLE IF NOT EXISTS book_links (digest TEXT PRIMARY KEY,issuer TEXT UNIQUE,device TEXT,expires INTEGER)')
@@ -75,7 +76,7 @@ export async function manageFamily(env,data,reply){
   }else if(action==='family-name'){
     changed=await db.prepare('UPDATE family_labels SET alias=? WHERE ref=? RETURNING ref').bind(alias||null,target).first()
   }else if(action==='family-remove'){
-    const removed=await db.batch(['book_links WHERE issuer','family_sessions WHERE owner','family_accounts WHERE owner','readers WHERE owner']
+    const removed=await db.batch(['book_links WHERE issuer','favorites WHERE owner','family_sessions WHERE owner','family_accounts WHERE owner','readers WHERE owner']
       .map(table=>db.prepare('DELETE FROM '+table+'='+ref+' RETURNING 1').bind(target)))
     changed=removed.at(-1).results.length
   }else if(action==='family-forget'){
