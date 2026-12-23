@@ -23,6 +23,7 @@ export default function Hub() {
   const [tab, setTab] = useState<CreatorTab>('All')
   const [order, setOrder] = useState<Order>('Newest first')
   const favorites = useFavorites(!active)
+  const visibleGames = catalog(games, tab, order, favorites.ids)
 
   useEffect(() => {
     const timer = window.setTimeout(() => noteVisit(active?.id), 0)
@@ -82,8 +83,9 @@ export default function Hub() {
         {favorites.error && <div className="favorites-error" role="alert">
           {favorites.error} <button onClick={favorites.refresh}>Try again</button>
         </div>}
+        {!visibleGames.length && <p className="hub-empty" role="status">No games by {tab} yet.</p>}
         <nav className="games" aria-label="Choose a game">
-          {catalog(games, tab, order, favorites.ids).map(({ id, title, players, creator, Cover }) =>
+          {visibleGames.map(({ id, title, players, creator, Cover }) =>
             <div className="tile" key={id}>
               <a className="tile-link" href={'#' + id} aria-label={`${title} by ${creator}, ${players}, Play`}>
                 <span className="cover" aria-hidden="true"><Cover/><span className="creator-badge">by {creator}</span></span>

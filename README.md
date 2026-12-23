@@ -2,7 +2,7 @@
 
 [Play the games](https://steele22374.github.io/zachary/) in a browser. On iPad, open that link in Safari, tap **Share**, then **Add to Home Screen**. Look under **View More** if needed. Turn on **Open as Web App** if offered and tap **Add**.
 
-Choose **All**, **Zachary**, **Becca**, **Friends** or **Dad** to browse by creator. Friends includes Rose and other guest creators. Games start in newest-first order. You can also choose **Oldest first** or **Favorites first**. Favorites first puts starred games at the top of the selected tab and shows the newest games in each group first.
+Choose **All**, **Zachary**, **Becca**, **Ayden**, **Evie**, **Friends** or **Dad** to browse by creator. Friends includes Rose and other guest creators. Games start in newest-first order. You can also choose **Oldest first** or **Favorites first**. Favorites first puts starred games at the top of the selected tab and shows the newest games in each group first.
 
 Tap a game’s star to add or remove it from your favorites. Use **Family sign in** to keep your stars across devices. On a shared iPad, tap **Playing as** and then **Switch player** to sign in as someone else. Guest stars stay in the current browser under the device nickname, separate from family favorites.
 

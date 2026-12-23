@@ -19,6 +19,15 @@ test('creator tabs include guests under Friends without changing their credits',
   assert.deepEqual(catalog(games, 'Zachary', 'Newest first', stars), [games[0]])
   assert.deepEqual(catalog(games, 'Dad', 'Newest first', stars), [games[3]])
 })
+test('Ayden and Evie have individual tabs and Rose stays under Friends', () => {
+  const signs = { id: 'signs', creator: 'Ayden' }
+  const first = { id: 'first', creator: 'Evie' }
+  const entries = [...games, signs, first]
+  assert.deepEqual(catalog(entries, 'Ayden', 'Newest first', stars), [signs])
+  assert.deepEqual(catalog(entries, 'Evie', 'Newest first', stars), [first])
+  assert.deepEqual(catalog(entries, 'Friends', 'Newest first', stars), [games[4], games[2]])
+  assert.deepEqual(catalog(entries, 'Dad', 'Newest first', stars), [games[3]])
+})
 test('favorites rise within each filter with newest first in both groups', () => {
   assert.deepEqual(catalog(games, 'All', 'Favorites first', stars).map(g => g.id),
     ['three', 'two', 'one', 'six', 'five', 'four'])
