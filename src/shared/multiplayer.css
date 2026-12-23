@@ -1,0 +1,13 @@
+.mp-lobby{flex:1;min-height:0;width:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:10px 12px 22px;gap:12px}
+.mp-card{width:min(410px,100%);background:#fff5ec;color:#401b51;border:4px solid #ffcd71;border-radius:28px;box-shadow:0 6px #a83568;padding:18px;display:grid;gap:12px;text-align:center;margin:auto 0;font:600 18px 'Fredoka Variable',sans-serif}
+.mp-card h2{font:400 32px 'Lilita One',sans-serif}
+.mp-card small{color:#643963;font-size:15px}
+.mp-card strong{letter-spacing:.14em;font-size:26px}
+.mp-card form{display:flex;gap:10px}
+.mp-card input{min-width:0;width:40%;font:600 22px 'Fredoka Variable',sans-serif;letter-spacing:.1em;border:2px solid #a064a2;text-align:center;border-radius:14px;color:#44184f}
+.mp-card button,.mp-bar button{padding:10px;border-radius:15px;background:#e6dafa;color:#401b51;font-weight:700}
+.mp-card button.mp-go{flex:1;background:#187357;color:white;min-height:48px}
+.mp-card button:disabled{opacity:.55}
+.mp-bar,.mp-error{display:flex;align-items:center;justify-content:center;gap:12px;font-size:16px;margin:0 auto 5px;color:white;background:#44205e;border-radius:14px;padding-left:10px}
+.mp-bar button{padding:6px 14px}
+.mp-error{background:#892448;padding:6px 10px}

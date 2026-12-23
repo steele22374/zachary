@@ -1,3 +1,4 @@
+import { RoomCode, joinDigits } from '../../shared/RoomCode'
 import { deviceName, NameInput, saveName } from '../../shared/Device'
 import { useEffect, useRef, useState } from 'react'
 import { studio } from '../../menu/studio'
@@ -158,7 +159,20 @@ export function useOnline(){
 
 export function OnlineBar({net,busy}:{net:ReturnType<typeof useOnline>,busy:boolean}){
   const {seat,room,pending,message,closed,enter,leave,open,dialog}=net
-  const [digits,setDigits]=useState('')
+  const [digits,setDigits]=useState(joinDigits)
+  useEffect(()=>{
+    function scan(){
+      const code=joinDigits()
+      if(!seat&&code&&location.hash.startsWith('#game-one?')){
+        setDigits(code)
+        dialog.current?.showModal()
+        history.replaceState(null,'','#game-one')
+      }
+    }
+    scan()
+    window.addEventListener('hashchange',scan)
+    return ()=>window.removeEventListener('hashchange',scan)
+  },[seat,dialog])
   return <>
     <div className="net-bar">
       {seat&&room?<><span className={'net-'+room.side}>You’re {names[room.side]}</span>
@@ -170,7 +184,8 @@ export function OnlineBar({net,busy}:{net:ReturnType<typeof useOnline>,busy:bool
       <article>
         {closed?<h2>Match ended</h2>:room?<>
           <h2>You’re Purple!</h2>
-          <p>Give this code to your friend.</p>
+          <p>Scan to join or enter this code.</p>
+          <RoomCode game="game-one" code={room.code}/>
           <strong className="net-code">{room.code}</strong>
           <p>Waiting for Red to join…</p>
           <small>They tap Play online and enter the code. It expires in 10 minutes.</small>

@@ -404,7 +404,7 @@ $('copyLink').onclick=async()=>{
 }
 function activity(month,items,title,days){
  const data=overview.opens.filter(r=>r.day.startsWith(month))
- const totals=new Map(['game-one','restaurant','feed-the-animals','easter-eggs','frosty','dream-house','chip-dash',...overview.catalog.map(r=>r.game)].map(g=>[g,{n:0,last:0}]))
+ const totals=new Map(['game-one','restaurant','feed-the-animals','easter-eggs','frosty','dream-house','ballerina-test','signs','chip-dash',...overview.catalog.map(r=>r.game)].map(g=>[g,{n:0,last:0}]))
  const daily=Array(days).fill(0)
  for(const r of data){
    daily[Number(r.day.slice(-2))-1]+=r.n
@@ -528,7 +528,7 @@ function logPrompts(month,title){
  }
 }
 function gameName(r){
- return overview.catalog.find(entry=>entry.game===r.game)?.title||({'game-one':'Purple vs Red','dream-house':'Build a Dream House','feed-the-animals':'Zoo','easter-eggs':'Easter Eggs',restaurant:'Restaurant',frosty:'Frosty','chip-dash':'Astra Bot'})[r.game]||r.game||'Earlier request'
+ return overview.catalog.find(entry=>entry.game===r.game)?.title||({'game-one':'Purple vs Red','dream-house':'Build a Dream House','feed-the-animals':'Zoo','easter-eggs':'Easter Eggs',restaurant:'Restaurant',frosty:'Frosty','signs':'Signs','ballerina-test':'The Ballerina Test','chip-dash':'Astra Bot'})[r.game]||r.game||'Earlier request'
 }
 let editing,editTimer
 function editorState(){
