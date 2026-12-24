@@ -21,3 +21,15 @@ test('the laser hits across a clear row and a ramp protects a ball behind it',()
     assert.equal(hit({...shot,t,y},0),y===205)
   }
 })
+
+import { tally } from './physics.ts'
+test('recorded drops give the same result under the arena scripts on both screens',()=>{
+  const landed={lane:0,t:1,y:0,misses:[]}
+  const zap={...landed,t:0,y:205}
+  while(zap.t<1 && !hit(zap,0)) zap.t+=.001
+  const log=[zap,landed,landed,landed,landed,landed]
+  const result=tally(log)
+  assert.deepEqual(result.scores,[5,1])
+  assert.equal(result.winner,0)
+  assert.deepEqual(tally(JSON.parse(JSON.stringify(log))),result)
+})

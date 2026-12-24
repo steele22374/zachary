@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "goals": [5, 6],
+  "rules": [
+    { "on": "land", "player": 0, "add": 1, "message": "Safe landing! Ball scores" },
+    { "on": "zap", "player": 1, "add": 1, "message": "Zap! Laser scores" }
+  ],
+  "ammo": 3,
+  "world": {
+    "gravity": 390, "maxSpeed": 265, "restitution": 0.48,
+    "left": 32, "right": 468, "floor": 444, "radius": 22,
+    "startY": 53, "startSpeed": 55, "timeScale": 1.3
+  },
+  "lanes": [58,153,248,343,438],
+  "ramps": [[365,135,248],[135,365,248],[365,248,135],[248,135,365],[135,248,365]]
+}
