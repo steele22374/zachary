@@ -5,7 +5,7 @@ import { page } from './page.mjs'
 
 // Run the actual Studio script against a minimal browser and a fake session.
 // No navigation, real cookies, network calls or paid builds are involved.
-async function openStudio({game='game-one',trusted=true,opener=true}={}){
+async function openStudio({game='game-one',trusted=true,opener=true,search=''}={}){
   const request='a'.repeat(32)
   const fragment=encodeURIComponent(JSON.stringify({request,game,gameTitle:'Purple vs Red',title:'Stars',idea:'Add a star',label:'Family'}))
   const elements=new Map()
@@ -24,7 +24,7 @@ async function openStudio({game='game-one',trusted=true,opener=true}={}){
     return Response.json(route==='/session'?{trusted}:{state:'Queued',position:2})
   }
   runInNewContext(page.split('<script>')[1].split('</script>')[0],{
-    window,location:{hash:'#'+fragment},document:{getElementById},history:{replaceState(){}},
+    URLSearchParams,window,location:{search,hash:'#'+fragment},document:{getElementById},history:{replaceState(){}},
     fetch,crypto,setTimeout:()=>0,clearTimeout(){}
   })
   async function respond(overrides={}){
@@ -62,4 +62,15 @@ test('copied links and untrusted browsers never auto-submit',async()=>{
   assert.equal(shared.builds().length,0)
   assert.equal(shared.el('login').hidden,false)
   assert.equal(shared.el('once').textContent,'Update just this once')
+})
+
+test('Cloudflare requests only accept confirmation from the Cloudflare hub', async()=>{
+  const {respond,messages,builds}=await openStudio({search:'?hub=cloudflare'})
+  const origin='https://zb-game-hub.pages.dev'
+  assert.equal(messages[0].origin,origin)
+  await respond()
+  assert.equal(builds().length,0)
+  await respond({origin})
+  assert.equal(builds().length,1)
+  assert.equal(messages[1].origin,origin)
 })
