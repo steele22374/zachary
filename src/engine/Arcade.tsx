@@ -27,7 +27,7 @@ function Stage({g, advance, state, turn, busy, side, play}: Play & {g: Scene, ad
     return {x:coordinate(origin.x,piece.vx ?? 0,elapsed),y:coordinate(origin.y,piece.vy ?? 0,elapsed)}
   })
   function choose(i: number) {
-    if (!enabled) return
+    if (!enabled || i === selected) return
     if (selected === undefined && g.sprites[i].target !== undefined) { select(i); return }
     const next=activate(g,state,turn,selected ?? i,i)
     select(undefined)
@@ -63,7 +63,14 @@ function Stage({g, advance, state, turn, busy, side, play}: Play & {g: Scene, ad
         if(state.hidden.includes(i)) return null
         const pos=selected===i && drag ? drag : points[i]
         return <button key={i} data-id={i} aria-label={s.label} aria-pressed={i===selected}
-          disabled={!enabled} style={{left:pos.x+'%',top:pos.y+'%'}} onClick={()=>choose(i)}>{s.icon}</button>
+          disabled={!enabled} style={{left:pos.x+'%',top:pos.y+'%'}} onClick={e=>{if(e.detail===0)choose(i)}}
+          onPointerDown={e=>{
+            // Selection starts on the board. Only a second tap or a drop spends the turn.
+            if (e.button!==0 || (s.target!==undefined && selected===undefined)) return
+            e.stopPropagation()
+            e.preventDefault()
+            choose(i)
+          }}>{s.icon}</button>
       })}
       {(!started || over) && <div className="arc-panel">
         <h2>{won ? advance ? 'Level clear!' : solo ? 'You win!' : 'Player '+(state.winner+1)+' wins!' : over ? 'Time’s up!' : 'Ready?'}</h2>
