@@ -1,3 +1,4 @@
+import { example, sceneFiles } from './scenes.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
@@ -73,7 +74,7 @@ for (const author of ['Becca','Ayden','Evie','Rose',null]) test('simulated GitHu
   await enqueue(DB,draft,later)
   const row=()=>DB.prepare('SELECT * FROM jobs WHERE id=?').bind(id).first()
   DB.prepare('UPDATE jobs SET stamp=unixepoch()-3600 WHERE id=?').bind(id).run()
-  const file=create?'Game.tsx':'game.ts'
+  const file=create?'scene.json':'game.ts'
   const path=create?'src/menu/games.ts':'src/games/game-one/game.ts'
   let calls=0, merged=false
   t.mock.method(globalThis,'fetch',async (url,opts)=>{
@@ -85,7 +86,7 @@ for (const author of ['Becca','Ayden','Evie','Rose',null]) test('simulated GitHu
       assert.equal(body.reasoning.effort,'medium')
       assert.equal(body.store,false)
       if(create)assert.ok(!body.input.includes(author))
-      const edits=[{file,before:create?'':'a',after:'b'}]
+      const edits=[{file,before:create?'':'a',after:create?JSON.stringify(example):'b'}]
       return json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({safety:'safe',edits})}]}]})
     }
     if(url.endsWith('/commits/main'))return json({sha:'main',commit:{tree:{sha:'tree'}}})
@@ -93,6 +94,10 @@ for (const author of ['Becca','Ayden','Evie','Rose',null]) test('simulated GitHu
     if(url.endsWith('/git/blobs/source'))return json({content:btoa(create?'export const games = [abc]':'a')})
     if(url.endsWith('/git/trees')){
       assert.equal(body.tree.length,create?3:1)
+      if(create){
+        assert.deepEqual(JSON.parse(body.tree[0].content),example)
+        assert.match(body.tree[1].content,/engine\/Arcade/)
+      }
       if(create)assert.ok(body.tree.find(file=>file.path.endsWith('/index.ts')).content.includes(`creator:'${author}'`))
       assert.equal(body.tree.at(-1).path,path)
       return json({sha:'tree2'})
@@ -436,15 +441,15 @@ for(const moved of [false,true])test('parent resume after a GitHub error '+(move
   await call('parent-setup',{pin,key:config.PARENT_KEY})
   await enqueue(DB,{game:'',title:'Tricks',author:'Zachary',idea:'Collect stars'},id)
   let generations=0,branchWrites=0,pulls=0,main='main'
-  const edits=[{file:'Game.tsx',before:'',after:'private generated code'}]
+  const edits=[{file:'scene.json',before:'',after:JSON.stringify({...example,instructions:'private generated code'})}]
   const menu='export const games = [abc]'
   t.mock.method(globalThis,'fetch',async(url,opts)=>{
     const json=value=>Response.json(value)
     if(url.includes('api.openai.com')){
       generations++
       const {reference}=JSON.parse(JSON.parse(opts.body).input)
-      assert.match(reference.example,/GameControls/)
-      assert.equal(reference['src/shared/types.ts'],'type GameControls')
+      assert.deepEqual(reference.example,example)
+      assert.equal(reference.engine,1)
       return json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({safety:'safe',edits})}]}]})
     }
     if(url.endsWith('/commits/main'))return json({sha:main,commit:{tree:{sha:'tree'}}})
@@ -1093,4 +1098,16 @@ test('favorites belong to the signed-in member across browsers, independent of d
   await parent('family-remove',{target:members.find(m=>m.login==='Blue').ref})
   assert.equal((await stars(login.secret)).status,401)
   assert.equal((await stars(a,favorite)).status,401)
+})
+
+test('scripted games can only replace their scene, with the same player count',()=>{
+  const patch=data=>[{file:'scene.json',before:'',after:JSON.stringify(data)}]
+  const changed={...example,goals:[10]}
+  const files=sceneFiles(patch(changed),JSON.stringify(example))
+  assert.deepEqual(Object.keys(files),['scene.json'])
+  assert.deepEqual(JSON.parse(files['scene.json']),changed)
+  assert.throws(()=>sceneFiles(patch({...example,goals:[2,2],seconds:0}),JSON.stringify(example)))
+  assert.throws(()=>sceneFiles([...patch(example),{file:'Game.tsx',before:'',after:'code'}]))
+  assert.throws(()=>sceneFiles(patch({...example,script:'code'})))
+  assert.throws(()=>sceneFiles(patch({...example,colors:['url(asset)','#abcdef']})))
 })
