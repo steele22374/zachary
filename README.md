@@ -12,9 +12,11 @@ When a new version is live, the menu shows **Update ready!** Tap **Refresh** to 
 
 ## [Make and Bake](https://steele22374.github.io/zachary/#make-and-bake) by Becca
 
-Tap the ingredients on the recipe, mix three times and start the oven. Tap **Take out** when the marker reaches green for three extra coins. If you miss it, the oven finishes on its own. Add the customer's favorite topping for two more coins, then tap **Sell**.
+Tap the ingredients on the recipe, mix three times and start the oven. Tap **Take out** when the marker reaches green for three extra coins. If you miss it, the oven finishes on its own.
 
-Start with cookies and cupcakes. Each sale brings you closer to unlocking all ten recipes. Open the recipe book before adding ingredients to choose an order. Tap your coins to buy kitchen colors. Recipes, coins and colors are saved in this browser under the device nickname.
+Draw icing on the treat with your finger, drag to scatter sprinkles and tap to place toppings. Use **Undo** to remove the last stroke or **Clear** to start over. Include the customer's favorite for two extra coins, then tap **Sell**.
+
+Start with cookies and cupcakes. Each sale brings you closer to unlocking all ten recipes. Open the recipe book before adding ingredients to choose an order. Tap your coins to shop for decorations and kitchen colors. You can reuse every purchase on future orders. Recipes, coins and purchases are saved in this browser under the device nickname.
 
 ## [Astra Bot](https://steele22374.github.io/zachary/#chip-dash) by Dad
 

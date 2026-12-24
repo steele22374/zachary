@@ -9,15 +9,15 @@ export function Drawing({ children, viewBox = '0 0 100 100', className, nested }
     strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">{children}</svg>
 }
 
-const heart = <path fill="#ff5479" d="M0 13C-29-6-10-19 0-8C10-19 29-6 0 13Z"/>
-const star = <path fill="#ffe350" d="M0-15L5-5L16-4L8 4L10 15L0 10L-10 15L-8 4L-16-4L-5-5Z"/>
-const berry = <g>
+export const heart = <path fill="#ff5479" d="M0 13C-29-6-10-19 0-8C10-19 29-6 0 13Z"/>
+export const star = <path fill="#ffe350" d="M0-15L5-5L16-4L8 4L10 15L0 10L-10 15L-8 4L-16-4L-5-5Z"/>
+export const berry = <g>
   <path fill="#ff505b" d="M-30 0C-36-38 36-38 30 0Q27 20 6 35Q0 39-6 35Q-27 20-30 0Z"/>
   <path fill="#9ddb57" d="M0-24Q-8-42-24-36L-17-24L-30-15Q-18-11-7-17L-2-7L9-17L26-14L19-25L24-35Q11-37 0-24Z"/>
   <path stroke="#fff29d" d="M-14 1v2M3 4v2M17-4v2M-4 19v2M11 15v2"/>
   <path stroke="#fff" strokeWidth="6" d="M-21-5l1-2"/>
 </g>
-const cherry = <g><path d="M-3 0Q-12-17 5-31"/><circle r="17" fill="#ff3f59"/><path d="M-10-4l4-5" stroke="white"/></g>
+export const cherry = <g><path d="M-3 0Q-12-17 5-31"/><circle r="17" fill="#ff3f59"/><path d="M-10-4l4-5" stroke="white"/></g>
 const chips = <g fill="#80432e">{[[24,59],[45,36],[77,45],[49,67],[72,72]].map(([x,y]) =>
   <g key={x} transform={`translate(${x} ${y})`}><path d="M-16 2Q-16-5 0-23C-4-13 17-8 16 3C15 18-16 18-16 2Z"/><path stroke="#c48760" d="M-9 2l4-6"/></g>)}</g>
 
@@ -79,7 +79,7 @@ const cookie = <g>
   {[[0,0],[-19,-6],[16,-13],[5,17],[-12,12],[23,4],[-2,-20]].map(([x,y]) =>
     <circle key={x} cx={x} cy={y} r="4" fill="#7a3d28" strokeWidth="2"/>)}
 </g>
-export function Treat({ id, topping, nested }: {id: number, nested?: boolean, topping?: Topping | null}) {
+export function Treat({ id, nested }: {id: number, nested?: boolean}) {
   const dark = id === 2 || id === 8
   const icing = id === 3 ? '#ffee86' : dark ? '#985038' : id === 6 ? '#fffae0' : '#ff9fc1'
   return <Drawing nested={nested}>
@@ -109,6 +109,5 @@ export function Treat({ id, topping, nested }: {id: number, nested?: boolean, to
       {dark ? <g transform="translate(20 -4) scale(.6)">{chips}</g> : id === 6 ? <g transform="translate(28 0) scale(.45)"><IngredientArt nested item="Carrot"/></g>
         : id === 9 ? <g transform="translate(50 20) scale(.62)">{berry}</g> : <path stroke="white" d="M20 31Q30 23 47 23"/>}
     </>}
-    {topping && <g transform={`translate(20 ${id === 1 ? 0 : 4}) scale(.6)`}><ToppingArt nested item={topping}/></g>}
   </Drawing>
 }

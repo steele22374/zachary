@@ -27,15 +27,59 @@ export const themes = [
   { name: 'Rose garden', cost: 150, color: '#fa739c', bowl: '#ffa4cd' },
 ]
 
-export type Bakery = { sales: number, coins: number, theme: number, owned: number[] }
+export const categories = ['Icing', 'Sprinkles', 'Toppings'] as const
+export const supplies = {
+  Pink: { group: 'Icing', cost: 0, color: '#ff79ae' },
+  Vanilla: { group: 'Icing', cost: 0, color: '#fff9ed' },
+  Sky: { group: 'Icing', cost: 0, color: '#79d6ff' },
+  Chocolate: { group: 'Icing', cost: 0, color: '#864527' },
+  Mint: { group: 'Icing', cost: 8, color: '#67ecae' },
+  Lemon: { group: 'Icing', cost: 12, color: '#ffe54e' },
+  Lilac: { group: 'Icing', cost: 16, color: '#c18bff' },
+  Raspberry: { group: 'Icing', cost: 20, color: '#ef3459' },
+  Rainbow: { group: 'Sprinkles', cost: 0, colors: ['#ff366e','#ffda22','#25bfc6','#9e62ea'] },
+  Snow: { group: 'Sprinkles', cost: 0, colors: ['#fff','#b6f8ff'] },
+  Confetti: { group: 'Sprinkles', cost: 0, colors: ['#ff824d','#ff6fc5','#5fdd95','#62aefa'] },
+  Sunset: { group: 'Sprinkles', cost: 9, colors: ['#ff455c','#ff8824','#ffe53c'] },
+  Ocean: { group: 'Sprinkles', cost: 14, colors: ['#1f72eb','#48eada','#a2e3ff'] },
+  Pearls: { group: 'Sprinkles', cost: 20, colors: ['#f9bcff','#fff','#addcff'] },
+  Gold: { group: 'Sprinkles', cost: 25, colors: ['#ffcb19','#fff69a'] },
+  Galaxy: { group: 'Sprinkles', cost: 35, colors: ['#665ae9','#d880ff','#fc5daa','#68edff'] },
+  Hearts: { group: 'Toppings', cost: 0 },
+  Stars: { group: 'Toppings', cost: 0 },
+  Berries: { group: 'Toppings', cost: 0 },
+  Chips: { group: 'Toppings', cost: 0 },
+  Cherries: { group: 'Toppings', cost: 0 },
+  Daisies: { group: 'Toppings', cost: 10 },
+  Bows: { group: 'Toppings', cost: 22 },
+  Bears: { group: 'Toppings', cost: 30 },
+} as const
+export type Supply = keyof typeof supplies
+export const tools = Object.keys(supplies) as Supply[]
+export type Point = { x: number, y: number }
+export type Stroke = { tool: Supply, points: Point[] }
+export type Bakery = { sales: number, coins: number, theme: number, owned: number[], purchases: Supply[] }
+
+export function available(shop: Bakery, item: Supply) {
+  return supplies[item].cost === 0 || shop.purchases.includes(item)
+}
+
+export function buy(shop: Bakery, item: Supply): Bakery {
+  if (available(shop, item) || shop.coins < supplies[item].cost) return shop
+  return { ...shop, coins: shop.coins - supplies[item].cost, purchases: [...shop.purchases, item] }
+}
+
 export function restore(data: string | null): Bakery {
-  const fresh = { sales: 0, coins: 0, theme: 0, owned: [0] }
+  const fresh = { sales: 0, coins: 0, theme: 0, owned: [0], purchases: [] }
   if (!data) return fresh
   try {
-    const { sales, coins, theme, owned } = JSON.parse(data)
+    const { sales, coins, theme, owned, purchases } = JSON.parse(data)
     if ([sales, coins].every(n => Number.isSafeInteger(n) && n >= 0)
       && Array.isArray(owned) && owned.includes(0) && owned.includes(theme)
-      && owned.every(i => Number.isInteger(i) && themes[i])) return { sales, coins, theme, owned }
+      && owned.every(i => Number.isInteger(i) && themes[i])) {
+      const saved = Array.isArray(purchases) ? tools.filter(item => purchases.includes(item)) : []
+      return { sales, coins, theme, owned, purchases: saved }
+    }
   } catch { /* Ignore broken saves. */ }
   return fresh
 }
@@ -73,11 +117,11 @@ export function pantry(id: number, sales: number) {
 export type Order = ReturnType<typeof newOrder>
 export function start(order: Order) {
   return { order, added: [] as Ingredient[], stirs: 0, baking: false, done: false, golden: false,
-    topping: null as Topping | null }
+    art: [] as Stroke[] }
 }
 export type Batch = ReturnType<typeof start>
 export type Action = { type: 'add', item: Ingredient } | { type: 'mix' | 'bake' }
-  | { type: 'finish', elapsed: number } | { type: 'top', item: Topping | null }
+  | { type: 'finish', elapsed: number }
 
 export const bakeTime = 5000
 export const goldenStart = 3000
@@ -99,13 +143,24 @@ export function cook(batch: Batch, action: Action): Batch {
     case 'finish':
       if (!batch.baking || action.elapsed < goldenStart) return batch
       return { ...batch, baking: false, done: true, golden: action.elapsed <= goldenEnd }
-    case 'top':
-      return batch.done ? { ...batch, topping: action.item } : batch
   }
 }
 
+export function paint(shop: Bakery, batch: Batch, stroke: Stroke): Batch {
+  if (!batch.done || !stroke.points.length || !available(shop, stroke.tool)) return batch
+  return { ...batch, art: [...batch.art, stroke] }
+}
+
+export function matches(tool: Supply, favorite: Topping) {
+  return tool === favorite || (favorite === 'Sprinkles' && supplies[tool].group === 'Sprinkles')
+}
+
+export function hasFavorite(batch: Batch) {
+  return batch.art.some(stroke => matches(stroke.tool, batch.order.favorite))
+}
+
 export function price(batch: Batch) {
-  return recipes[batch.order.id].price + (batch.golden ? 3 : 0) + (batch.topping === batch.order.favorite ? 2 : 0)
+  return recipes[batch.order.id].price + (batch.golden ? 3 : 0) + (hasFavorite(batch) ? 2 : 0)
 }
 
 export function sell(shop: Bakery, batch: Batch): Bakery {
