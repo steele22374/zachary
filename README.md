@@ -10,6 +10,12 @@ Tap a tile to play. The house button returns to the hub. Purple vs Red starts in
 
 When a new version is live, the menu shows **Update ready!** Tap **Refresh** to load it. The menu checks when you return and every 30 seconds while visible. Finish any open matches before refreshing. Saved games and ideas on this device stay in browser storage.
 
+## [Make and Bake](https://steele22374.github.io/zachary/#make-and-bake) by Becca
+
+Tap the ingredients on the recipe, mix three times and start the oven. Tap **Take out** when the marker reaches green for three extra coins. If you miss it, the oven finishes on its own. Add the customer's favorite topping for two more coins, then tap **Sell**.
+
+Start with cookies and cupcakes. Each sale brings you closer to unlocking all ten recipes. Open the recipe book before adding ingredients to choose an order. Tap your coins to buy kitchen colors. Recipes, coins and colors are saved in this browser under the device nickname.
+
 ## [Astra Bot](https://steele22374.github.io/zachary/#chip-dash) by Dad
 
 Tap the name on the title screen to switch runners. Choose **Left** or **Right** to put the controls on that side. The choice is saved for each nickname on this browser. Tap **Jump** (↑ or Space) to leap over obstacles. Tap **Duck** (↓) to slide under low drones and cards or dive out of a jump.

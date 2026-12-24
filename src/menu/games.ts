@@ -1,3 +1,4 @@
+import { makeAndBake } from '../games/make-and-bake'
 import { creation26355c2200bc } from '../games/game-26355c2200bc'
 import { signs } from '../games/signs'
 import { chipDash } from '../games/chip-dash'
@@ -12,4 +13,4 @@ import { restaurant } from '../games/restaurant'
 import { zoo } from '../games/feed-the-animals'
 import { easterEggs } from '../games/easter-eggs'
 
-export const games = [gameOne, restaurant, zoo, easterEggs, frosty, dreamHouse, creation0c9a88a9d35b, ballet, creation5368b5eea0a9, creationb6f294e44d21, chipDash, signs, creation26355c2200bc]
+export const games = [gameOne, restaurant, zoo, easterEggs, frosty, dreamHouse, creation0c9a88a9d35b, ballet, creation5368b5eea0a9, creationb6f294e44d21, chipDash, signs, creation26355c2200bc, makeAndBake]
