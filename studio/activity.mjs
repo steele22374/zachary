@@ -3,7 +3,6 @@ import { activeReaders, roster } from './household.mjs'
 import { fingerprint } from './device.mjs'
 import { nickname } from './nickname.mjs'
 
-const hub='https://steele22374.github.io'
 const original=['game-one','restaurant','feed-the-animals','easter-eggs','frosty','dream-house','ballerina-test','signs','chip-dash']
 
 const profiles='CREATE TABLE IF NOT EXISTS profiles (identity TEXT PRIMARY KEY,label TEXT,seen INTEGER)'
@@ -19,7 +18,8 @@ export async function seen(db,identity,label){
 }
 
 export async function activity(request,env,reply){
-  if(request.headers.get('Origin')!==hub)return reply({},403)
+  const hub=request.headers.get('Origin')
+  if(hub!=='https://zb-game-hub.pages.dev' && hub!=='https://steele22374.github.io')return reply({},403)
   const headers={'Access-Control-Allow-Origin':hub,'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Content-Type'}
   const send=status=>reply({},status,headers)
   if(request.method==='OPTIONS')return send(200)

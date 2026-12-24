@@ -2,7 +2,6 @@ import { nickname } from './nickname.mjs'
 import { initial, buy, play, store, winner } from '../src/games/game-one/game.ts'
 import { fingerprint } from './device.mjs'
 
-const origin='https://steele22374.github.io'
 const validIndex=n=>Number.isInteger(n)&&n>=0&&n<5
 const validItem=s=>typeof s==='string' && Object.hasOwn(store,s)
 const schema='CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY,purple TEXT NOT NULL,red TEXT,rev INTEGER DEFAULT 0,expires INTEGER,state TEXT,hit TEXT,again TEXT)'
@@ -24,7 +23,8 @@ export async function allowLobby(env,request){
 // Four digits only claim the second seat. Subsequent reads and moves require
 // the private random seat token. Never send player tokens or IPs to the peer.
 export async function match(request,env,reply) {
-  if(request.headers.get('Origin')!==origin) return reply({},403)
+  const origin=request.headers.get('Origin')
+  if(origin!=='https://zb-game-hub.pages.dev' && origin!=='https://steele22374.github.io') return reply({},403)
   const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Content-Type'}
   const send=(body,status=200)=>reply(body,status,cors)
   if(request.method==='OPTIONS') return send({})

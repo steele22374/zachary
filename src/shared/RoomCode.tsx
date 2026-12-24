@@ -1,3 +1,4 @@
+import { hubURL } from '../menu/studio'
 import qr from 'qrcode-generator'
 import { useMemo } from 'react'
 
@@ -7,7 +8,7 @@ export function joinDigits(){
 export function RoomCode({game,code}:{game:string,code:string}){
   const image=useMemo(()=>{
     const q=qr(0,'M')
-    q.addData('https://steele22374.github.io/zachary/#'+game+'?join='+code)
+    q.addData(hubURL+'#'+game+'?join='+code)
     q.make()
     return q.createDataURL(8,32)
   },[game,code])

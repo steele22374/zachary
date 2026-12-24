@@ -333,3 +333,8 @@
   .hub-code p { margin:3px 0 6px; font-size:15px }
   .hub-code button { margin-top:6px; padding:5px 35px; font-size:18px }
 }
+.hub .transfer {color:white;background:#21165de6;padding:10px 16px;border-radius:16px;max-width:min(440px,94vw);font:600 16px 'Fredoka Variable',sans-serif;text-align:center;z-index:1}
+.transfer summary {cursor:pointer}
+.transfer p {margin:10px 0}
+.transfer button {background:#8bf3c9;color:#171140;border-radius:16px;padding:10px 18px}
+.transfer p:empty {display:none}
