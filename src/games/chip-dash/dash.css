@@ -300,3 +300,17 @@
   .cd-controls { bottom:max(5dvh,env(safe-area-inset-bottom)); gap:9px }
   .cd-controls > button { font-size:19px; min-height:clamp(49px,15dvh,68px) }
 }
+
+.cd h1 {filter:drop-shadow(0 .04em 0 #068761)}
+.cd h1 small {
+  font:400 .18em/1 'Lilita One',sans-serif;
+  display:block;width:fit-content;margin:.42em auto 0;padding:.18em .85em;
+  color:#fffbe2;background:#c9153c;border:.1em solid #fff3c6;
+  border-radius:1em;letter-spacing:.055em;text-transform:uppercase;
+  box-shadow:0 .14em var(--edge)
+}
+.cd-go {color:white;background:linear-gradient(#009b70,#006043);box-shadow:inset 0 -5px #004833,inset 0 3px #adfddd,0 4px var(--edge)}
+.cd-player {background:#073344eb;border-color:#9cffe4}
+.cd-panel {background:linear-gradient(#154260,#112048);border-color:#8df5cc}
+@media(max-aspect-ratio:94/100){.cd h1{font-size:min(15vw,9dvh)}}
+@media(max-height:480px) and (orientation:landscape){.cd h1{font-size:16dvh}}

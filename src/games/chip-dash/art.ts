@@ -39,7 +39,7 @@ export function sparkle(c: Pen, x: number, y: number, size: number) {
 export function android(c: Pen, time: number, air = 0, flight = false, ghost = false, duck = false, thrust = false) {
   const phase = time * .28
   const wave = Math.sin(phase)
-  const blue = ghost ? '#df63ff' : '#3275fd'
+  const blue = ghost ? '#df63ff' : '#069580'
   const ice = ghost ? '#ffc7fe' : '#adcefa'
   const light = ghost ? '#ff96f1' : '#45ffff'
   c.save()
@@ -121,9 +121,6 @@ export function android(c: Pen, time: number, air = 0, flight = false, ghost = f
     c.translate(6,-54)
     c.rotate(air ? -.13 : .09+wave*.04)
   }
-  line(c,ink,3,-11,-12,-17,-22)
-  disc(c,-17,-22,4,ink)
-  disc(c,-17,-22,2.6,'#ff416f')
   box(c,-22,-17,44,33,14,ice,3)
   box(c,-21,-16,42,25,13,'#fff')
   box(c,-14,-10,38,22,10,blue,2)
@@ -138,7 +135,26 @@ export function android(c: Pen, time: number, air = 0, flight = false, ghost = f
   disc(c,-17,2,8,ink)
   disc(c,-17,2,6.2,blue)
   disc(c,-17,2,3,light)
-  line(c,blue,2.6,-7,-13,0,-13)
+  // The hat shares the helmet transform during slides, flips and flight.
+  c.save()
+  c.translate(-1,-13)
+  c.rotate(-.08)
+  if (duck) c.scale(1,.55)
+  const hat = new Path2D('M-20 -1 Q-25 -6 -34 -2 Q-20 -37 3 -26 Q14 -22 21 1Z')
+  c.fillStyle=ghost?'#9533a8':'#ed244a'
+  c.fill(hat)
+  c.strokeStyle=ink
+  c.lineWidth=2.4
+  c.stroke(hat)
+  c.fillStyle=ghost?'#702487':'#b4143d'
+  c.fill(new Path2D('M-31 -5Q-25 -16 -12 -19L-17 -8Q-6 -2 17 -7L20 -2L-19 0Q-24 -8 -31 -5'))
+  line(c,'#ff8c89',2.5,-4,-23,2,-22,6,-19)
+  box(c,-23,-7,47,10,5,'#ccedff',2.3)
+  box(c,-22,-6,45,6,3,'white')
+  disc(c,-33,-1+wave*1.4,7.6,ink)
+  disc(c,-33,-1+wave*1.4,6.4,'#ccecff')
+  disc(c,-34,-2+wave*1.4,5,'white')
+  c.restore()
   c.restore()
 }
 
@@ -146,15 +162,19 @@ export function chip(c: Pen, t: number) {
   c.save()
   c.rotate(.16*Math.sin(t))
   c.scale(.82+.18*Math.cos(t),1)
-  for (const i of [-7,0,7]) {
-    box(c,-16,i-2,32,4,1,'#ffe575',1)
-    box(c,i-2,-16,4,32,1,'#ffe575',1)
-  }
-  box(c,-12,-12,24,24,4,'#ff9d16',2)
-  box(c,-11,-11,22,19,3,'#fff697')
-  box(c,-8,-8,16,16,3,'#c3570e')
-  box(c,-6,-6,12,12,2,'#ffcd16')
-  line(c,'white',2,-6,-1,-6,-6,0,-6)
+  // Gift-wrapped chips retain the gold silhouette of the usual pickup.
+  const bow=new Path2D('M0 -9Q-11 -22 -11 -13Q-11 -8 0 -9Q11 -8 11 -13Q11 -22 0 -9Z')
+  c.strokeStyle=ink
+  c.lineWidth=5
+  c.stroke(bow)
+  c.strokeStyle='#ff4254'
+  c.lineWidth=2.7
+  c.stroke(bow)
+  box(c,-13,-5,26,19,3,'#ffa622',2.3)
+  box(c,-12,-4,21,15,2,'#ffdc46')
+  box(c,-15,-10,30,7,2,'#fff28a',2)
+  box(c,-3,-10,6,23,1,'#ec2044')
+  line(c,'white',1.8,-10,6,-10,0,-7,0)
   c.restore()
 }
 // The pickup and the Fly control share the same twin-tank silhouette.

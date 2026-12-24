@@ -11,7 +11,7 @@ type ArenaProps = {
   side: number | null
   turn: number
   busy: boolean
-  play: (state: Match, turn: number) => unknown
+  play: (state: Match, turn: number) => Promise<boolean>
   muted: boolean
 }
 
@@ -19,7 +19,7 @@ const initial = (): Match => ({ shots: [], lane: -1, falling: false })
 const lanes = [0, 1, 2, 3, 4]
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n))
 const laneX = (lane: number) => 58 + lane * 95
-const duration = (lane: number) => 1150 + lane * 135
+const duration = (lane: number) => 1750 + lane * 110
 
 function valid(s: Match) {
   return !!s && Array.isArray(s.shots) && s.shots.length <= 10 &&
@@ -45,7 +45,7 @@ function beamEnd(y: number, round: number) {
 
 function hit(shot: Shot, round: number) {
   const p = position(shot.lane, shot.t, round)
-  return shot.y >= 88 && shot.t < 1 && Math.abs(p.y - shot.y) <= 25 && p.x + 17 >= beamEnd(shot.y, round)
+  return shot.y >= 88 && shot.t < 1 && Math.abs(p.y - shot.y) <= 32 && p.x + 17 >= beamEnd(shot.y, round)
 }
 
 function Ball({ x, y, size = 1, blink = false }: { x: number; y: number; size?: number; blink?: boolean }) {
@@ -95,12 +95,24 @@ function Score({ laser, score }: { laser: boolean; score: number }) {
   </div>
 }
 
-function Arena({ state, side, turn, busy, play, muted }: ArenaProps) {
+// The shooter owns the animation. Send one completed shot, so even a
+// connection slower than a whole drop can replay it on the other screen.
+function Arena({ state: shared, side, turn, busy, play, muted }: ArenaProps) {
+  const [dropping, setDropping] = useState(false)
+  const [seen, setSeen] = useState(shared.shots.length)
+  const [retry, setRetry] = useState<Shot | null>(null)
+  const replay = side === 0 && shared.shots.length > seen ? shared.shots.at(-1) : undefined
+  const state = replay
+    ? { lane: replay.lane, falling: true, shots: shared.shots.slice(0, -1) }
+    : { ...shared, falling: shared.falling || (dropping && shared.lane >= 0 && turn === 1) }
   const [progress, setProgress] = useState(0)
-  const [aim, setAim] = useState(275)
+  const [aim, setAim] = useState(205)
   const [help, setHelp] = useState(false)
-  const start = useRef(0)
   const sent = useRef(false)
+  useEffect(() => {
+    if (shared.shots.length < seen) setSeen(shared.shots.length)
+    if (shared.lane === -1) { setDropping(false); setRetry(null) }
+  }, [shared, seen])
   const audio = useRef<AudioContext | null>(null)
   const latest = useRef({ play, busy, state })
   latest.current = { play, busy, state }
@@ -108,10 +120,10 @@ function Arena({ state, side, turn, busy, play, muted }: ArenaProps) {
   const zaps = state.shots.filter(hit).length
   const passed = round - zaps
   const won = passed >= 5 || zaps >= 6
-  const myTurn = side === null || side === turn
+  const myTurn = !replay && (side === null || side === turn)
   const picking = state.lane === -1
   const canPick = picking && myTurn && !busy && !won && !help
-  const canFire = state.falling && myTurn && !busy && !won
+  const canFire = state.falling && myTurn && !busy && !won && !retry
   const last = state.shots[round - 1]
   const showLast = picking && !!last
   const lastHit = showLast && hit(last, round - 1)
@@ -119,6 +131,8 @@ function Arena({ state, side, turn, busy, play, muted }: ArenaProps) {
   const shotY = showLast ? last.y : 0
   const laserY = shotY || aim
   const end = beamEnd(laserY, displayRound)
+  const blocked = showLast && shotY > 0 && position(last.lane,last.t,round-1).x + 17 < end
+  const result = lastHit ? 'Zap! Laser scores' : !shotY ? 'Time’s up! Ball scores' : blocked ? 'Shield blocked it! Ball scores' : 'Miss! Ball scores'
   const ball = !picking ? position(state.lane, state.falling ? progress : 0, round) : last ? position(last.lane, lastHit ? last.t : 1, round - 1) : null
 
   function sound(kind: 'pick' | 'fire' | 'go') {
@@ -142,26 +156,40 @@ function Arena({ state, side, turn, busy, play, muted }: ArenaProps) {
 
   useEffect(() => () => { void audio.current?.close(); audio.current = null }, [])
 
+  async function submit(shot: Shot) {
+    sent.current = true
+    setRetry(null)
+    const current = latest.current
+    const ok = await current.play({ shots: [...current.state.shots, shot], lane: -1, falling: false }, 0)
+    if (!ok) setRetry(shot)
+  }
+
   useEffect(() => {
     sent.current = false
     setProgress(0)
-    setAim(275)
+    setAim(205)
     if (!state.falling || won) return
     setHelp(false)
-    start.current = performance.now()
+    let elapsed = 0
+    let prev = performance.now()
     let frame = 0
     const tick = (now: number) => {
-      const t = clamp((now - start.current) / duration(state.lane), 0, 1)
+      if (sent.current) return
+      if (!latest.current.busy && !document.hidden) elapsed += clamp(now - prev, 0, 70)
+      prev = now
+      const t = Math.min(elapsed / duration(state.lane), 1)
+      if (replay && t >= replay.t) {
+        setSeen(round + 1)
+        return
+      }
       setProgress(t)
-      if (t === 1 && myTurn && !latest.current.busy && !sent.current) {
-        sent.current = true
-        const current = latest.current.state
-        void latest.current.play({ shots: [...current.shots, { lane: current.lane, t: 1, y: 0 }], lane: -1, falling: false }, 0)
-      } else if (t < 1 || (myTurn && !sent.current)) frame = requestAnimationFrame(tick)
+      if (t === 1 && myTurn && !latest.current.busy) {
+        void submit({ lane: state.lane, t: 1, y: 0 })
+      } else if (t < 1 || myTurn) frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [state.falling, state.lane, round, myTurn, won])
+  }, [state.falling, state.lane, round, myTurn, won, replay])
 
   function pick(lane: number) {
     if (!canPick) return
@@ -172,21 +200,21 @@ function Arena({ state, side, turn, busy, play, muted }: ArenaProps) {
   function drop() {
     if (picking || !myTurn || busy || state.falling) return
     sound('go')
-    void play({ ...state, falling: true }, 1)
+    setDropping(true)
   }
 
   function fire(y: number) {
-    if (!canFire || sent.current || !start.current) return
-    sent.current = true
-    const t = clamp((performance.now() - start.current) / duration(state.lane), 0, 1)
+    if (!canFire || sent.current) return
+    // Use the exact React frame on screen, including on slower touch devices.
     sound('fire')
-    void play({ shots: [...state.shots, { lane: state.lane, t, y: Math.round(clamp(y, 88, 472)) }], lane: -1, falling: false }, 0)
+    void submit({ lane: state.lane, t: progress, y: Math.round(clamp(y, 88, 472)) })
   }
 
-  const message = won ? (passed >= 5 ? 'Player 1 wins!' : 'Player 2 wins!') : picking ?
-    (myTurn ? 'P1 · Pick a drop lane' : 'P1 is choosing a lane…') : state.falling ?
-    (myTurn ? 'P2 · Tap at ball height!' : 'Watch the drop!') :
-    (myTurn ? 'P2 · Ready your laser!' : 'Waiting for P2 to start…')
+  const onTarget = canFire && hit({lane: state.lane,t:progress,y:aim},round)
+  const message = busy && sent.current && state.falling ? 'Sending shot…' : busy && picking && !won ? 'Sending lane…' : replay ? 'P2’s shot · Replay' : retry ? 'Send your shot again' : won ? (passed >= 5 ? 'Player 1 wins!' : 'Player 2 wins!') : picking ?
+    (myTurn ? 'P1 · Tap a ball below' : 'P1 is choosing a lane…') : state.falling ?
+    (myTurn ? 'P2 · Tap the ball or time Fire' : 'Watch the drop!') :
+    (myTurn ? 'P2 · Start, then tap the ball' : 'Waiting for P2 to start…')
 
   return <div className="bdl-match">
     <div className="bdl-hud">
@@ -214,7 +242,7 @@ function Arena({ state, side, turn, busy, play, muted }: ArenaProps) {
         {Array.from({ length: 30 }, (_, i) => <rect key={i} x={10 + i * 16} y={466 + (i % 2) * 12} width="16" height="12" fill="#67f6d2" opacity=".8"/>)}
         <path d="M12 465H488" stroke="#b3ffdf" strokeWidth="4" strokeLinecap="round"/>
         {shields(displayRound).map(b => <Shield key={b.y} {...b}/>)}
-        {state.falling && myTurn && <path d={`M${end} ${aim}H490`} stroke="#ff87bc" strokeWidth="2" strokeDasharray="7 8" opacity=".6"/>}
+        {!picking && myTurn && <path d={`M${end} ${aim}H490`} stroke={onTarget?'#ffed63':'#ff87bc'} strokeWidth={onTarget?6:3} strokeDasharray="7 8" />}
         {shotY > 0 && <g><path d={`M${end} ${shotY}H495`} stroke="#ff2588" strokeWidth="18" opacity=".36"/><path d={`M${end} ${shotY}H495`} stroke="#ff4d98" strokeWidth="9"/><path d={`M${end} ${shotY}H495`} stroke="#fff4f8" strokeWidth="3.5"/>
           {end > 10 && <g transform={`translate(${end} ${shotY})`} stroke="#ffe99e" strokeWidth="4" strokeLinecap="round"><path d="M0 -7l8 -12M5 4l13 8M3 -2l17 -4"/></g>}
         </g>}
@@ -227,8 +255,8 @@ function Arena({ state, side, turn, busy, play, muted }: ArenaProps) {
       </svg>
       {picking && !won && <div className="bdl-lanes">{lanes.map(i => <button key={i} aria-label={`Drop in lane ${i + 1}`} disabled={!canPick} onClick={() => pick(i)}/>)}</div>}
       {canFire && <button className="bdl-target" aria-label="Tap at the ball's height to fire. Use up and down arrows to aim and Enter to fire."
-        onPointerMove={e => { const r = e.currentTarget.getBoundingClientRect(); setAim(clamp((e.clientY - r.top) / r.height * 500, 88, 472)) }}
-        onPointerDown={e => { const r = e.currentTarget.getBoundingClientRect(); fire((e.clientY - r.top) / r.height * 500) }}
+        onPointerMove={e => { if (e.pointerType!=='mouse') return; const r = e.currentTarget.getBoundingClientRect(); setAim(clamp((e.clientY - r.top) / r.height * 500, 88, 472)) }}
+        onPointerDown={e => { if(!e.isPrimary||e.button!==0)return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); fire((e.clientY - r.top) / r.height * 500) }}
         onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setAim(v => clamp(v + (e.key === 'ArrowUp' ? -18 : 18), 88, 472)) } }}
         onClick={e => { if (e.detail === 0) fire(aim) }}/>}
       {won && <div className="bdl-overlay"><div className="bdl-card">
@@ -240,14 +268,20 @@ function Arena({ state, side, turn, busy, play, muted }: ArenaProps) {
       {help && <div className="bdl-overlay"><div className="bdl-card bdl-rules" role="dialog" aria-label="How to play">
         <h2>How to play</h2>
         <p><b className="bdl-mint">P1 · Balls</b><br/>Pick a lane. Get 5 of your 10 balls to the checkered floor!</p>
-        <p><b className="bdl-pink">P2 · Laser</b><br/>Start the drop, then tap anywhere at the ball’s height. You get one shot per ball. Zap 6 to win!</p>
+        <p><b className="bdl-pink">P2 · Laser</b><br/>Start the drop. Tap the ball, or press Fire as it crosses the dotted line. One shot per ball. Zap 6 to win!</p>
         <p>The beam travels from right to left. Purple shields stop it, but balls float right past.</p>
         <button className="bdl-action" onClick={() => setHelp(false)}>Got it!</button>
       </div></div>}
     </div>
     <div className="bdl-foot">
-      {!won && !picking && !state.falling && myTurn ? <button className="bdl-action bdl-start" disabled={busy} onClick={drop}>⚡ Start the drop</button> :
-        <div className="bdl-tip">{won ? 'Great game!' : state.falling ? (myTurn ? 'One shot! Tap the arena to fire.' : 'Will it reach the floor?') : picking ? 'Save 5 balls  ·  Zap 6 to win' : 'Purple shields stop the beam!'}</div>}
+      {retry ? <button className="bdl-action" disabled={busy} onClick={()=>void submit(retry)}>Retry shot</button> :
+        !won && !picking && myTurn ? <button className={'bdl-action bdl-start'+(onTarget?' bdl-lock':'')}
+          disabled={busy} onPointerDown={e=>{
+            if(state.falling && e.isPrimary && e.button===0){e.preventDefault();fire(aim)}
+          }} onClick={e=>{if(!state.falling)drop();else if(e.detail===0)fire(aim)}}>
+          {state.falling ? (busy && sent.current ? 'Sending…' : '⚡ Fire') : '⚡ Start the drop'}</button> :
+        <div className="bdl-tip" role="status">{won ? 'Great game!' : replay ? 'Watch the drop' :
+          showLast ? result : picking ? 'Save 5 balls  ·  Zap 6 to win' : 'Waiting for Player 2 to shoot…'}</div>}
     </div>
   </div>
 }
@@ -259,7 +293,7 @@ export function Game(props: GameControls) {
       <h1>Ball Drop <em>Laser Blast</em></h1>
       <SoundButton {...props}/>
     </header>
-    <Multiplayer initial={initial}>{({ state, side, turn, busy, play }) => valid(state) ? <Arena state={state} side={side} turn={turn} busy={busy} play={(next, player) => play(next, player === 0 ? 0 : 1)} muted={props.muted}/> : <p>Waiting for a new game…</p>}</Multiplayer>
+    <Multiplayer initial={initial}>{({ state, side, turn, busy, play }) => valid(state) ? <Arena state={state} side={side} turn={turn} busy={busy} play={play} muted={props.muted}/> : <p>Waiting for a new game…</p>}</Multiplayer>
   </main>
 }
 

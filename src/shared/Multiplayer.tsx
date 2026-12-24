@@ -12,7 +12,7 @@ export type Match<T>={
 }
 
 async function request(game:string,data:object){
-  const r=await fetch(studio+'/rooms',{method:'POST',credentials:'omit',signal:AbortSignal.timeout(10000),
+  const r=await fetch(studio+'/rooms',{method:'POST',credentials:'omit',signal:AbortSignal.timeout(25000),
     headers:{'Content-Type':'text/plain'},body:JSON.stringify({game,...data})})
   const result=await r.json()
   if(!r.ok)throw Object.assign(new Error(result.error||'Please try again.'),{status:r.status})
@@ -134,7 +134,7 @@ export function Multiplayer<T>({initial,children,art}:{initial:()=>T,children:(m
             value={digits} onChange={e=>setDigits(e.target.value.replace(/\D/g,''))}/>
           <button className="mp-go" disabled={busy||digits.length!==4}>Join game</button>
         </form>
-        <small>Start a game to share a QR code or 4 digits.</small>
+        <small role="status">{busy?'Connecting…':'Start a game to share a QR code or 4 digits.'}</small>
         <button disabled={busy} onClick={()=>{setError('');setRoom({code:'',state:initial(),side:-1,turn:0,ready:true,rev:0})}}>Two players · One device</button>
       </>}
       {message}
