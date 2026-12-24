@@ -9,8 +9,8 @@ function view(row,side,rev){
   return {code:row.code,side,ready:!!row.guest,rev:row.rev,state:JSON.parse(row.state),turn:row.turn}
 }
 export async function rooms(request,env,reply){
-  const origin='https://steele22374.github.io'
-  if(request.headers.get('Origin')!==origin)return reply({},403)
+  const origin=request.headers.get('Origin')
+  if(origin!=='https://zb-game-hub.pages.dev' && origin!=='https://steele22374.github.io')return reply({},403)
   const send=(data,status=200)=>reply(data,status,{'Access-Control-Allow-Origin':origin})
   if(request.method!=='POST'||!(Number(request.headers.get('Content-Length'))<=16384))return send({},400)
   const {action,game,token,code,rev,move,turn,state}=await request.json().catch(()=>null)??{}

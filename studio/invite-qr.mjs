@@ -4,7 +4,7 @@ import qrcode from 'qrcode-generator'
 // the invite URL to a third-party QR service.
 export function inviteQR(pass){
   const qr=qrcode(0,'M')
-  qr.addData('https://steele22374.github.io/zachary/#family-invite='+pass)
+  qr.addData('https://zb-game-hub.pages.dev/#family-invite='+pass)
   qr.make()
   const n=qr.getModuleCount()
   let path=''

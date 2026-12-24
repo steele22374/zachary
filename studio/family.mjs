@@ -6,7 +6,6 @@ import { seen } from './activity.mjs'
 import { nickname } from './nickname.mjs'
 import { fingerprint } from './device.mjs'
 
-const hub='https://steele22374.github.io'
 const games=['dream-house','frosty']
 const random=()=>crypto.randomUUID().replaceAll('-','')
 function check(ok) { if(!ok) throw Error('Invalid picture') }
@@ -61,7 +60,8 @@ export async function invitation(env,device,reply){
 }
 
 export async function family(request,env,reply){
-  if(request.headers.get('Origin')!==hub) return reply({},403)
+  const hub=request.headers.get('Origin')
+  if(hub!=='https://zb-game-hub.pages.dev' && hub!=='https://steele22374.github.io') return reply({},403)
   const cors={'Access-Control-Allow-Origin':hub,'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Content-Type'}
   if(request.method==='OPTIONS') return reply({},200,cors)
   const send=(data,status=200)=>reply(data,status,cors)

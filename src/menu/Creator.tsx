@@ -7,7 +7,7 @@ import './creator.css'
 
 // Only the public address belongs here. Parent approval lives on a separate origin.
 import { deviceName } from '../shared/Device'
-import { studio } from './studio'
+import { studio, studioPopup } from './studio'
 type Idea = { id: string, game: string, title: string, author: string, idea: string }
 const key = 'hub-ideas-v1'
 function read(): Idea[] {
@@ -85,7 +85,7 @@ export function Creator({ home = false }: {home?: boolean}) {
     save(item)
     const request = crypto.randomUUID().replaceAll('-','')
     const fragment = encodeURIComponent(JSON.stringify({...item,label:sender,gameTitle:title,request}))
-    const url = studio + '/#' + fragment
+    const url = studioPopup + '#' + fragment
     const popup = window.open(url, '_blank')
     if (!popup) {
       setFallback(url)

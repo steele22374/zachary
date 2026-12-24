@@ -24,7 +24,7 @@ button{background:#86eeab;font-weight:bold}a{color:#573bc4}#status{font-weight:b
 <small>Anyone using this browser can build games. Only trust a family device.</small></section>
 <section id="trusted" hidden>Trusted browser <button id="forget">Forget this browser</button></section>
 <p role="status" id="status"></p><a hidden id="pr">Open on GitHub</a>
-<p><a href="https://steele22374.github.io/zachary/">Return to the hub</a> · <a href="/parent">Parent hub</a></p></main>
+<p><a href="https://zb-game-hub.pages.dev/">Return to the hub</a> · <a href="/parent">Parent hub</a></p></main>
 <script>
 const el=id=>document.getElementById(id)
 async function post(route,body){
@@ -64,7 +64,7 @@ async function session(route){
 el('trust').onclick=()=>session('trust')
 el('forget').onclick=()=>session('forget')
 const fragment=location.hash.slice(1)
-const hub='https://steele22374.github.io'
+const hub=new URLSearchParams(location.search).get('hub')==='cloudflare'?'https://zb-game-hub.pages.dev':'https://steele22374.github.io'
 function confirmTap(request){
   if(!window.opener||!request||!/^[a-f0-9]{32}$/.test(request))return Promise.resolve(false)
   return new Promise(resolve=>{
@@ -91,11 +91,11 @@ else if(fragment==='family'||fragment.startsWith('family?')){
     try {
       const {code}=await post('album-pass',{label})
       el('pass').textContent='If the book doesn’t open, enter this one-time code in the game within 5 minutes. '+code
-      if(window.opener) window.opener.postMessage({albumCode:code},'https://steele22374.github.io')
+      if(window.opener) window.opener.postMessage({albumCode:code},hub)
     } catch(e){el('status').textContent=e.message}
   }
   window.addEventListener('message',e=>{
-    if(e.origin==='https://steele22374.github.io' && e.source===window.opener && e.data==='linked'){
+    if(e.origin===hub && e.source===window.opener && e.data==='linked'){
       el('pass').textContent='Connected! Return to your picture book.'
       window.close()
     }

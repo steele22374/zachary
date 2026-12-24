@@ -243,7 +243,7 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <h2>Confirm change</h2><p id="confirmText"></p>
 <label id="renameField" hidden>Private label<input id="rename" maxlength="20" autocomplete="off"></label>
 <button id="apply">Confirm</button> <button id="cancel" class="alt">Cancel</button></dialog>
-<footer><a href="https://steele22374.github.io/zachary/">Back to the hub</a></footer></main>
+<footer><a href="https://zb-game-hub.pages.dev/">Back to the hub</a></footer></main>
 <script>
 const $=id=>document.getElementById(id)
 let overview,rows=[],budget=0,expiry,version=0,configured=false
@@ -377,7 +377,7 @@ $('makeLink').onclick=async()=>{
   const {pass,ref,expires,qr}=await post('data',{action:'family-invite',label:$('inviteName').value.trim()})
   if(gen!==version)return
   $('inviteName').value=''
-  $('inviteUrl').value='https://steele22374.github.io/zachary/#family-invite='+pass
+  $('inviteUrl').value='https://zb-game-hub.pages.dev/#family-invite='+pass
   $('inviteQR').querySelector('svg').setAttribute('viewBox','0 0 '+qr.size+' '+qr.size)
   $('inviteQR').querySelector('path').setAttribute('d',qr.path)
   $('newLink').dataset.ref=ref
@@ -753,7 +753,7 @@ function historyRows(items,title){
    new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.stage&&!['Live','Canceled','Resuming'].includes(r.state)?' · '+r.stage:'')+(r.model?' · '+namesAI[r.model]+' / '+namesAI[r.effort]:'')+(r.input==null?'':' · '+fmt(r.input+r.output)+' tokens')+(r.error?' · '+r.error:'')+(r.pr?' · PR #'+r.pr:'')+(r.help?' · '+r.help:''))
    if(r.kind==='New'&&r.title&&!r.pr&&['Needs attention','Timed out'].includes(r.state)){
      const a=document.createElement('a')
-     a.href='https://steele22374.github.io/zachary/#retry='+encodeURIComponent(r.title)
+     a.href='https://zb-game-hub.pages.dev/#retry='+encodeURIComponent(r.title)
      a.textContent='Find saved idea to retry ↗'
      a.target='_blank';a.rel='noreferrer'
      row.firstChild.append(a)

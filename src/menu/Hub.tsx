@@ -9,7 +9,9 @@ import { mute } from '../shared/audio'
 import { catalog, creators, orders, type CreatorTab, type Order } from './catalog'
 import { useFavorites } from './useFavorites'
 import { games } from './games'
-import hubCode from './hub-qr.svg'
+import qr from 'qrcode-generator'
+import { hubURL } from './studio'
+import { Transfer } from './Transfer'
 import './hub.css'
 
 function currentGame() {
@@ -61,6 +63,7 @@ export default function Hub() {
         <span><Icon name="star"/>Game Hub<Icon name="star"/></span>
       </h1>
       <Device account={favorites.name} onChange={favorites.refresh}/>
+      <Transfer/>
       <div className="hub-library">
         <div className="hub-tools">
           <div className="creator-tabs" role="group" aria-label="Filter by creator">
@@ -115,6 +118,11 @@ export default function Hub() {
     )}
   </>
 }
+
+const share = qr(0,'M')
+share.addData(hubURL)
+share.make()
+const hubCode = share.createDataURL(8,32)
 
 function ShareHub() {
   const dialog = useRef<HTMLDialogElement>(null)

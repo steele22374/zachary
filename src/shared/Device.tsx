@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { studio } from '../menu/studio'
+import { studio, hubURL } from '../menu/studio'
 import './device.css'
 
 const deviceKey='hub-device-name-v1'
@@ -167,7 +167,7 @@ export function Invite({game}:{game:string}){
       toggleQR(false)
       setQR(result.qr)
       if(result.canceled){setLink('');say('Unused link canceled.');return}
-      const url=new URL(location.pathname,location.origin)
+      const url=new URL(hubURL)
       url.hash='family-invite='+result.pass
       setLink(url.href)
       setUntil(new Date(result.expires*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))

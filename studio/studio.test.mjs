@@ -255,7 +255,7 @@ test('one-use family link, duplicate protection, ownership, separate games and r
 
 test('parent hub aggregates game opens, distinguishes family and Studio, and protects the roster',async()=>{
   const config={...env,DB:db()}
-  const hub='https://steele22374.github.io',studio='https://example.org'
+  const hub='https://zb-game-hub.pages.dev',studio='https://example.org'
   const pin='086132',key=config.PARENT_KEY,secret='c'.repeat(64)
   async function post(path,body,origin=studio,cookie=''){
     const data=JSON.stringify(body)
@@ -1110,4 +1110,18 @@ test('scripted games can only replace their scene, with the same player count',(
   assert.throws(()=>sceneFiles([...patch(example),{file:'Game.tsx',before:'',after:'code'}]))
   assert.throws(()=>sceneFiles(patch({...example,script:'code'})))
   assert.throws(()=>sceneFiles(patch({...example,colors:['url(asset)','#abcdef']})))
+})
+
+test('both hub addresses work, unrelated sites cannot read the APIs', async()=>{
+  const config={...env,DB:db()}
+  for(const path of ['activity','albums','rooms','pvr']){
+    for(const origin of ['https://zb-game-hub.pages.dev','https://steele22374.github.io','https://other.pages.dev']){
+      const res=await worker.fetch(new Request('https://example.org/'+path,{method:'POST',
+        headers:{Origin:origin,'Content-Type':'application/json','Content-Length':'2'},body:'{}'}),config)
+      if(origin.includes('other')){
+        assert.equal(res.status,403)
+        assert.equal(res.headers.get('Access-Control-Allow-Origin'),null)
+      }else assert.equal(res.headers.get('Access-Control-Allow-Origin'),origin)
+    }
+  }
 })

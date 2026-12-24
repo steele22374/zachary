@@ -1,6 +1,6 @@
 import { albumKey as storageKey, deviceName, Invite, NameInput, saveName } from './Device'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { studio } from '../menu/studio'
+import { studio, studioPopup } from '../menu/studio'
 import './family.css'
 
 type Entry<T> = { id:string, cursor:number, mine:number, author:string, photo:T }
@@ -95,7 +95,7 @@ export function FamilyBook<T>({game,photo,Print,read,back}:{
         <h3>Link your family books</h3>
         <p>Already joined? Tap Family sign in on the game hub. Otherwise, ask a grown-up for a link or QR code from Parent Hub → Family.</p>
         <details><summary>Already trusted for game builds?</summary>
-        <button className="fb-main" onClick={()=>{popup.current=window.open(studio+'/#family?'+encodeURIComponent(deviceName()),'_blank')}}>Connect with Game Studio ↗</button>
+        <button className="fb-main" onClick={()=>{popup.current=window.open(studioPopup+'#family?'+encodeURIComponent(deviceName()),'_blank')}}>Connect with Game Studio ↗</button>
         <p>Or enter your one-time code</p>
           <input aria-label="Family book code" maxLength={12} value={code} onChange={e=>setCode(e.target.value.trim().toLowerCase())}/>
           <button disabled={!/^[0-9a-f]{12}$/.test(code)} onClick={()=>run('connect',{code})}>Connect</button>
