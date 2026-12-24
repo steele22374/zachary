@@ -31,11 +31,11 @@ function match(tape?: Recording, watch = false): Match {
     tape, watch, input: 0, held: new Set(), sparks: [], text: '', until: 0, crash: 0, district: 0 }
 }
 function Chips({ count }: { count: number }) {
-  return <span className="cd-gold" aria-label={count+' chips'}>
+  return <span className="cd-gold" aria-label={count+' gifts'}>
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="#ffcd23" stroke="currentColor" strokeWidth="2.5">
-      <path d="M6 0V24M12 0V24M18 0V24M0 6H24M0 12H24M0 18H24"/>
-      <rect x="3" y="3" width="18" height="18" rx="3" fill="#cb6711"/>
-      <rect x="8" y="8" width="8" height="8" rx="1"/>
+      <path d="M12 8Q-1 -3 5 7H19Q25 -3 12 8" fill="none" stroke="#ff5473"/>
+      <path d="M3 10H21V22H3ZM1 7H23V12H1Z" strokeWidth="1.5"/>
+      <path d="M12 6V23" stroke="#f32b53" strokeWidth="5"/>
     </svg> {count}
   </span>
 }
@@ -46,7 +46,7 @@ function raceResult(run: Recording, target: Recording) {
   const result = rank(run,target)
   return result < 0 ? 'Ghost beaten!' : result > 0 ? 'Ghost wins!' : 'Dead heat!'
 }
-const tips = { Flight:'Hold Fly to rise, release to descend', Shield:'Block one hit, then break', Magnet:'Pull in nearby chips', Shock:'Earn 5 chips per obstacle you break', Double:'Get two chips for one' }
+const tips = { Flight:'Hold Fly to rise, release to descend', Shield:'Block one hit, then break', Magnet:'Pull in nearby gifts', Shock:'Earn 5 gifts per obstacle you break', Double:'Get two gifts for one' }
 
 const keysToButtons: Record<string, number> = {
   Space:buttons.Jump, ArrowUp:buttons.Jump, ArrowDown:buttons.Duck,
@@ -297,7 +297,7 @@ export default function ChipDash(controls: GameControls) {
   const leaderboard = <button className="cd-button" onClick={()=>board('On device')}><Cup/> Leaderboard</button>
   const notice = <>{message && <p role="status">{message}</p>}{!stored && <p>Storage unavailable. Runs will last until you reload.</p>}</>
   return <main className="cd" data-side={side}>
-    <canvas tabIndex={-1} ref={canvas} aria-label="Astra Bot city course"/>
+    <canvas tabIndex={-1} ref={canvas} aria-label="Astra Bot Christmas city course"/>
     <header onClickCapture={e=>{ if (live && (e.target as Element).closest('.idea-wand')) show('pause') }}>
       <a className="circle" href="#hub" aria-label="Home" onClick={()=>{if(live) show('pause')}}><Icon name="home"/></a>
       {(mode==='title' || (live && !game?.watch)) && hands}
@@ -307,7 +307,7 @@ export default function ChipDash(controls: GameControls) {
       {live && <button className="circle" aria-label="Pause" onClick={()=>show('pause')}>Ⅱ</button>}
     </header>
     {mode==='title' && <div className="cd-start">
-      <h1><span>ASTRA</span> <span>BOT</span></h1>
+      <h1><span>ASTRA</span> <span>BOT</span><small>Christmas Dash</small></h1>
       <div className="cd-launch">
         <button className="cd-player" onClick={()=>{change(name);show('name')}}> <span>{name}</span> ✎ {best && <b>★ {metres(best.ticks)} m</b>}</button>
         <button className="cd-button cd-go" onClick={()=>launch()}><Icon name="play"/> Start run</button>
@@ -369,7 +369,7 @@ export default function ChipDash(controls: GameControls) {
         <h2>Leaderboard</h2>
         <div className="cd-row">{(['On device','Family','Recent'] as Tab[]).map(t=>
           <button key={t} className="cd-mini" aria-pressed={tab===t} disabled={busy} onClick={()=>board(t)}>{t}</button>)}</div>
-        <p>{tab==='Recent'?'Last 30 runs on this device':'Longest run wins. Chips break ties.'}</p>
+        <p>{tab==='Recent'?'Last 30 runs on this device':'Longest run wins. Gifts break ties.'}</p>
         {busy && <p>Connecting…</p>}{notice}
         {!entries.length && !busy && !message && <p>{tab==='Family'?'Post a run to start the family board.':'Go for a run to record your first ghost!'}</p>}
         {entries.map((t,i)=><div className="cd-entry" key={i}>

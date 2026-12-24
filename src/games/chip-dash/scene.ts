@@ -29,7 +29,7 @@ export function title(c: Pen, w: number, h: number, t: number, cover = false) {
   }
   c.save()
   c.translate(0,-12+5*Math.sin(t*.08))
-  c.scale(cover ? 4.6 : narrow ? 3 : 4,cover ? 4.6 : narrow ? 3 : 4)
+  c.scale(cover ? 3.8 : narrow ? 2.85 : 3.5,cover ? 3.8 : narrow ? 2.85 : 3.5)
   android(c,4.7+Math.sin(t*.11)*1.5)
   c.restore()
   for(let i=0;i<3;i++) {
@@ -86,7 +86,7 @@ export function effects(scene: Scene) {
     if (power || kind==='break') {
       chime(2)
       scene.text = power ? kind==='Flight' ? 'Hold Fly!' : kind+'!'
-        : reward ? '+'+reward+' chips!' : shield ? 'Shield spent!' : 'Bam!'
+        : reward ? '+'+reward+' gifts!' : shield ? 'Shield spent!' : 'Bam!'
       scene.until = r.tick+65
     }
     for(let i=0;i<(smash?35:power?18:6);i++) {
