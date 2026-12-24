@@ -1125,3 +1125,27 @@ test('both hub addresses work, unrelated sites cannot read the APIs', async()=>{
     }
   }
 })
+
+import { syncPages } from './publish.mjs'
+
+test('Cloudflare fallback builds a missing release once and verifies the published SHA',async t=>{
+  const config={DB:db(),PAGES_HOOK:'https://example.org/hook'}
+  const main='a'.repeat(40)
+  let published='b'.repeat(40),calls=0
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    if(url===config.PAGES_HOOK){
+      assert.equal(init.method,'POST')
+      calls++
+      return new Response()
+    }
+    return new Response(url.includes('github.io')?main:published)
+  })
+  assert.equal(await syncPages(config,'c'.repeat(40)),false)
+  assert.equal(calls,0)
+  assert.equal(await syncPages(config,main),false)
+  assert.equal(await syncPages(config),false)
+  assert.equal(calls,1)
+  published=main
+  assert.equal(await syncPages(config,main),true)
+  assert.equal(calls,1)
+})

@@ -1,3 +1,4 @@
+import { syncPages } from './publish.mjs'
 import { guide, example, sceneFiles } from './scenes.mjs'
 import { validate } from './audit.mjs'
 import { BuildIssue, describe, step } from './diagnostics.mjs'
@@ -181,7 +182,11 @@ export async function check(env, job) {
   await step(env.DB,job,phase,run?.id)
   if (!run || run.status!=='completed') return
   if (run.conclusion!=='success') return {state:'Needs attention',error:phase+' did not pass. Open the workflow run for details.'}
-  if (live) return {state:'Live'}
+  if (live) {
+    await step(env.DB,job,'Verify Cloudflare Pages',run.id)
+    if(await syncPages(env,job.sha).catch(()=>false))return {state:'Live'}
+    return
+  }
   const pr = await github(env,'pulls/'+job.pr)
   if (pr.head.sha!==job.sha || pr.base.ref!=='main' || pr.base.sha!==job.base || pr.state!=='open' ||
       env.AUTO_MERGE!=='yes') return {state:'Review on GitHub'}

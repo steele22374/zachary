@@ -1,3 +1,4 @@
+import { syncPages } from './publish.mjs'
 import { rooms } from './rooms.mjs'
 import { blockedReason, canStart, canSubmit, inLine, order, place, running } from './queue.mjs'
 import { chooser } from './google.mjs'
@@ -84,7 +85,10 @@ export async function processNext(env) {
 const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
   'Content-Security-Policy':"default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
 export default {
-  scheduled(_event,env,ctx) { ctx.waitUntil(processNext(env)) },
+  scheduled(event,env,ctx) {
+    ctx.waitUntil(processNext(env))
+    if(Math.floor(event.scheduledTime/60000)%5===0)ctx.waitUntil(syncPages(env))
+  },
   async fetch(request,env) {
     const url=new URL(request.url)
     const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}})
