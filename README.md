@@ -1,6 +1,8 @@
 # Zachary and Becca’s Game Hub
 
-[Play the games](https://steele22374.github.io/zachary/) in a browser. On iPad, open that link in Safari, tap **Share**, then **Add to Home Screen**. Look under **View More** if needed. Turn on **Open as Web App** if offered and tap **Add**.
+[Play the games](https://zb-game-hub.pages.dev/) in a browser. On iPad, open that link in Safari, tap **Share**, then **Add to Home Screen**. Look under **View More** if needed. Turn on **Open as Web App** if offered and tap **Add**.
+
+Moving from the [old hub](https://steele22374.github.io/zachary/)? In the same browser on each device, open **Copy my saves** and tap **Copy from old hub** before playing. This keeps the originals and skips existing saves. Sign in again for family sharing.
 
 Choose **All**, **Zachary**, **Becca**, **Ayden**, **Evie**, **Friends** or **Dad** to browse by creator. Friends includes Rose and other guest creators. Games start in newest-first order. You can also choose **Oldest first** or **Favorites first**. Favorites first puts starred games at the top of the selected tab and shows the newest games in each group first.
 
@@ -10,7 +12,7 @@ Tap a tile to play. The house button returns to the hub. Purple vs Red starts in
 
 When a new version is live, the menu shows **Update ready!** Tap **Refresh** to load it. The menu checks when you return and every 30 seconds while visible. Finish any open matches before refreshing. Saved games and ideas on this device stay in browser storage.
 
-## [Make and Bake](https://steele22374.github.io/zachary/#make-and-bake) by Becca
+## [Make and Bake](https://zb-game-hub.pages.dev/#make-and-bake) by Becca
 
 Tap the ingredients on the recipe, mix three times and start the oven. Tap **Take out** when the marker reaches green for three extra coins. If you miss it, the oven finishes on its own.
 
@@ -18,7 +20,7 @@ Draw icing on the treat with your finger, drag to scatter sprinkles and tap to p
 
 Start with cookies and cupcakes. Each sale brings you closer to unlocking all ten recipes. Open the recipe book before adding ingredients to choose an order. Tap your coins to shop for decorations and kitchen colors. You can reuse every purchase on future orders. Recipes, coins and purchases are saved in this browser under the device nickname.
 
-## [Astra Bot](https://steele22374.github.io/zachary/#chip-dash) by Dad
+## [Astra Bot](https://zb-game-hub.pages.dev/#chip-dash) by Dad
 
 Tap the name on the title screen to switch runners. Choose **Left** or **Right** to put the controls on that side. The choice is saved for each nickname on this browser. Tap **Jump** (↑ or Space) to leap over obstacles. Tap **Duck** (↓) to slide under low drones and cards or dive out of a jump.
 
@@ -63,7 +65,7 @@ The hub uses React, TypeScript and Vite. [src/main.tsx](src/main.tsx) loads the 
 
 Use a link to `#hub` for Home. Use the shared sound controls and keep styles local to the game. Clean up listeners and timers in React effects so they stop while the game is hidden. Keep assets relative for GitHub Pages. Test touch input, including returning to the menu and reopening the game.
 
-## [Purple vs Red](https://steele22374.github.io/zachary/#game-one)
+## [Purple vs Red](https://zb-game-hub.pages.dev/#game-one)
 
 A turn-based battle based on a paper game.
 
@@ -113,4 +115,4 @@ Purple vs Red lives in [src/games/game-one](src/games/game-one). Edit [game.ts](
 
 Run `npm test` to check the game rules. Run `npm run build` to check TypeScript and create the static site in `dist/`. Use `npm run preview` to try that build locally.
 
-Vite uses relative asset paths so the site can run under a GitHub Pages project URL. The [Pages workflow](.github/workflows/pages.yml) runs the same tests and build for pull requests and deploys only from `main`.
+Cloudflare Pages publishes the main site after `npm test && npm run build` succeeds. Relative asset paths keep the GitHub Pages mirror working for old bookmarks and save transfers. Compare `release.txt` on both sites with the latest commit on `main` to verify a release. The [Pages workflow](.github/workflows/pages.yml) runs the same tests and build for pull requests and deploys only from `main`.
