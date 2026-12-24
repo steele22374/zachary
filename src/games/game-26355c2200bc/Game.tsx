@@ -4,7 +4,9 @@ import { SoundButton } from '../../shared/SoundButton'
 import { Multiplayer } from '../../shared/Multiplayer'
 import './Game.css'
 
-type Shot = { lane: number; t: number; y: number }
+type Beam = { t: number; y: number }
+type Shot = Beam & { lane: number; misses?: Beam[] }
+const ammo = 3
 type Match = { shots: Shot[]; lane: number; falling: boolean }
 type ArenaProps = {
   state: Match
@@ -19,31 +21,98 @@ const initial = (): Match => ({ shots: [], lane: -1, falling: false })
 const lanes = [0, 1, 2, 3, 4]
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n))
 const laneX = (lane: number) => 58 + lane * 95
-const duration = (lane: number) => 1750 + lane * 110
+const step = 1 / 120
+const paths = new Map<number, { x: number; y: number }[]>()
 
 function valid(s: Match) {
   return !!s && Array.isArray(s.shots) && s.shots.length <= 10 &&
     Number.isInteger(s.lane) && s.lane >= -1 && s.lane <= 4 &&
     typeof s.falling === 'boolean' && (!s.falling || s.lane >= 0) &&
     s.shots.every(v => !!v && Number.isInteger(v.lane) && v.lane >= 0 && v.lane <= 4 &&
-      Number.isFinite(v.t) && v.t >= 0 && v.t <= 1 && Number.isFinite(v.y) && v.y >= 0 && v.y <= 472)
-}
-
-function position(lane: number, t: number, round: number) {
-  const sway = Math.sin(t * Math.PI * 3) * (round % 2 ? -1 : 1) * 30
-  return { x: laneX(lane) + sway, y: 53 + 408 * (.72 * t + .28 * t * t) }
+      Number.isFinite(v.t) && v.t >= 0 && v.t <= 1 && Number.isFinite(v.y) && v.y >= 0 && v.y <= 472 &&
+      (v.misses === undefined || (Array.isArray(v.misses) && v.misses.length <= ammo &&
+        v.misses.every(m => !!m && Number.isFinite(m.t) && m.t >= 0 && m.t <= v.t && Number.isFinite(m.y) && m.y >= 88 && m.y <= 472))))
 }
 
 function shields(round: number) {
-  const patterns = [[323, 126, 365], [180, 370, 244], [380, 240, 110], [255, 120, 375], [155, 350, 275]]
-  return patterns[round % patterns.length].map((x, i) => ({ x, y: 146 + i * 109, w: 108 }))
+  const patterns = [[380, 116, 248], [116, 380, 248], [380, 248, 116], [248, 116, 380], [116, 248, 380]]
+  return patterns[round % patterns.length].map((x, i) => {
+    const angle = (x === 116 || (x === 248 && round % 2 === 0)) ? 26 : -26
+    const a = angle * Math.PI / 180
+    return { x, y: 151 + i * 109, angle, dx: Math.cos(a), dy: Math.sin(a) }
+  })
+}
+
+// Fixed steps keep bounces, aiming and online replays on the same path.
+function trajectory(lane: number, round: number) {
+  const key = round * 5 + lane
+  const cached = paths.get(key)
+  if (cached) return cached
+  const ramps = shields(round)
+  let x = laneX(lane), y = 53, vx = 0, vy = 55
+  const points = [{ x, y }]
+  for (let i = 0; i < 1200 && y < 444; i++) {
+    vy = Math.min(265, vy + 390 * step)
+    x += vx * step
+    y += vy * step
+    for (const b of ramps) {
+      const along = clamp((x - b.x) * b.dx + (y - b.y) * b.dy, -51, 51)
+      const rx = x - b.x - along * b.dx, ry = y - b.y - along * b.dy
+      const distance = Math.hypot(rx, ry)
+      if (distance >= 42 || distance === 0) continue
+      const nx = rx / distance, ny = ry / distance
+      x += nx * (42 - distance)
+      y += ny * (42 - distance)
+      const speed = vx * nx + vy * ny
+      if (speed < 0) {
+        const bounce = speed < -65 ? .48 : 0
+        vx -= (1 + bounce) * speed * nx
+        vy -= (1 + bounce) * speed * ny
+      }
+    }
+    if (x < 32 || x > 468) {
+      x = clamp(x, 32, 468)
+      vx *= -.7
+    }
+    y = Math.min(y, 444)
+    points.push({ x, y })
+  }
+  paths.set(key, points)
+  return points
+}
+
+function duration(lane: number, round: number) {
+  return (trajectory(lane, round).length - 1) * step * 1000
+}
+
+function position(lane: number, t: number, round: number) {
+  const points = trajectory(lane, round)
+  return points[Math.round(t * (points.length - 1))]
 }
 
 function beamEnd(y: number, round: number) {
-  return shields(round).reduce((end, b) => Math.abs(b.y - y) <= 23 ? Math.max(end, b.x + b.w) : end, 10)
+  let end = 10
+  for (const b of shields(round)) {
+    // Intersect the horizontal beam with the rounded ends and sloped sides.
+    for (const sign of [-1, 1]) {
+      const h = y - b.y - sign * 51 * b.dy
+      if (Math.abs(h) <= 20) end = Math.max(end, b.x + sign * 51 * b.dx + Math.sqrt(400 - h * h))
+      const along = (y - b.y - sign * 20 * b.dx) / b.dy
+      if (Math.abs(along) <= 51) end = Math.max(end, b.x + along * b.dx - sign * 20 * b.dy)
+    }
+  }
+  return end
 }
 
 function hit(shot: Shot, round: number) {
+  // Keep scores from matches started on the original flat board.
+  if (shot.misses === undefined) {
+    const rows = [[323, 126, 365], [180, 370, 244], [380, 240, 110], [255, 120, 375], [155, 350, 275]]
+    const end = rows[round % 5].reduce((n, x, i) => Math.abs(146 + i * 109 - shot.y) <= 23 ? Math.max(n, x + 108) : n, 10)
+    const x = laneX(shot.lane) + Math.sin(shot.t * Math.PI * 3) * (round % 2 ? -30 : 30)
+    const y = 53 + 408 * (.72 * shot.t + .28 * shot.t * shot.t)
+    return shot.y >= 88 && shot.t < 1 && Math.abs(y - shot.y) <= 32 && x + 17 >= end
+  }
   const p = position(shot.lane, shot.t, round)
   return shot.y >= 88 && shot.t < 1 && Math.abs(p.y - shot.y) <= 32 && p.x + 17 >= beamEnd(shot.y, round)
 }
@@ -60,14 +129,16 @@ function Ball({ x, y, size = 1, blink = false }: { x: number; y: number; size?: 
   </g>
 }
 
-function Shield({ x, y, w = 108 }: { x: number; y: number; w?: number }) {
-  return <g transform={`translate(${x} ${y})`}>
-    <rect x="-2" y="-20" width={w + 4} height="45" rx="12" fill="#0c1031"/>
-    <rect y="-22" width={w} height="42" rx="10" fill="#594798" stroke="#bcacff" strokeWidth="3"/>
-    <rect x="5" y="-17" width={w - 10} height="29" rx="6" fill="#302b68"/>
-    {[0, 1, 2, 3].map(i => <path key={i} d={`M${19 + i * 19} 8l12 -21h10L${29 + i * 19} 8Z`} fill="#9683e4"/>)}
-    {[10, w - 10].map(n => <circle key={n} cx={n} cy="-2" r="3" fill="#e2dfff"/>)}
-    <path d={`M9 15H${w - 9}`} stroke="#7965c6" strokeWidth="3" strokeLinecap="round"/>
+function Shield({ x, y, angle = 0 }: { x: number; y: number; angle?: number }) {
+  return <g transform={`translate(${x} ${y}) rotate(${angle})`}>
+    <rect x="-71" y="-16" width="142" height="40" rx="20" fill="#0c1031"/>
+    <rect x="-70" y="-19" width="140" height="38" rx="19" fill="#594798" stroke="#bcacff" strokeWidth="3"/>
+    <rect x="-63" y="-13" width="126" height="25" rx="13" fill="#302b68"/>
+    <g transform={`scale(${angle < 0 ? -1 : 1} 1)`}>
+      {[-30, -10, 10, 30].map(n => <path key={n} d={`M${n - 4} -7l8 7-8 7`} fill="none" stroke="#b09bff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>)}
+    </g>
+    {[-51, 51].map(n => <circle key={n} cx={n} r="3" fill="#e2dfff"/>)}
+    <path d="M-50 -16H50" stroke="#e0d8ff" strokeWidth="2" strokeLinecap="round"/>
   </g>
 }
 
@@ -107,6 +178,8 @@ function Arena({ state: shared, side, turn, busy, play, muted }: ArenaProps) {
     : { ...shared, falling: shared.falling || (dropping && shared.lane >= 0 && turn === 1) }
   const [progress, setProgress] = useState(0)
   const [aim, setAim] = useState(205)
+  const misses = useRef<Beam[]>([])
+  const [used, setUsed] = useState(0)
   const [help, setHelp] = useState(false)
   const sent = useRef(false)
   useEffect(() => {
@@ -123,16 +196,18 @@ function Arena({ state: shared, side, turn, busy, play, muted }: ArenaProps) {
   const myTurn = !replay && (side === null || side === turn)
   const picking = state.lane === -1
   const canPick = picking && myTurn && !busy && !won && !help
-  const canFire = state.falling && myTurn && !busy && !won && !retry
+  const canFire = state.falling && myTurn && !busy && !won && !retry && used < ammo
   const last = state.shots[round - 1]
   const showLast = picking && !!last
   const lastHit = showLast && hit(last, round - 1)
   const displayRound = showLast ? round - 1 : round
-  const shotY = showLast ? last.y : 0
-  const laserY = shotY || aim
+  const attempts = replay ? (replay.misses ?? []).filter(m => m.t <= progress) : misses.current
+  const recent = attempts.at(-1)
+  const flash = state.falling && recent && (progress - recent.t) * duration(state.lane, round) < 145
+  const shotY = showLast ? last.y : flash && recent ? recent.y : 0
+  const laserY = shotY || (replay ? recent?.y ?? 205 : aim)
   const end = beamEnd(laserY, displayRound)
-  const blocked = showLast && shotY > 0 && position(last.lane,last.t,round-1).x + 17 < end
-  const result = lastHit ? 'Zap! Laser scores' : !shotY ? 'Time’s up! Ball scores' : blocked ? 'Shield blocked it! Ball scores' : 'Miss! Ball scores'
+  const result = lastHit ? 'Zap! Laser scores' : last?.misses?.length ? 'Safe landing! Ball scores' : !shotY ? 'Time’s up! Ball scores' : 'Miss! Ball scores'
   const ball = !picking ? position(state.lane, state.falling ? progress : 0, round) : last ? position(last.lane, lastHit ? last.t : 1, round - 1) : null
 
   function sound(kind: 'pick' | 'fire' | 'go') {
@@ -166,6 +241,8 @@ function Arena({ state: shared, side, turn, busy, play, muted }: ArenaProps) {
 
   useEffect(() => {
     sent.current = false
+    misses.current = []
+    setUsed(0)
     setProgress(0)
     setAim(205)
     if (!state.falling || won) return
@@ -177,14 +254,14 @@ function Arena({ state: shared, side, turn, busy, play, muted }: ArenaProps) {
       if (sent.current) return
       if (!latest.current.busy && !document.hidden) elapsed += clamp(now - prev, 0, 70)
       prev = now
-      const t = Math.min(elapsed / duration(state.lane), 1)
+      const t = Math.min(elapsed / duration(state.lane, round), 1)
       if (replay && t >= replay.t) {
         setSeen(round + 1)
         return
       }
       setProgress(t)
       if (t === 1 && myTurn && !latest.current.busy) {
-        void submit({ lane: state.lane, t: 1, y: 0 })
+        void submit({ lane: state.lane, t: 1, y: 0, misses: misses.current })
       } else if (t < 1 || myTurn) frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
@@ -204,17 +281,24 @@ function Arena({ state: shared, side, turn, busy, play, muted }: ArenaProps) {
   }
 
   function fire(y: number) {
-    if (!canFire || sent.current) return
-    // Use the exact React frame on screen, including on slower touch devices.
+    if (!canFire || sent.current || misses.current.length >= ammo) return
+    const beam = { t: progress, y: Math.round(clamp(y, 88, 472)) }
+    const shot = { ...beam, lane: state.lane, misses: misses.current }
     sound('fire')
-    void submit({ lane: state.lane, t: progress, y: Math.round(clamp(y, 88, 472)) })
+    setAim(beam.y)
+    if (hit(shot, round)) {
+      void submit(shot)
+      return
+    }
+    misses.current = [...misses.current, beam]
+    setUsed(misses.current.length)
   }
 
-  const onTarget = canFire && hit({lane: state.lane,t:progress,y:aim},round)
+  const onTarget = canFire && hit({lane: state.lane,t:progress,y:aim,misses:misses.current},round)
   const message = busy && sent.current && state.falling ? 'Sending shot…' : busy && picking && !won ? 'Sending lane…' : replay ? 'P2’s shot · Replay' : retry ? 'Send your shot again' : won ? (passed >= 5 ? 'Player 1 wins!' : 'Player 2 wins!') : picking ?
     (myTurn ? 'P1 · Tap a ball below' : 'P1 is choosing a lane…') : state.falling ?
-    (myTurn ? 'P2 · Tap the ball or time Fire' : 'Watch the drop!') :
-    (myTurn ? 'P2 · Start, then tap the ball' : 'Waiting for P2 to start…')
+    (myTurn ? used === ammo ? 'Out of shots! Watch it roll' : `P2 · ${ammo - used} ${ammo - used === 1 ? 'shot' : 'shots'} left` : 'Watch the drop!') :
+    (myTurn ? 'P2 · 3 shots per drop!' : 'Waiting for P2 to start…')
 
   return <div className="bdl-match">
     <div className="bdl-hud">
@@ -242,13 +326,16 @@ function Arena({ state: shared, side, turn, busy, play, muted }: ArenaProps) {
         {Array.from({ length: 30 }, (_, i) => <rect key={i} x={10 + i * 16} y={466 + (i % 2) * 12} width="16" height="12" fill="#67f6d2" opacity=".8"/>)}
         <path d="M12 465H488" stroke="#b3ffdf" strokeWidth="4" strokeLinecap="round"/>
         {shields(displayRound).map(b => <Shield key={b.y} {...b}/>)}
-        {!picking && myTurn && <path d={`M${end} ${aim}H490`} stroke={onTarget?'#ffed63':'#ff87bc'} strokeWidth={onTarget?6:3} strokeDasharray="7 8" />}
+        {!picking && myTurn && used < ammo && !flash && <path d={`M${end} ${aim}H490`} stroke={onTarget?'#ffed63':'#ff87bc'} strokeWidth={onTarget?6:3} strokeDasharray="7 8" />}
         {shotY > 0 && <g><path d={`M${end} ${shotY}H495`} stroke="#ff2588" strokeWidth="18" opacity=".36"/><path d={`M${end} ${shotY}H495`} stroke="#ff4d98" strokeWidth="9"/><path d={`M${end} ${shotY}H495`} stroke="#fff4f8" strokeWidth="3.5"/>
           {end > 10 && <g transform={`translate(${end} ${shotY})`} stroke="#ffe99e" strokeWidth="4" strokeLinecap="round"><path d="M0 -7l8 -12M5 4l13 8M3 -2l17 -4"/></g>}
         </g>}
         <Cannon y={laserY}/>
         {ball && (lastHit ? <Burst {...ball}/> : <g>
-          {state.falling && <g fill="#ffd845" opacity=".5"><circle cx={ball.x} cy={ball.y - 29} r="7"/><circle cx={ball.x} cy={ball.y - 44} r="4"/></g>}
+          {state.falling && <g fill="#ffd845" opacity=".5">{[.1, .17].map((delay, i) => {
+            const p = position(state.lane, Math.max(0, progress - delay * 1000 / duration(state.lane, round)), round)
+            return <circle key={i} cx={p.x} cy={p.y} r={i ? 4 : 7}/>
+          })}</g>}
           <Ball {...ball} blink={state.falling && progress > .8}/>
         </g>)}
         {showLast && !won && <g transform="translate(252 97)"><rect x="-83" y="-15" width="166" height="30" rx="15" fill={lastHit ? '#ff5e9e' : '#65f4d4'}/><text textAnchor="middle" y="6" fill="#22183c" fontSize="17" fontWeight="900">{lastHit ? 'ZAP! +1 LASER' : 'SAFE! +1 BALL'}</text></g>}
@@ -268,18 +355,18 @@ function Arena({ state: shared, side, turn, busy, play, muted }: ArenaProps) {
       {help && <div className="bdl-overlay"><div className="bdl-card bdl-rules" role="dialog" aria-label="How to play">
         <h2>How to play</h2>
         <p><b className="bdl-mint">P1 · Balls</b><br/>Pick a lane. Get 5 of your 10 balls to the checkered floor!</p>
-        <p><b className="bdl-pink">P2 · Laser</b><br/>Start the drop. Tap the ball, or press Fire as it crosses the dotted line. One shot per ball. Zap 6 to win!</p>
-        <p>The beam travels from right to left. Purple shields stop it, but balls float right past.</p>
+        <p><b className="bdl-pink">P2 · Laser</b><br/>Start the drop. Tap the ball or press Fire as it crosses the dotted line. You get 3 shots per ball. Zap 6 to win!</p>
+        <p>Balls bounce off purple ramps and roll downhill. The ramps also block lasers from the right!</p>
         <button className="bdl-action" onClick={() => setHelp(false)}>Got it!</button>
       </div></div>}
     </div>
     <div className="bdl-foot">
       {retry ? <button className="bdl-action" disabled={busy} onClick={()=>void submit(retry)}>Retry shot</button> :
         !won && !picking && myTurn ? <button className={'bdl-action bdl-start'+(onTarget?' bdl-lock':'')}
-          disabled={busy} onPointerDown={e=>{
+          disabled={busy || (state.falling && used >= ammo)} onPointerDown={e=>{
             if(state.falling && e.isPrimary && e.button===0){e.preventDefault();fire(aim)}
           }} onClick={e=>{if(!state.falling)drop();else if(e.detail===0)fire(aim)}}>
-          {state.falling ? (busy && sent.current ? 'Sending…' : '⚡ Fire') : '⚡ Start the drop'}</button> :
+          {state.falling ? (busy && sent.current ? 'Sending…' : used === ammo ? 'No shots left' : `⚡ Fire · ${ammo - used}`) : '⚡ Start the drop'}</button> :
         <div className="bdl-tip" role="status">{won ? 'Great game!' : replay ? 'Watch the drop' :
           showLast ? result : picking ? 'Save 5 balls  ·  Zap 6 to win' : 'Waiting for Player 2 to shoot…'}</div>}
     </div>
@@ -303,7 +390,7 @@ export function Cover() {
     {Array.from({ length: 32 }, (_, i) => <circle key={i} cx={12 + i * 83 % 295} cy={12 + i * 47 % 215} r={i % 3 ? 1.5 : 2.5} fill="#8d84de" opacity=".65"/>)}
     <path d="M45 10L94 114M75 0L110 91M109 13L126 65" stroke="#ffe36b" strokeWidth="9" strokeLinecap="round" opacity=".45"/>
     <g transform="rotate(-14 111 89)"><Ball x={111} y={89} size={2.25}/></g>
-    <g transform="translate(28 173) rotate(-6)"><Shield x={0} y={0}/></g>
+    <g transform="translate(82 173) scale(.8)"><Shield x={0} y={0} angle={-16}/></g>
     <path d="M134 161H293" stroke="#ff2785" strokeWidth="25" opacity=".4"/>
     <path d="M134 161H293" stroke="#ff4e95" strokeWidth="13"/>
     <path d="M134 161H293" stroke="#fff4e0" strokeWidth="5"/>
