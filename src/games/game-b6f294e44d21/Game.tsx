@@ -4,7 +4,7 @@ import type { GameControls } from '../../shared/types'
 import { SoundButton } from '../../shared/SoundButton'
 import './sky.css'
 
-import { shapes, starPath, trails, emptySky, type Point } from './stars'
+import { shapes, starPath, drawSky, emptySky, type Point } from './stars'
 import { Atlas } from './Atlas'
 
 const sparkle = 'M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10'
@@ -29,6 +29,8 @@ function Sky() {
 }
 
 export function Game(props: GameControls) {
+  const [round,setRound] = useState(drawSky)
+  const { shapes, trails } = round
   const [level,setLevel] = useState(0)
   const [exploring,setExploring]=useState(true)
   const [progress,setProgress]=useState(emptySky)
@@ -123,6 +125,8 @@ export function Game(props: GameControls) {
   }
   function explore(reset=false) {
     if(reset){
+      setRound(drawSky())
+      setLevel(0)
       setProgress(emptySky())
       setCamera([1,1])
     }
@@ -141,7 +145,7 @@ export function Game(props: GameControls) {
       <div className="fc-dots">{shapes.map((s,i)=><svg key={s.name} width="19" height="19" viewBox="-26 -26 52 52" aria-hidden="true"><path d={starPath} fill={finished[i]?'#ffdf67':'#4b508a'} stroke={finished[i]?'#fff2ac':'#858ccc'} strokeWidth="3"/></svg>)}</div>
       <h2 aria-live="polite">{exploring?`${count} of ${shapes.length} found`:done?`You found the ${shape.name}!`:'Trace the stars'}</h2>
     </section>
-    {exploring?<Atlas camera={camera} setCamera={setCamera} progress={progress}
+    {exploring?<Atlas round={round} camera={camera} setCamera={setCamera} progress={progress}
       restart={()=>explore(true)} open={i=>{setLevel(i);setExploring(false);chime(0)}}/>:<>
     <div className="fc-play">
       <svg ref={board} className="fc-board" width="660" height="390" viewBox="0 0 660 390" aria-label={done?shape.name:'Trace from star to star to discover the mystery constellation'} onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={()=>{drag.current=null;setCursor(null);setSelected(null)}}>
