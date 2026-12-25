@@ -156,7 +156,7 @@ export function Game(controls:GameControls){
     <dialog className="ca-album" ref={album}>
       <button className="ca-close" aria-label="Close album" onClick={()=>album.current?.close()}>×</button>
       <h2>Salon lookbook</h2>
-      <p>{book.visits} visits · {book.photos.length} of {pets.length} animals</p>
+      <p>Visits: {book.visits} · Animals: {book.photos.length}/{pets.length}</p>
       {photo?<><Pet {...photo}/><h3>{pets[photo.id][0]} · {photo.points}/100</h3><button className="ca-primary" onClick={()=>setPhoto(undefined)}>All looks</button></>:
         book.photos.length?<div>{book.photos.map(v=><button key={v.id} onClick={()=>setPhoto(v)}><Pet {...v}/>{pets[v.id][0]} · {v.points}</button>)}</div>:
         <p>Finish a visit to save your first look! Your latest look for each animal goes here.</p>}
