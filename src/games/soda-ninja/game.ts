@@ -24,3 +24,25 @@ export function launch(height:number,size:number,apex:number,flight:number){
   const rise=height+size-Math.max(size*1.2,apex)
   return {vy:-4*rise/flight,gravity:8*rise/(flight*flight)}
 }
+
+export const GOLD=4, BOTTLE=5, CHIPS=6, POPCORN=7, CASH=8
+
+// Feature every new item early. Keep hazards in separate lanes from snacks.
+export function lineup(wave:number,count:number,rng=Math.random){
+  const featured=[0,CHIPS,BOTTLE,GOLD,POPCORN][wave%5]
+  const hazard=wave>=2 && wave%3===2
+  const items=Array.from({length:hazard?Math.max(2,count):count},()=>Math.floor(rng()*4))
+  items[0]=featured===0?Math.floor(rng()*4):featured
+  if(hazard)items[1]=CASH
+  for(let i=items.length-1;i>0;i--){
+    const j=Math.floor(rng()*(i+1))
+    const swap=items[i];items[i]=items[j];items[j]=swap
+  }
+  return items
+}
+
+export function scoreSlice(kind:number,score:number,chain:number,gap:number){
+  if(kind===CASH)return {score:Math.max(0,score-50),chain:0}
+  const streak=gap<.58?chain+1:1
+  return {score:score+reward(kind===GOLD,streak),chain:streak}
+}
