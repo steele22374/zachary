@@ -4,7 +4,7 @@ const keys = new Set([
   'zachary.frosty.album.v1', 'chip-dash-v1', 'hub-device-name-v1', 'hub-ideas-v1'
 ])
 const allowed = (key: string) => keys.has(key) ||
-  ['hub-favorites-v1:', 'astra-controls-', 'make-and-bake-v1-'].some(prefix => key.startsWith(prefix))
+  ['hub-favorites-v1:', 'astra-controls-', 'make-and-bake-v1-', 'clean-animals-v1-'].some(prefix => key.startsWith(prefix))
 
 export function readSaves(storage: Storage) {
   const entries: string[][] = []
