@@ -1,0 +1,69 @@
+.sn-game,.sn-cover {
+  background: radial-gradient(ellipse at 50% 46%,transparent 0%,#23095172 66%,#140931 100%),
+    repeating-conic-gradient(from -5deg at 50% 46%,#ffffff0d 0deg 8deg,transparent 8deg 17deg),
+    radial-gradient(ellipse at 50% 46%,#00badf,#334ad2 50%,#431181);
+  overflow:hidden;
+  isolation:isolate;
+}
+.sn-cover {width:100%;height:100%;display:grid;place-items:center}
+.sn-cover canvas {width:100%;height:100%;object-fit:contain}
+.sn-game {
+  position:fixed;inset:0;color:white;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  user-select:none;-webkit-user-select:none;overscroll-behavior:none;
+}
+.sn-game::before {
+  content:'';position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(#08073f55 1.6px,transparent 2px) 0 0/11px 11px;
+  mask-image:linear-gradient(transparent 44%,black);
+}
+.sn-game header {display:flex;gap:8px;align-items:center;padding:9px 12px 12px;z-index:2}
+.sn-game header a {margin-right:auto}
+.sn-score {display:flex;align-items:center;gap:10px;margin:auto;font:clamp(23px,4vw,36px) 'Lilita One',sans-serif;text-shadow:0 3px #141048}
+.sn-score b {color:#fff36a}
+.sn-score span {background:#131043aa;border-radius:24px;padding:4px 12px}
+.sn-score .sn-low {color:#ff947b}
+.sn-field {flex:1;position:relative;min-height:0;touch-action:none;cursor:crosshair;-webkit-touch-callout:none}
+.sn-field canvas {position:absolute;inset:0;width:100%;height:100%}
+.sn-menu {
+  position:absolute;inset:calc(66px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;gap:clamp(10px,2.4dvh,24px);padding:8px;
+  font-size:clamp(16px,2.6vmin,23px);text-shadow:0 2px 2px #171345;
+}
+.sn-paused {background:#100c3bc9;backdrop-filter:blur(5px)}
+.sn-poster {display:grid;justify-items:center;position:relative}
+.sn-poster canvas {width:min(97vw,79dvh,660px);height:auto;animation:sn-float 2.7s ease-in-out infinite}
+.sn-menu h1 {
+  position:relative;transform:rotate(-5deg) skew(-9deg);line-height:1;
+  font:clamp(33px,min(15.5vw,13dvh),110px)/1 'Lilita One',Impact,sans-serif;
+  paint-order:stroke fill;-webkit-text-stroke:.105em #121036;
+  text-shadow:0 .08em #11103b,.04em .1em #11103b,.06em .13em #fe3383;
+  margin:-.48em 0 .13em;
+}
+.sn-menu em {color:#fff44b;font-style:normal}
+.sn-menu p {margin:0;line-height:1.35}
+.sn-menu b,.sn-menu strong {color:#ffec62}
+.sn-menu strong {font-size:1.65em}
+.sn-play {border-radius:60px;border:4px solid #160f40;padding:.33em 1.2em;
+  color:#1d1144;background:linear-gradient(#fff781,#ffcb19);font:1.55em 'Lilita One',sans-serif;
+  box-shadow:inset 0 -5px #ff921b,0 5px #160f40;transform:rotate(-2deg)}
+.sn-play:active {transform:translateY(4px)}
+.sn-menu small,.sn-reset {font-weight:650}
+.sn-reset {padding:10px}
+@keyframes sn-float {50% {transform:translateY(-6px) rotate(2deg)}}
+@media(max-height:520px) {
+  .sn-poster canvas {width:44dvh}
+  .sn-menu {gap:8px;font-size:15px}
+  .sn-menu h1 {font-size:10dvh}
+  .sn-play {font-size:20px}
+  .sn-menu small {display:none}
+}
+@media(max-height:410px) {.sn-poster canvas {display:none}.sn-menu h1 {margin:0 0 7px}}
+@media(prefers-reduced-motion:reduce) {.sn-poster canvas {animation:none}}
+@media(max-width:380px){
+ .sn-game header {gap:5px;padding-inline:6px}
+ .sn-game header .circle {width:38px;height:38px;flex-shrink:0}
+ .sn-score {gap:5px;font-size:19px}
+ .sn-score span {padding:3px 6px}
+}
