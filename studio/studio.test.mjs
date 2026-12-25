@@ -1133,6 +1133,7 @@ test('Cloudflare fallback builds a missing release once and verifies the publish
   const main='a'.repeat(40)
   let published='b'.repeat(40),calls=0
   t.mock.method(globalThis,'fetch',async (url,init)=>{
+    assert.equal(init.redirect,'manual')
     if(url===config.PAGES_HOOK){
       assert.equal(init.method,'POST')
       calls++

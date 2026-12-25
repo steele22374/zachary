@@ -1,8 +1,8 @@
 import { memo, useId, useRef, useState, type PointerEvent } from 'react'
 import { berry, cherry, Drawing, heart, star, Treat, ToppingArt } from './Food'
 import { Coin, Guest } from './Kitchen'
-import { available, categories, hasFavorite, matches, paint, price, supplies, tools,
-  type Bakery, type Batch, type Point, type Stroke, type Supply } from './game'
+import { categories, hasFavorite, matches, paint, price, supplies, tools,
+  type Batch, type Point, type Stroke, type Supply } from './game'
 import './decorator.css'
 
 function Candy({ item }: {item: Supply}) {
@@ -97,11 +97,11 @@ export function Artwork({ batch, draft }: {batch: Batch, draft?: Stroke}) {
 }
 
 type EditorProps = {
-  shop: Bakery, batch: Batch, tool: Supply, choose: (tool: Supply) => void,
-  change: (batch: Batch) => void, sell: () => void, shopFor: (item?: Supply) => void
+  batch: Batch, tool: Supply, choose: (tool: Supply) => void,
+  change: (batch: Batch) => void, sell: () => void, shopFor: () => void
 }
 
-export function Decorator({ shop, batch, tool, choose, change, sell, shopFor }: EditorProps) {
+export function Decorator({ batch, tool, choose, change, sell, shopFor }: EditorProps) {
   const [draft, setDraft] = useState<Stroke>()
   const pointer = useRef<number | null>(null)
   const { favorite, guest, id } = batch.order
@@ -134,13 +134,13 @@ export function Decorator({ shop, batch, tool, choose, change, sell, shopFor }: 
   function finish(e: PointerEvent<HTMLButtonElement>) {
     if (pointer.current !== e.pointerId) return
     pointer.current = null
-    if (draft) change(paint(shop,batch,draft))
+    if (draft) change(paint(batch,draft))
     setDraft(undefined)
   }
 
   function stampCenter() {
     const point: Point = { x: 50, y: id === 5 ? 62 : 45 }
-    change(paint(shop,batch,{ tool, points: [point] }))
+    change(paint(batch,{ tool, points: [point] }))
   }
 
   return <section className="mb-decorate" aria-label="Decorate your treat">
@@ -168,12 +168,11 @@ export function Decorator({ shop, batch, tool, choose, change, sell, shopFor }: 
         </div>
         <div className="mb-colors">
           {tools.filter(t => supplies[t].group === group).map(item => {
-            const owned = available(shop,item)
-            return <button key={item} aria-pressed={tool === item} aria-label={owned ? item : `Shop for ${item}`}
-              onClick={() => owned ? choose(item) : shopFor(item)}>
+            return <button key={item} aria-pressed={tool === item} aria-label={item}
+              onClick={() => choose(item)}>
               <SupplyIcon item={item}/>
               {matches(item,favorite) && <em>♥</em>}
-              {owned ? item : <span><Coin/>{supplies[item].cost}</span>}
+              {item}
             </button>
           })}
         </div>

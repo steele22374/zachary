@@ -4,8 +4,8 @@ import { Icon } from '../../shared/Icons'
 import { SoundButton } from '../../shared/SoundButton'
 import { chime } from '../../shared/audio'
 import type { GameControls } from '../../shared/types'
-import { available, bakeTime, buy, cook, decorate, goldenStart, goldenEnd, guests, mixCount, newOrder, pantry,
-  price, recipes, restore, sell, start, supplies, themes, tools, unlocked, type Ingredient, type Supply } from './game'
+import { bakeTime, cook, decorate, goldenStart, goldenEnd, guests, mixCount, newOrder, pantry,
+  price, recipes, restore, sell, start, supplies, themes, tools, type Ingredient, type Supply } from './game'
 import { IngredientArt, Treat } from './Food'
 import { Book, Bowl, Coin, Guest, Oven } from './Kitchen'
 import './bakery.css'
@@ -36,7 +36,6 @@ function Bakery({ player, ...controls }: GameControls & { player: string }) {
   const [saveError, setSaveError] = useState(false)
   const [panel, setPanel] = useState<'book' | 'shop' | 'kitchen'>('book')
   const [tool, choose] = useState<Supply>('Pink')
-  const [selected, select] = useState<Supply>()
   const dialog = useRef<HTMLDialogElement>(null)
   const [elapsed, setElapsed] = useState(0)
   const timer = useRef(0)
@@ -49,9 +48,6 @@ function Bakery({ player, ...controls }: GameControls & { player: string }) {
   const loaded = stirs === mixCount && !baking && !done
   const ready = elapsed >= goldenStart && elapsed <= goldenEnd
   const theme = themes[shop.theme]
-  const count = unlocked(shop.sales)
-  const next = recipes[count]
-  const justUnlocked = sold && recipes[count-1].at === shop.sales
   const choices = pantry(id, shop.sales)
   const paid = price(batch)
 
@@ -80,24 +76,13 @@ function Bakery({ player, ...controls }: GameControls & { player: string }) {
   }, [baking])
 
   function open(panel: 'book' | 'shop') {
-    select(undefined)
     setPanel(panel)
     dialog.current?.showModal()
   }
 
-  function shopFor(item?: Supply) {
+  function shopFor() {
     open('shop')
-    select(item)
     if (dialog.current) dialog.current.scrollTop = 0
-  }
-
-  function purchase(item: Supply) {
-    const updated = buy(shop,item)
-    if (!available(updated,item)) return
-    save(updated)
-    choose(item)
-    select(undefined)
-    if (done && !sold) dialog.current?.close()
   }
 
   function takeOrder(request?: number) {
@@ -155,7 +140,7 @@ function Bakery({ player, ...controls }: GameControls & { player: string }) {
           <button className="circle" onClick={() => open('book')} aria-label="Recipe book"><Book/></button>
         </div>
       </header>
-      {done && !sold ? <Decorator {...{ shop, batch, tool, choose, shopFor }} change={setBatch} sell={act}/> : <>
+      {done && !sold ? <Decorator {...{ batch, tool, choose, shopFor }} change={setBatch} sell={act}/> : <>
         <section aria-label={guests[guest]} className="mb-order" key={shop.sales + '-' + sold} aria-live="polite">
           <Guest guest={guest} happy={done}/>
           <div className="mb-speech">
@@ -170,7 +155,7 @@ function Bakery({ player, ...controls }: GameControls & { player: string }) {
           <ul>{needs.map(item => <li key={item} className={added.includes(item) ? 'checked' : ''}>
             <IngredientArt item={item}/>{item}<i>{added.includes(item) ? '✓' : ''}</i>
           </li>)}</ul>
-          <button onClick={() => open('book')}><Book/>{count} / {recipes.length} recipes</button>
+          <button onClick={() => open('book')}><Book/>{recipes.length} recipes</button>
         </section>
 
         {done ? <div className="mb-plate">
@@ -196,10 +181,9 @@ function Bakery({ player, ...controls }: GameControls & { player: string }) {
 
         <section className="mb-tray" aria-label={sold ? 'Sale' : 'Ingredients'}>
           {sold ? <div className="mb-reward" role="status">
-            <Treat id={justUnlocked ? count-1 : next ? count : id}/>
-            <div><strong>{justUnlocked ? `Unlocked ${recipes[count-1].name}!` : next ?
-              `${next.name} in ${next.at-shop.sales} more!` : 'All recipes unlocked!'}</strong>
-              <span>{shop.sales} sold · {count} recipes</span></div>
+            <Treat id={id}/>
+            <div><strong>All recipes are free!</strong>
+              <span>{shop.sales} sold · {recipes.length} recipes</span></div>
             <button onClick={() => open('shop')}>Shop <Coin/></button>
           </div> : choices.map(item => <button className="mb-item" key={item} disabled={added.includes(item) || mixing || baking || loaded}
             onClick={() => add(item)}>
@@ -214,31 +198,30 @@ function Bakery({ player, ...controls }: GameControls & { player: string }) {
       {panel === 'book' ? <>
         <h2>Recipe book</h2>
         <p>{shop.sales} sold · {canChoose ? 'Pick a treat for the next order!' : 'Finish this order to pick another.'}</p>
-        <div>{recipes.map((r,i) => <button key={r.name} disabled={!canChoose || i >= count} onClick={() => takeOrder(i)}>
-          <Treat id={i}/><span>{r.name}<b>{i >= count ? <><Icon name="lock"/> Sell {r.at} to unlock</> : <><Coin/>{r.price}</>}</b></span>
+        <div>{recipes.map((r,i) => <button key={r.name} disabled={!canChoose} onClick={() => takeOrder(i)}>
+          <Treat id={i}/><span>{r.name}<b>Earn <Coin/>{r.price}</b></span>
         </button>)}</div>
       </> : <>
         <h2>Bakery shop</h2>
-        <p><Coin/>{shop.coins} · Buy once, use forever!</p>
+        <p>Everything is free! Pick a decoration or kitchen color.</p>
         <nav className="mb-categories">
-          <button aria-pressed={panel === 'shop'} onClick={() => { select(undefined); setPanel('shop') }}>Decorations</button>
+          <button aria-pressed={panel === 'shop'} onClick={() => setPanel('shop')}>Decorations</button>
           <button aria-pressed={panel === 'kitchen'} onClick={() => setPanel('kitchen')}>Kitchen colors</button>
         </nav>
         {panel === 'shop' ? <div className="mb-stock">
-          {(selected ? [selected] : tools.filter(t => supplies[t].cost)).map(item => {
-            const { cost, group } = supplies[item]
-            const owned = available(shop,item)
-            return <button key={item} disabled={owned || shop.coins < cost} onClick={() => purchase(item)}>
+          {tools.map(item => (
+            <button key={item} aria-pressed={tool === item} onClick={() => {
+              choose(item)
+              dialog.current?.close()
+            }}>
               <SupplyIcon item={item}/>
-              <span>{item} {group === 'Toppings' ? '' : group}<b>{owned ? 'Owned ✓' :
-                shop.coins >= cost ? <>Buy <Coin/>{cost}</> : <><Coin/>{cost} · {cost - shop.coins} more to go</>}</b></span>
+              <span>{item}<b>{tool === item ? 'Selected ✓' : supplies[item].group}</b></span>
             </button>
-          })}
-          {selected && <button onClick={() => select(undefined)}>See all decorations</button>}
-        </div> : <div>{themes.map((t,i) => <button key={t.name} disabled={!shop.owned.includes(i) && shop.coins < t.cost}
+          ))}
+        </div> : <div>{themes.map((t,i) => <button key={t.name}
           aria-pressed={shop.theme === i} onClick={() => save(decorate(shop,i))}>
           <i style={{background: `linear-gradient(135deg, ${t.color} 50%, ${t.bowl} 50%)`}}/>
-          <span>{t.name}<b>{shop.theme === i ? 'In use' : shop.owned.includes(i) ? 'Use' : <><Coin/>{t.cost}</>}</b></span>
+          <span>{t.name}<b>{shop.theme === i ? 'In use' : 'Use'}</b></span>
         </button>)}</div>}
       </>}
     </dialog>

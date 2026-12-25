@@ -18,7 +18,7 @@ Tap the ingredients on the recipe, mix three times and start the oven. Tap **Tak
 
 Draw icing on the treat with your finger, drag to scatter sprinkles and tap to place toppings. Use **Undo** to remove the last stroke or **Clear** to start over. Include the customer's favorite for two extra coins, then tap **Sell**.
 
-Start with cookies and cupcakes. Each sale brings you closer to unlocking all ten recipes. Open the recipe book before adding ingredients to choose an order. Tap your coins to shop for decorations and kitchen colors. You can reuse every purchase on future orders. Recipes, coins and purchases are saved in this browser under the device nickname.
+All ten recipes, decorations and kitchen colors are free. Open the recipe book before adding ingredients to choose an order. Tap your coins to pick a decoration or change the kitchen color. Sales and tips still earn coins, and your progress stays saved under your device nickname.
 
 ## [Astra Bot](https://zb-game-hub.pages.dev/#chip-dash) by Dad
 
