@@ -3,71 +3,62 @@ export const ingredients = ['Flour', 'Sugar', 'Egg', 'Butter', 'Milk', 'Chips', 
 export type Ingredient = typeof ingredients[number]
 
 export const recipes = [
-  { name: 'Choco Chip Cookies', at: 0, price: 8, needs: ['Flour', 'Butter', 'Sugar', 'Chips'] },
-  { name: 'Berry Cupcake', at: 0, price: 9, needs: ['Flour', 'Egg', 'Milk', 'Berries'] },
-  { name: 'Fudge Brownie', at: 2, price: 11, needs: ['Butter', 'Sugar', 'Egg', 'Flour', 'Cocoa'] },
-  { name: 'Lemon Loaf', at: 4, price: 12, needs: ['Flour', 'Lemon', 'Sugar', 'Butter', 'Egg'] },
-  { name: 'Apple Pie', at: 6, price: 14, needs: ['Apple', 'Sugar', 'Flour', 'Butter', 'Egg'] },
-  { name: 'Honey Donut', at: 9, price: 15, needs: ['Milk', 'Honey', 'Butter', 'Flour', 'Egg'] },
-  { name: 'Carrot Cake', at: 12, price: 17, needs: ['Carrot', 'Sugar', 'Flour', 'Egg', 'Cream'] },
-  { name: 'Cherry Tart', at: 15, price: 18, needs: ['Cherries', 'Flour', 'Cream', 'Butter', 'Sugar'] },
-  { name: 'Cocoa Muffin', at: 19, price: 20, needs: ['Cocoa', 'Egg', 'Flour', 'Chips', 'Milk'] },
-  { name: 'Party Cake', at: 24, price: 25, needs: ['Cream', 'Egg', 'Flour', 'Sugar', 'Berries', 'Cherries'] },
-] satisfies { name: string, at: number, price: number, needs: Ingredient[] }[]
+  { name: 'Choco Chip Cookies', price: 8, needs: ['Flour', 'Butter', 'Sugar', 'Chips'] },
+  { name: 'Berry Cupcake', price: 9, needs: ['Flour', 'Egg', 'Milk', 'Berries'] },
+  { name: 'Fudge Brownie', price: 11, needs: ['Butter', 'Sugar', 'Egg', 'Flour', 'Cocoa'] },
+  { name: 'Lemon Loaf', price: 12, needs: ['Flour', 'Lemon', 'Sugar', 'Butter', 'Egg'] },
+  { name: 'Apple Pie', price: 14, needs: ['Apple', 'Sugar', 'Flour', 'Butter', 'Egg'] },
+  { name: 'Honey Donut', price: 15, needs: ['Milk', 'Honey', 'Butter', 'Flour', 'Egg'] },
+  { name: 'Carrot Cake', price: 17, needs: ['Carrot', 'Sugar', 'Flour', 'Egg', 'Cream'] },
+  { name: 'Cherry Tart', price: 18, needs: ['Cherries', 'Flour', 'Cream', 'Butter', 'Sugar'] },
+  { name: 'Cocoa Muffin', price: 20, needs: ['Cocoa', 'Egg', 'Flour', 'Chips', 'Milk'] },
+  { name: 'Party Cake', price: 25, needs: ['Cream', 'Egg', 'Flour', 'Sugar', 'Berries', 'Cherries'] },
+] satisfies { name: string, price: number, needs: Ingredient[] }[]
 
 export const toppings = ['Sprinkles', 'Hearts', 'Stars', 'Berries', 'Chips', 'Cherries'] as const
 export type Topping = typeof toppings[number]
 export const guests = ['Pip', 'Clover', 'Mochi', 'Maple', 'Sunny', 'Bean', 'Miso', 'Peach']
 export const themes = [
-  { name: 'Strawberry', cost: 0, color: '#ff91a6', bowl: '#75dfce' },
-  { name: 'Mint chip', cost: 20, color: '#70dcc3', bowl: '#ffb098' },
-  { name: 'Blueberry', cost: 45, color: '#87bcff', bowl: '#ffcf61' },
-  { name: 'Lavender', cost: 75, color: '#c49afb', bowl: '#9ae0ff' },
-  { name: 'Honeybee', cost: 100, color: '#ffcb55', bowl: '#c69aff' },
-  { name: 'Rose garden', cost: 150, color: '#fa739c', bowl: '#ffa4cd' },
+  { name: 'Strawberry', color: '#ff91a6', bowl: '#75dfce' },
+  { name: 'Mint chip', color: '#70dcc3', bowl: '#ffb098' },
+  { name: 'Blueberry', color: '#87bcff', bowl: '#ffcf61' },
+  { name: 'Lavender', color: '#c49afb', bowl: '#9ae0ff' },
+  { name: 'Honeybee', color: '#ffcb55', bowl: '#c69aff' },
+  { name: 'Rose garden', color: '#fa739c', bowl: '#ffa4cd' },
 ]
 
 export const categories = ['Icing', 'Sprinkles', 'Toppings'] as const
 export const supplies = {
-  Pink: { group: 'Icing', cost: 0, color: '#ff79ae' },
-  Vanilla: { group: 'Icing', cost: 0, color: '#fff9ed' },
-  Sky: { group: 'Icing', cost: 0, color: '#79d6ff' },
-  Chocolate: { group: 'Icing', cost: 0, color: '#864527' },
-  Mint: { group: 'Icing', cost: 8, color: '#67ecae' },
-  Lemon: { group: 'Icing', cost: 12, color: '#ffe54e' },
-  Lilac: { group: 'Icing', cost: 16, color: '#c18bff' },
-  Raspberry: { group: 'Icing', cost: 20, color: '#ef3459' },
-  Rainbow: { group: 'Sprinkles', cost: 0, colors: ['#ff366e','#ffda22','#25bfc6','#9e62ea'] },
-  Snow: { group: 'Sprinkles', cost: 0, colors: ['#fff','#b6f8ff'] },
-  Confetti: { group: 'Sprinkles', cost: 0, colors: ['#ff824d','#ff6fc5','#5fdd95','#62aefa'] },
-  Sunset: { group: 'Sprinkles', cost: 9, colors: ['#ff455c','#ff8824','#ffe53c'] },
-  Ocean: { group: 'Sprinkles', cost: 14, colors: ['#1f72eb','#48eada','#a2e3ff'] },
-  Pearls: { group: 'Sprinkles', cost: 20, colors: ['#f9bcff','#fff','#addcff'] },
-  Gold: { group: 'Sprinkles', cost: 25, colors: ['#ffcb19','#fff69a'] },
-  Galaxy: { group: 'Sprinkles', cost: 35, colors: ['#665ae9','#d880ff','#fc5daa','#68edff'] },
-  Hearts: { group: 'Toppings', cost: 0 },
-  Stars: { group: 'Toppings', cost: 0 },
-  Berries: { group: 'Toppings', cost: 0 },
-  Chips: { group: 'Toppings', cost: 0 },
-  Cherries: { group: 'Toppings', cost: 0 },
-  Daisies: { group: 'Toppings', cost: 10 },
-  Bows: { group: 'Toppings', cost: 22 },
-  Bears: { group: 'Toppings', cost: 30 },
+  Pink: { group: 'Icing', color: '#ff79ae' },
+  Vanilla: { group: 'Icing', color: '#fff9ed' },
+  Sky: { group: 'Icing', color: '#79d6ff' },
+  Chocolate: { group: 'Icing', color: '#864527' },
+  Mint: { group: 'Icing', color: '#67ecae' },
+  Lemon: { group: 'Icing', color: '#ffe54e' },
+  Lilac: { group: 'Icing', color: '#c18bff' },
+  Raspberry: { group: 'Icing', color: '#ef3459' },
+  Rainbow: { group: 'Sprinkles', colors: ['#ff366e','#ffda22','#25bfc6','#9e62ea'] },
+  Snow: { group: 'Sprinkles', colors: ['#fff','#b6f8ff'] },
+  Confetti: { group: 'Sprinkles', colors: ['#ff824d','#ff6fc5','#5fdd95','#62aefa'] },
+  Sunset: { group: 'Sprinkles', colors: ['#ff455c','#ff8824','#ffe53c'] },
+  Ocean: { group: 'Sprinkles', colors: ['#1f72eb','#48eada','#a2e3ff'] },
+  Pearls: { group: 'Sprinkles', colors: ['#f9bcff','#fff','#addcff'] },
+  Gold: { group: 'Sprinkles', colors: ['#ffcb19','#fff69a'] },
+  Galaxy: { group: 'Sprinkles', colors: ['#665ae9','#d880ff','#fc5daa','#68edff'] },
+  Hearts: { group: 'Toppings' },
+  Stars: { group: 'Toppings' },
+  Berries: { group: 'Toppings' },
+  Chips: { group: 'Toppings' },
+  Cherries: { group: 'Toppings' },
+  Daisies: { group: 'Toppings' },
+  Bows: { group: 'Toppings' },
+  Bears: { group: 'Toppings' },
 } as const
 export type Supply = keyof typeof supplies
 export const tools = Object.keys(supplies) as Supply[]
 export type Point = { x: number, y: number }
 export type Stroke = { tool: Supply, points: Point[] }
 export type Bakery = { sales: number, coins: number, theme: number, owned: number[], purchases: Supply[] }
-
-export function available(shop: Bakery, item: Supply) {
-  return supplies[item].cost === 0 || shop.purchases.includes(item)
-}
-
-export function buy(shop: Bakery, item: Supply): Bakery {
-  if (available(shop, item) || shop.coins < supplies[item].cost) return shop
-  return { ...shop, coins: shop.coins - supplies[item].cost, purchases: [...shop.purchases, item] }
-}
 
 export function restore(data: string | null): Bakery {
   const fresh = { sales: 0, coins: 0, theme: 0, owned: [0], purchases: [] }
@@ -87,20 +78,13 @@ export function restore(data: string | null): Bakery {
 export function decorate(shop: Bakery, theme: number): Bakery {
   if (!themes[theme]) return shop
   if (shop.owned.includes(theme)) return { ...shop, theme }
-  const coins = shop.coins - themes[theme].cost
-  return coins < 0 ? shop : { ...shop, theme, coins, owned: [...shop.owned, theme] }
-}
-
-export function unlocked(sales: number) {
-  return recipes.filter(r => sales >= r.at).length
+  return { ...shop, theme, owned: [...shop.owned, theme] }
 }
 
 export function newOrder(sales: number, previous = -1) {
-  const count = unlocked(sales)
-  // Introduce each new recipe right away and avoid back-to-back repeats.
-  let id = sales === 0 ? 0 : count - 1
-  if (sales > 0 && recipes[id].at !== sales && previous >= 0) {
-    id = Math.floor(Math.random() * (count - 1))
+  let id = sales % recipes.length
+  if (previous >= 0) {
+    id = Math.floor(Math.random() * (recipes.length - 1))
     if (id >= previous) id++
   }
   return { id, guest: sales % guests.length, favorite: toppings[(sales * 5 + Math.floor(sales / 6)) % toppings.length] }
@@ -146,8 +130,8 @@ export function cook(batch: Batch, action: Action): Batch {
   }
 }
 
-export function paint(shop: Bakery, batch: Batch, stroke: Stroke): Batch {
-  if (!batch.done || !stroke.points.length || !available(shop, stroke.tool)) return batch
+export function paint(batch: Batch, stroke: Stroke): Batch {
+  if (!batch.done || !stroke.points.length || !tools.includes(stroke.tool)) return batch
   return { ...batch, art: [...batch.art, stroke] }
 }
 
