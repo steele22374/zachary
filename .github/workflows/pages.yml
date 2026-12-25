@@ -45,3 +45,22 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5
         id: publish
+      - name: Publish and verify Cloudflare Pages
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while true; do
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+            if [ "$latest" != "$GITHUB_SHA" ]; then
+              echo "A newer main commit will publish instead."
+              exit 0
+            fi
+            live=$(curl -fsS --max-time 12 "https://zb-game-hub.pages.dev/release.txt?check=$GITHUB_RUN_ID-$SECONDS" || true)
+            if [ "$live" = "$GITHUB_SHA" ]; then
+              echo "Cloudflare Pages is serving $GITHUB_SHA"
+              exit 0
+            fi
+            curl -fsS --max-time 15 -X POST "https://zb-game-studio.steele22374.workers.dev/publish/$GITHUB_SHA" || echo "Retrying publication"
+            sleep 20
+          done
