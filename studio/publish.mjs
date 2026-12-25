@@ -1,7 +1,7 @@
 // The GitHub mirror appears only after CI succeeds. Check the production
 // release independently, since a successful merge need not trigger Pages.
 async function deployedSha(site) {
-  const response=await fetch(site+'release.txt?check='+Date.now(),{headers:{'User-Agent':'zb-game-studio','Cache-Control':'no-cache'},redirect:'error'})
+  const response=await fetch(site+'release.txt?check='+Date.now(),{headers:{'User-Agent':'zb-game-studio','Cache-Control':'no-cache'},redirect:'manual'})
   if(!response.ok)return ''
   const sha=(await response.text()).trim()
   return /^[a-f0-9]{40}$/.test(sha)?sha:''
@@ -24,7 +24,7 @@ export async function syncPages(env, expected) {
     ON CONFLICT(sha) DO UPDATE SET started=unixepoch(),attempts=attempts+1
     WHERE started<unixepoch()-180 AND attempts<4 RETURNING attempts`).bind(mirror).first()
   if(claim) {
-    const result=await fetch(env.PAGES_HOOK,{method:'POST',redirect:'error'})
+    const result=await fetch(env.PAGES_HOOK,{method:'POST',redirect:'manual'})
     if(!result.ok)throw Error('Cloudflare deployment unavailable: '+result.status)
   }
   return false
