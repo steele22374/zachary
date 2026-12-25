@@ -91,6 +91,17 @@ export default {
   },
   async fetch(request,env) {
     const url=new URL(request.url)
+    // A notification can only reconcile the tested mirror. Never take a branch,
+    // hook URL or deployment payload from the caller.
+    const release = /^\/publish\/([a-f0-9]{40})$/.exec(url.pathname)
+    if (request.method === 'POST' && release) {
+      try {
+        const live = await syncPages(env, release[1])
+        return Response.json({live}, {status: live ? 200 : 202})
+      } catch {
+        return Response.json({live:false}, {status:503})
+      }
+    }
     const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}})
     if (request.method==='GET' && url.pathname==='/parent/google') return chooser(headers)
     if (request.method==='GET' && ['/','/parent','/parent/','/parents'].includes(url.pathname)) return new Response(url.pathname==='/'?page:dashboard,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
