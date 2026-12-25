@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { clamp, locations, shapes, starPath, trails, type Point } from './stars'
+import { clamp, locations, starPath, type Round, type Point } from './stars'
 
 type Props={
+  round:Round
   camera:Point
   setCamera:(position:Point)=>void
   progress:number[][]
@@ -16,7 +17,7 @@ const Dust=memo(function Dust(){
   </svg>
 })
 
-export function Atlas({camera,setCamera,progress,open,restart}:Props){
+export function Atlas({round:{shapes,trails},camera,setCamera,progress,open,restart}:Props){
   const all=progress.every((lines,i)=>lines.length===trails[i].length)
   const [hint,setHint]=useState(false)
   const viewport=useRef<HTMLDivElement>(null)
