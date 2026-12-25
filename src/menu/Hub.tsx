@@ -2,7 +2,7 @@ import { Device, noteVisit } from '../shared/Device'
 import { studio } from './studio'
 import { Creator } from './Creator'
 import { UpdateNotice } from './UpdateNotice'
-import { Activity, useEffect, useRef, useState } from 'react'
+import { Activity, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '../shared/Icons'
 import { SoundButton } from '../shared/SoundButton'
 import { mute } from '../shared/audio'
@@ -12,6 +12,7 @@ import { games } from './games'
 import qr from 'qrcode-generator'
 import { hubURL } from './studio'
 import { Transfer } from './Transfer'
+import { protectGameSwipes } from './gameSwipes'
 import './hub.css'
 
 function currentGame() {
@@ -26,6 +27,10 @@ export default function Hub() {
   const [order, setOrder] = useState<Order>('Newest first')
   const favorites = useFavorites(!active)
   const visibleGames = catalog(games, tab, order, favorites.ids)
+
+  useLayoutEffect(() => {
+    if (active) return protectGameSwipes(document)
+  }, [active])
 
   useEffect(() => {
     const timer = window.setTimeout(() => noteVisit(active?.id), 0)
