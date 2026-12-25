@@ -13,7 +13,7 @@ function Cans(){
   useEffect(()=>{
     const c=ref.current!.getContext('2d')!
     c.clearRect(0,0,1020,540)
-    hero(c,1020,540,[0,1,2,3,4].map(makeCan))
+    hero(c,1020,540,[0,1,2,3,4,5,6].map(makeCan))
   },[])
   return <canvas ref={ref} width="1020" height="540" aria-hidden="true"/>
 }
@@ -73,7 +73,7 @@ export function Game(controls:GameControls){
       if(e.currentTarget.hasPointerCapture(e.pointerId))move(e)
       drag.onPointerUp(e)
     }}>
-      <canvas ref={board} aria-label="Swipe through the flying soda cans"/>
+      <canvas ref={board} aria-label="Slice drinks and snacks. Avoid cash bags."/>
     </div>
     {!active&&<section className={'sn-menu sn-'+mode}>
       <div className="sn-poster">
@@ -83,7 +83,7 @@ export function Game(controls:GameControls){
       {mode==='over'?<>
         <strong>{stats.score} points</strong>
         <p>{stats.hits} cans · Best streak {stats.combo} · Record {best}</p>
-      </>:<p>Swipe through cans. Chain slices for combos!<br/><b>Gold cans score 5×</b> · 45 seconds</p>}
+      </>:<p>Slice drinks & snacks for combos!<br/><b>Gold 5×</b> · Avoid cash bags (−50) · 45s</p>}
       <button className="sn-play" onClick={start}>{mode==='ready'?'Start slicing':mode==='paused'?'Resume':'Play again'} ▸</button>
       {mode==='ready'&&<small>Best {best}　·　By Dad</small>}
       {mode==='paused'&&<button className="sn-reset" onClick={()=>setMode('ready')}>End round</button>}
