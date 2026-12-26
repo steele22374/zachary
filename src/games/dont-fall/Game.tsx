@@ -5,7 +5,7 @@ import {Icon} from '../../shared/Icons'
 import {chime,note,rumble} from '../../shared/audio'
 import {deviceName} from '../../shared/Device'
 import {frames,point,useDrag} from '../../engine/input'
-import {advance,begin,checkpoint,jump,pad,restart,restore,top,zones} from './climb'
+import {advance,begin,checkpoint,flight,jump,laserDelay,pad,restart,restore,top,zones} from './climb'
 import {Backdrop,Bot,skies,Star,Tower} from './Sky'
 import './sky.css'
 
@@ -62,16 +62,19 @@ export function Game(controls:GameControls){
     fall.current=0;sparks.current=[]
     pause(false);save()
   }
-  function launch(x:number){
+  function launch(x:number,y?:number){
     if(paused.current||s.mode!=='ready')return
-    jump(s,x)
+    jump(s,x,y)
     note(235,870,.18,.01,.06,'triangle')
     sparks.current.push(...confetti(s.x,7))
   }
   const drag=useDrag(!paused.current&&!won,e=>{
-    const {x}=point(e,400,620)
-    if(e.type==='pointerdown')launch(x)
-    else if(s.mode==='jump')s.aim=x
+    const {x,y}=point(e,400,620)
+    if(e.type==='pointerdown')launch(x,y)
+    else if(s.mode==='jump'){
+      const reach=(flight-s.air)*440
+      s.aim=Math.max(s.x-reach,Math.min(s.x+reach,x))
+    }
   })
 
   useEffect(()=>{
@@ -97,25 +100,39 @@ export function Game(controls:GameControls){
     window.addEventListener('keydown',keyDown)
     window.addEventListener('keyup',keyUp)
     document.addEventListener('visibilitychange',hide)
+    let last=performance.now()
     const stop=frames(ms=>{
+      const now=performance.now()
+      const elapsed=(now-last)/1000
+      last=now
       if(paused.current||!ms)return true
       if(s.mode==='won'&&!sparks.current.length)return true
       const secs=ms/1000
       if(s.mode==='oops'){
         fall.current+=secs
-        if(fall.current>.88)reset()
+        if(fall.current>.88){
+          const zapped=s.idle>laserDelay
+          reset()
+          // An unattended game should only cost one penalty.
+          if(zapped)pause(true)
+        }
       }else{
         const keys=held.current
         const dir=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'))
         const ticks=Math.ceil(secs*120)
         for(let i=0;i<ticks;i++){
-          if(dir&&s.mode==='jump')s.aim=Math.min(390,Math.max(10,s.x+dir*355*secs/ticks))
+          if(dir&&s.mode==='jump')s.aim=Math.min(390,Math.max(10,s.x+dir*355*(flight-s.air)))
           const before=s.stars.length
-          const event=advance(s,secs/ticks)
+          const event=advance(s,secs/ticks,elapsed/ticks)
           if(!event)continue
-          if(event==='miss'||event==='drone'||event==='spikes'){
-            banner.current={text:event==='miss'?'Try again!':event==='drone'?'Dodge the drone!':'Watch the spikes!',until:Infinity}
-            note(310,75,.34);rumble(.14,650)
+          if(event==='miss'||event==='drone'||event==='spikes'||event==='laser'){
+            const message={miss:'Try again!',drone:'Dodge the drone!',spikes:'Watch the spikes!',laser:'Zapped!'}[event]
+            const lost=before-s.stars.length
+            banner.current={text:message+(lost?'  −'+lost+' ★':''),until:Infinity}
+            if(event==='laser')note(1600,80,.35,.01,.07,'sawtooth')
+            else note(310,75,.34)
+            rumble(.14,650)
+            save()
             break
           }
           const star=s.stars.length>before
@@ -167,7 +184,7 @@ export function Game(controls:GameControls){
       {!won&&banner.current.until>s.time&&<strong className="df-banner">{banner.current.text}</strong>}
       {!won&&<div className="df-guide">
         <b>{s.level===0?'Tap the next platform to jump!':s.level===3?'Land away from the red spikes!':s.level===5?'Aim ahead of orange moving platforms!':s.level===7?'Wait for the drone to pass!':'Aim for the stars · Avoid red!'}</b>
-        <small>Drag to steer · Space to jump · ← → to steer</small>
+        <small>{ready?'⚡ Laser in '+Math.ceil(laserDelay-s.idle)+'s · Tap higher for a taller jump':'Drag to steer · Space to jump · ← → to steer'}</small>
       </div>}
     </div></div>
     {(paused.current||won)&&<section className="df-overlay">

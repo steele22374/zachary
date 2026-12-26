@@ -24,7 +24,7 @@ test('all thirty stars can be collected by aiming and timing each jump',()=>{
   }
   assert.equal(s.mode,'won')
 })
-test('a missed jump drops you back to your flag without losing or farming stars',()=>{
+test('a missed jump drops you back to your flag and lets you earn lost stars again',()=>{
   const s=begin({flag:5,stars:[]})
   assert.equal(leap(s,pad(6,flight).x),'land')
   assert.equal(leap(s,390),'miss')
@@ -34,11 +34,11 @@ test('a missed jump drops you back to your flag without losing or farming stars'
   leap(s,pad(6,flight).x)
   assert.deepEqual(s.stars,[6])
 })
-test('spikes only hurt on landing and drones can be avoided by waiting',()=>{
+test('spikes hurt on contact and drones can be avoided by waiting',()=>{
   const s=begin({flag:0,stars:[]})
   for(let i=1;i<=3;i++)leap(s,pad(i,0).x)
   const aim=pad(4,0).thorn!
-  assert.equal(leap({...s},aim),'spikes')
+  assert.equal(leap({...s,stars:[...s.stars]},aim),'spikes')
   assert.equal(leap(s,pad(4,0).x),'land')
   const outcomes=new Set<string|undefined>()
   for(let i=0;i<48;i++){
@@ -58,3 +58,49 @@ test('restores only safe flags and unique valid stars',()=>{
   }
 })
 
+test('five seconds per ledge, then a single laser penalty and checkpoint restart',()=>{
+  const s=begin({flag:5,stars:[1,2,3]})
+  advance(s,5)
+  assert.equal(s.mode,'ready')
+  assert.equal(leap(s,pad(6,s.time+flight).x),'land')
+  assert.equal(s.idle,0)
+  advance(s,.05,5)
+  assert.equal(advance(s,.01),'laser')
+  advance(s,1)
+  assert.deepEqual(s.stars,[1,2])
+  restart(s)
+  assert.equal(s.level,5)
+  assert.equal(s.idle,0)
+  assert.deepEqual(s.stars,[1,2])
+})
+test('tap distance and height control the initial jump angle',()=>{
+  function sample(x:number,y:number){
+    const s=begin(restore(null))
+    jump(s,x,y)
+    advance(s,flight/4)
+    return s
+  }
+  assert.equal(sample(100,390).x,175)
+  assert.equal(sample(300,390).x,225)
+  assert.ok(sample(100,120).y>sample(100,390).y)
+})
+test('a spike touched before landing, a drone, or a miss costs up to two stars',()=>{
+  const s=begin({flag:0,stars:[1,2,3]})
+  Object.assign(s,{level:3,x:150,y:330})
+  assert.equal(leap(s,pad(4,0).thorn!),'spikes')
+  assert.ok(s.air<flight)
+  assert.deepEqual(s.stars,[1])
+  restart(s)
+  assert.equal(leap(s,390),'miss')
+  assert.deepEqual(s.stars,[])
+  const d=begin({flag:5,stars:[2,3,4]})
+  Object.assign(d,{level:7,x:126,y:770})
+  for(let i=0;i<50;i++){
+    const attempt={...d,stars:[...d.stars],time:i*.1}
+    if(leap(attempt,222)==='drone'){
+      assert.deepEqual(attempt.stars,[2])
+      return
+    }
+  }
+  assert.fail('Expected a patrol collision')
+})

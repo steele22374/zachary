@@ -1,5 +1,5 @@
 import {memo} from 'react'
-import {drone,drones,gap,pad,top,type State} from './climb'
+import {drone,drones,gap,laserDelay,pad,top,type State} from './climb'
 
 export const skies=[
   ['#2460cd','#50d4f5','#ffedb1'],['#7137cc','#ff8183','#ffdd6c'],
@@ -103,6 +103,16 @@ export function Tower({s,fall}:{s:State,fall:number}){
     {Array.from({length:Math.min(top,s.level+5)-low+1},(_,i)=><Platform key={i+low} n={i+low} s={s}/>)}
     {s.mode==='ready'&&s.level>0&&Math.abs(s.camera-s.y)>1&&
       <ellipse cx={s.x} cy={y} rx={80-Math.min(74,Math.abs(s.camera-s.y))} ry="10" fill="none" stroke="#fff" strokeWidth="4" opacity={Math.min(1,Math.abs(s.camera-s.y)/14)}/>}
+    {s.mode==='ready'&&s.idle>=laserDelay-2&&<g transform={'translate('+s.x+' '+(y-21)+')'}>
+      <path d="M0 -520V-33" stroke="#ff2859" strokeWidth="3" strokeDasharray="9 6"/>
+      <circle r={33+(laserDelay-s.idle)*9} fill="none" stroke="#ff164c" strokeWidth="4" strokeDasharray="15 6"/>
+      <path d="M-42 0H-26M42 0H26M0 -42V-26M0 42V26" stroke="#fff" strokeWidth="3"/>
+    </g>}
+    {s.mode==='oops'&&s.idle>laserDelay&&fall<.46&&<g opacity={1-fall/.46}>
+      {[36,16,6].map((width,i)=><line key={width} x1={s.x} x2={s.x} y1="0" y2={y}
+        stroke={['#ff174c66','#ff174c','#fff'][i]} strokeWidth={width}/>)}
+      <circle cx={s.x} cy={y-20} r={16+fall*180} fill="none" stroke="#fff589" strokeWidth="7"/>
+    </g>}
     {s.mode==='jump'&&[1,2,3,4].map(i=><circle key={i} cx={s.x+Math.sin(s.time*12+i)*5} cy={y+i*7} r={9-i} fill={['#fff5c0','#ffaa40','#ff4774','#a46dff','#50eeff'][i]} opacity={1-i*.18}/>)}
     <g transform={'translate('+s.x+' '+(y+fall*fall*240)+') rotate('+(fall?fall*280:s.mode==='jump'?Math.sign(s.aim-s.x)*10:0)+')'}>
       <g transform={'scale(1 '+(s.mode==='ready'?1+.026*Math.sin(s.time*6):1)+')'}><Bot flying={s.mode==='jump'}/></g>
