@@ -2,6 +2,7 @@ export const zones=['Cloud City','Sunset Peaks','Neon Canyon','Aurora Bay','Mete
 export const top=30
 export const gap=110
 export const flight=.8
+export const laserDelay=5
 export const checkpoint=(n:number)=>n-n%5
 export const origin=[200,100,245,150,285,175,286,126,222,104,215,310,163,270,112,205,96,246,140,288,196,92,234,119,264,178,285,125,242,108,200]
 export const moving=new Set([6,9,11,14,17,19,21,23,26,28])
@@ -11,10 +12,10 @@ export function pad(n:number,t:number){
   const lift=moving.has(n)
   const x=origin[n]+(lift?Math.sin(t*(1.2+n*.024)+n)*32:0)
   const width=n%5===0?162:lift?104:spiky.has(n)?124:116
-  const thorn=spiky.has(n)?x+(n%2?1:-1)*(width/2-18):null
+  const thorn=spiky.has(n)?x+Math.sign(origin[n]-origin[n-1])*(width/2-18):null
   return {x,width,thorn,lift}
 }
-// Patrol the gap above the departure ledge. Waiting on a platform is always safe.
+// Patrol the gap above the departure ledge.
 export function drone(n:number,t:number){
   return 200+159*Math.sin(1.55*t+n)
 }
@@ -30,42 +31,54 @@ export function restore(raw:string|null):Save{
 }
 export function begin(save:Save){
   return {level:save.flag,stars:[...save.stars],x:origin[save.flag],y:save.flag*gap,time:0,
-    air:0,aim:0,offset:0,camera:save.flag*gap,mode:'ready' as 'ready'|'jump'|'oops'|'won'}
+    idle:0,arc:92,air:0,aim:0,offset:0,camera:save.flag*gap,mode:'ready' as 'ready'|'jump'|'oops'|'won'}
 }
 export type State=ReturnType<typeof begin>
-export function jump(s:State,aim:number){
+export function jump(s:State,aim:number,tapY=390){
   if(s.mode!=='ready')return
+  // Horizontal distance sets launch speed. Higher taps give a steeper arc.
+  s.arc=Math.max(64,Math.min(124,92+(390-tapY)*.18))
+  s.idle=0
   s.aim=aim;s.air=0;s.mode='jump'
 }
 export function restart(s:State){
   Object.assign(s,begin({flag:checkpoint(s.level),stars:s.stars}))
 }
-export function advance(s:State,dt:number){
+function die<T extends 'laser'|'drone'|'spikes'|'miss'>(s:State,cause:T){
+  s.mode='oops'
+  s.stars.splice(-2)
+  return cause
+}
+export function advance(s:State,dt:number,elapsed=dt){
   if(s.mode==='oops'||s.mode==='won')return
   s.time+=dt
   s.camera+=(s.level*gap-s.camera)*(1-Math.exp(-11*dt))
   if(s.mode==='ready'){
     s.x=pad(s.level,s.time).x+s.offset
+    s.idle+=elapsed
+    if(s.idle>laserDelay)return die(s,'laser')
     return
   }
   const next=s.level+1
+  const remaining=flight-s.air
   s.air=Math.min(flight,s.air+dt)
   const u=s.air/flight
-  s.x+=Math.max(-355*dt,Math.min(355*dt,s.aim-s.x))
-  s.y=s.level*gap+gap*u+4*92*u*(1-u)
+  s.x+=(s.aim-s.x)*Math.min(1,dt/remaining)
+  s.y=s.level*gap+gap*u+4*s.arc*u*(1-u)
   const target=pad(next,s.time)
-  if(drones.has(next)&&Math.hypot(s.x-drone(next,s.time),s.y+19-(s.level*gap+74))<30){
-    s.mode='oops'
-    return 'drone'
-  }
-  if(u>.9&&target.thorn!==null&&Math.abs(s.x-target.thorn)<22&&Math.abs(s.y-next*gap)<17){
-    s.mode='oops'
-    return 'spikes'
+  // The bot can touch a higher hazard at the peak, or a spike at takeoff.
+  // Platforms themselves stay pass-through until landing.
+  for(let n=s.level;n<=Math.min(top,next+1);n++){
+    if(n>s.level&&drones.has(n)&&Math.abs(s.x-drone(n,s.time))<36&&Math.abs(s.y+20-(n*gap-36))<31)
+      return die(s,'drone')
+    if(spiky.has(n)&&s.y<n*gap+22&&s.y+40>n*gap){
+      const thorn=pad(n,s.time).thorn
+      if(thorn!==null&&Math.abs(s.x-thorn)<33)return die(s,'spikes')
+    }
   }
   if(u<1)return
   if(Math.abs(s.x-target.x)>target.width/2+4){
-    s.mode='oops'
-    return 'miss'
+    return die(s,'miss')
   }
   s.level=next;s.offset=s.x-target.x
   s.mode=next===top?'won':'ready'
