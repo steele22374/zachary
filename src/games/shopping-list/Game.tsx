@@ -1,16 +1,25 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import type {GameControls} from '../../shared/types'
 import {SoundButton} from '../../shared/SoundButton'
+import {deviceName} from '../../shared/Device'
 import {Icon} from '../../shared/Icons'
 import {chime,note} from '../../shared/audio'
 import {frames} from '../../engine/input'
-import {changePieces,cash,money,price,receipt,aisle,entrance,icon,name,pick,route,shelves,start,visit,type Pos} from './store'
+import {nextStage,camera,stride,changePieces,cash,money,price,receipt,aisle,entrance,icon,name,pick,route,shelves,start,visit,type Pos} from './store'
 import {Cart} from './Shopper'
 import './store.css'
 export {Cover} from './Shopper'
 
 const register=shelves.length
-function Shop({stock,basket,open}:{stock:string[][],basket:string[],open:(n:number)=>void}){
+function savedStage(key:string){
+  try{
+    const value=Number(localStorage.getItem(key))
+    if(value===1||value===2)return value
+  }catch{/* Private browsing can disable saves. */}
+  return 0
+}
+function Shop({stage,stock,basket,open}:{stage:number,stock:string[][],basket:string[],open:(n:number)=>void}){
+  const world=useRef<HTMLDivElement>(null)
   const shopper=useRef<SVGGElement>(null)
   const facing=useRef(0)
   const pos=useRef<Pos>(start)
@@ -25,6 +34,7 @@ function Shop({stock,basket,open}:{stock:string[][],basket:string[],open:(n:numb
       if(d<=speed){pos.current=q;path.shift()}
       else pos.current={x:p.x+(q.x-p.x)*speed/d,y:p.y+(q.y-p.y)*speed/d}
       const {x,y}=pos.current
+      if(world.current)world.current.style.transform='translateX('+(-camera(x,stage)/4.2)+'%)'
       if(d)facing.current=Math.atan2(q.x-p.x,p.y-q.y)*180/Math.PI
       if(!path.length&&trip.shelf!==undefined)facing.current=trip.shelf===register?180:0
       shopper.current?.setAttribute('transform','translate('+x+' '+y+') rotate('+facing.current+')')
@@ -33,29 +43,41 @@ function Shop({stock,basket,open}:{stock:string[][],basket:string[],open:(n:numb
       if(trip.shelf!==undefined){open(trip.shelf)}
       return false
     })
-  },[trip,open])
+  },[trip,open,stage])
+  function travel(direction:number){
+    const row=Math.max(1,Math.min(3,Math.round((pos.current.y-28)/156)))
+    go({dest:{x:start.x+direction*stride,y:28+row*156}})
+  }
   return <div className="sl-map" onClick={e=>{
     const r=e.currentTarget.getBoundingClientRect()
-    go({dest:aisle({x:(e.clientX-r.left)*420/r.width,y:(e.clientY-r.top)*590/r.height})})
+    go({dest:aisle({x:(e.clientX-r.left)*420/r.width+camera(pos.current.x,stage),y:Math.max(stage?80:0,(e.clientY-r.top)*590/r.height)},stage)})
   }}>
-    {shelves.map(([label,color],i)=><button key={label} className="sl-unit" aria-label={label}
-      style={{'--paint':color,left:i%2?'56.43%':'12.14%',top:(53+156*Math.floor(i/2))/5.9+'%'} as CSSProperties}
+    <div className="sl-world" ref={world}>
+    {shelves.slice(0,stock.length).map(([label,color],i)=><button key={label} className="sl-unit" aria-label={label}
+      style={{'--paint':color,left:(entrance(i).x-66)/4.2+'%',top:(entrance(i).y-131)/5.9+'%'} as CSSProperties}
       onClick={e=>{e.stopPropagation();go({dest:entrance(i),shelf:i})}}>
       <b>{label}</b>
       {[0,1].map(k=><span key={k}>{stock[i].slice(k*4,k*4+4).map(icon).join('')}</span>)}
     </button>)}
-    <button className={'sl-counter'+(basket.length===stock.length?' sl-ready':'')} onClick={e=>{
-      e.stopPropagation();go({dest:start,shelf:register})
-    }} aria-label="Checkout"><span>🧾</span> Checkout <span>💵</span></button>
     <svg viewBox="0 0 420 590" className="sl-walker" aria-hidden="true">
       {trip&&<ellipse cx={trip.dest.x} cy={trip.dest.y} rx="20" ry="8" fill="#fff8" stroke="#208375" strokeDasharray="5 3" strokeWidth="3"/>}
       <g ref={shopper} transform="translate(210 496)"><Cart items={basket.map(icon)} walking={!!trip}/></g>
     </svg>
+    </div>
+    <button className={'sl-counter'+(basket.length===6?' sl-ready':'')} onClick={e=>{
+      e.stopPropagation();go({dest:start,shelf:register})
+    }} aria-label="Checkout"><span>🧾</span> Checkout <span>💵</span></button>
+    {stage>0&&<nav className="sl-nav" aria-label="Walk to aisles" onClick={e=>e.stopPropagation()}>
+      <button onClick={()=>travel(-1)}>← Left</button>
+      <button onClick={()=>travel(0)}>Middle</button>
+      {stage===2&&<button onClick={()=>travel(1)}>Right →</button>}
+    </nav>}
   </div>
 }
 
 export function Game(controls:GameControls){
-  const [{list,stock},setTrip]=useState(()=>visit())
+  const [key]=useState(()=>'shopping-list-expansion-'+deviceName())
+  const [{list,stock,stage},setTrip]=useState(()=>visit(undefined,savedStage(key)))
   const [basket,put]=useState<string[]>([])
   const [shelf,open]=useState<number|null>(null)
   const [hint,say]=useState('')
@@ -65,6 +87,7 @@ export function Game(controls:GameControls){
   const {total,change}=receipt(basket)
   function pay(){
     if(!ready||done||change<0)return
+    try{localStorage.setItem(key,String(Math.max(savedStage(key),nextStage(stage))))}catch{/* Keep the upgrade in memory. */}
     paid(true)
     note(840,1320,.14);chime(3,.24);chime(3,.65)
   }
@@ -85,7 +108,7 @@ export function Game(controls:GameControls){
       </aside>
       <section className="sl-play">
         <div className="sl-room" hidden={shelf!==null}>
-          <Shop key={round} stock={stock} basket={basket} open={open}/>
+          <Shop key={round} stage={stage} stock={stock} basket={basket} open={open}/>
         </div>
         {shelf===register&&<section className="sl-receipt">
           <h2>🧾 Checkout</h2>
@@ -103,7 +126,7 @@ export function Game(controls:GameControls){
             </button>)}
           </div>
         </div>}
-        {shelf!==register&&<footer aria-live="polite">{hint||(shelf===null?'Tap the floor to walk or a shelf to look closer.':'Tap something on your list!')}</footer>}
+        {shelf!==register&&<footer aria-live="polite">{hint||(shelf===null?(stage?'Tap an arrow to explore more shelves!':'Tap the floor to walk or a shelf to look closer.'):'Tap something on your list!')}</footer>}
       </section>
     </div>
     {done&&<section className="sl-win" role="dialog" aria-label="Shopping complete">
@@ -113,7 +136,8 @@ export function Game(controls:GameControls){
         <b className="sl-change">Your change is {money(change)}</b>
         <p className="sl-pieces">{changePieces(change).map((v,i)=><span key={i} className={v<100?"sl-coin":""}>{v<100?v+"¢":"$"+v/100}</span>)}</p>
         <p>{list.map(icon).join(' ')}</p>
-        <button onClick={()=>{paid(false);setTrip(visit(stock));put([]);say('');open(null);reset(n=>n+1)}}>New shopping list</button>
+        {stage<2&&<p className="sl-unlock">✨ Three new shelves on the {stage===0?'left':'right'}!</p>}
+        <button onClick={()=>{paid(false);setTrip(visit(stock,nextStage(stage)));put([]);say('');open(null);reset(n=>n+1)}}>New shopping list</button>
         <a href="#hub">Back to games</a>
       </div>
     </section>}
