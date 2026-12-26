@@ -5,8 +5,9 @@ import {deviceName} from '../../shared/Device'
 import type {GameControls} from '../../shared/types'
 import {chime,note} from '../../shared/audio'
 import {point,useDrag} from '../../engine/input'
+import {PictureBook} from './PictureBook'
 import {Pet} from './Pet'
-import {blank,choices,colors,finish,grade,pets,request,restore,sections,spots,steps,stroke,type Visit} from './salon'
+import {blank,choices,colors,finish,grade,pets,request,restore,sections,spots,steps,stroke,type Book} from './salon'
 import './salon.css'
 
 const fresh=()=>spots.map(()=>0)
@@ -38,13 +39,11 @@ export function Game(controls:GameControls){
   const [look,setLook]=useState(blank)
   const [wish,setWish]=useState(()=>request())
   const [slot,select]=useState(0)
-  const [photo,setPhoto]=useState<Visit>()
+  const [id,setId]=useState(book.queue[0])
   const [saved,setSaved]=useState(true)
-  const album=useRef<HTMLDialogElement>(null)
   const previous=useRef<number[]>([])
   const pass=useRef(0)
   const finished=mode==='show'
-  const id=finished?book.photos[0].id:book.queue[0]
   const [name,species]=pets[id]
   const step=Math.min(...care)
   const clean=step===steps.length
@@ -78,23 +77,28 @@ export function Game(controls:GameControls){
     setLook(look.map((l,i)=>i===slot?{item,color}:l))
     note(520,800,.12)
   }
+  function persist(updated:Book){
+    try{localStorage.setItem(key,JSON.stringify(updated));setSaved(true)}
+    catch{setSaved(false);return false}
+    setBook(updated)
+    return true
+  }
   function judge(){
     if(finished)return
     const updated=finish(book,{id,look,wish,care,points:score.points})
-    setBook(updated)
-    try{localStorage.setItem(key,JSON.stringify(updated));setSaved(true)}catch{setSaved(false)}
+    if(!persist(updated))setBook(updated)
     setMode('show')
     chime(score.stars)
   }
   function next(){
-    setCare(fresh());setLook(blank());setWish(request());setMode('care')
+    setId(book.queue[0]);setCare(fresh());setLook(blank());setWish(request());setMode('care')
   }
   return <main className="ca-game">
     <header>
       <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
       <h1>Clean the Animals</h1>
       <strong className="ca-money">${book.cash}</strong>
-      <button className="ca-book" onClick={()=>{setPhoto(undefined);album.current?.showModal()}}>📖 Looks {book.photos.length}/{pets.length}</button>
+      <PictureBook book={book} persist={persist} current={{id,look,care}}/>
       <SoundButton {...controls}/>
     </header>
     <div className="ca-layout">
@@ -153,13 +157,5 @@ export function Game(controls:GameControls){
         {!saved&&<small>Storage full. This visit is only saved until you reload.</small>}
       </section>
     </div>
-    <dialog className="ca-album" ref={album}>
-      <button className="ca-close" aria-label="Close album" onClick={()=>album.current?.close()}>×</button>
-      <h2>Salon lookbook</h2>
-      <p>Visits: {book.visits} · Animals: {book.photos.length}/{pets.length}</p>
-      {photo?<><Pet {...photo}/><h3>{pets[photo.id][0]} · {photo.points}/100</h3><button className="ca-primary" onClick={()=>setPhoto(undefined)}>All looks</button></>:
-        book.photos.length?<div>{book.photos.map(v=><button key={v.id} onClick={()=>setPhoto(v)}><Pet {...v}/>{pets[v.id][0]} · {v.points}</button>)}</div>:
-        <p>Finish a visit to save your first look! Your latest look for each animal goes here.</p>}
-    </dialog>
   </main>
 }

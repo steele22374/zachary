@@ -6,7 +6,7 @@ import { seen } from './activity.mjs'
 import { nickname } from './nickname.mjs'
 import { fingerprint } from './device.mjs'
 
-const games=['dream-house','frosty']
+const games=['dream-house','frosty','clean-the-animals']
 const random=()=>crypto.randomUUID().replaceAll('-','')
 function check(ok) { if(!ok) throw Error('Invalid picture') }
 function index(n,max){check(Number.isInteger(n)&&n>=0&&n<max);return n}
@@ -24,6 +24,15 @@ function room(r){
 export function clean(game,p){
   const taken=p.taken
   check(Number.isSafeInteger(taken) && taken>0 && taken<8640000000000000)
+  if(game==='clean-the-animals'){
+    check(Array.isArray(p.care)&&p.care.length===6&&Array.isArray(p.look)&&p.look.length===4)
+    const care=p.care.map(n=>index(n,5))
+    const look=p.look.map(({item,color})=>{
+      check(Number.isInteger(item)&&item>=-1&&item<5)
+      return {item,color:item<0?0:index(color,6)}
+    })
+    return {taken,id:index(p.id,16),look,care}
+  }
   if(game==='frosty'){
     check(Array.isArray(p.radii)&&p.radii.length===3&&p.radii.every(n=>Number.isFinite(n)&&n>=19&&n<=65))
     const outfit={},tints={}
