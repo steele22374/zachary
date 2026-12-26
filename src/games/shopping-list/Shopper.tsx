@@ -24,3 +24,28 @@ export function Cover(){
     <g transform="translate(139 177) scale(2.7)"><Shopper/></g>
   </svg>
 }
+
+// Faces north. Rotate the cart and its driver together at aisle turns.
+export function Cart({items,walking}:{items:string[],walking:boolean}){
+  return <g className={walking?'sl-rolling':''} stroke="#473043" strokeWidth="1.5" strokeLinejoin="round">
+    <rect x="-14" y="-23" width="32" height="51" rx="12" fill="#155645" stroke="none" opacity=".2"/>
+    {[-1,1].map(d=><g key={d} transform={'scale('+d+' 1)'}>
+      <rect x="12" y="-23" width="4" height="9" rx="2" fill="#4a506b"/>
+      <rect x="13" y="-10" width="4" height="9" rx="2" fill="#4a506b"/>
+      <rect className={d===1?'sl-foot-a':'sl-foot-b'} x="3" y="13" width="8" height="13" rx="4" fill="#fff4c7"/>
+    </g>)}
+    <path d="M-13 -26H13L15 -2H-15Z" fill="#94e6e1"/>
+    <path d="M-10 -21H10M-11 -15H11M-11 -9H11M0 -24V-4M-7 -24V-4M7 -24V-4" stroke="#3da6ab"/>
+    {items.map((icon,i)=><text key={icon} x={i%3*8-8} y={-16+Math.floor(i/3)*10} fontSize="10" textAnchor="middle" stroke="none">{icon}</text>)}
+    <path d="M-16 0H16" stroke="#415568" strokeWidth="5" strokeLinecap="round"/>
+    <rect x="-14" y="6" width="28" height="17" fill="#ed5183" rx="8"/>
+    {[-1,1].map(d=><g key={d} transform={'scale('+d+' 1)'}>
+      <path d="M12 12L12 1" stroke="#ffcp99" strokeWidth="5"/>
+      <circle cx="12" cy="0" r="3.5" fill="#ffcf99"/>
+      <circle cx="12" cy="17" r="6" fill="#904737"/>
+    </g>)}
+    <circle cy="12" r="12" fill="#ffcd94"/>
+    <path d="M-12 12Q-2 10 1 4Q4 9 12 11A12 12 0 1 1 -12 12" fill="#854533"/>
+    <path d="M0 19L-7 15V23L0 20L7 23V15Z" fill="#ff86b6"/>
+  </g>
+}

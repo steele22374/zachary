@@ -1,10 +1,16 @@
 export const shelves=[
-  ['Fruit','#cb4255','🍎 Apple','🍐 Pear','🍌 Banana','🍇 Grapes','🍉 Melon','🍓 Strawberry','🍒 Cherries','🍍 Pineapple','🍊 Orange'],
-  ['Veggies','#34874d','🥕 Carrot','🌽 Corn','🥦 Broccoli','🥔 Potato','🥒 Cucumber','🍆 Eggplant','🧅 Onion','🫑 Pepper','🍅 Tomato'],
-  ['Bakery','#a75828','🥐 Croissant','🍞 Bread','🥯 Bagel','🥖 Baguette','🧁 Cupcake','🍩 Donut','🥨 Pretzel','🍪 Cookie','🥧 Pie'],
-  ['Coolers','#3276ad','🥛 Milk','🧈 Butter','🧀 Cheese','🥚 Egg','🍦 Ice cream','🧃 Juice','🧊 Ice','🥤 Soda','🍮 Pudding'],
-  ['Pantry','#8650a5','🍯 Honey','🥫 Soup','🍚 Rice','🧂 Salt','🍝 Pasta','🍿 Popcorn','🍫 Chocolate','🥜 Peanuts','🍬 Candy'],
-  ['Home','#13837e','🧼 Soap','🧽 Sponge','🧻 Paper roll','🪥 Toothbrush','🧹 Broom','🪣 Bucket','🧴 Lotion','🧦 Socks','🌷 Tulip']
+  ['Fruit','#cb4255','🍎 Apple','🍐 Pear','🍌 Banana','🍇 Grapes','🍉 Melon','🍓 Strawberry','🍒 Cherries','🍍 Pineapple','🍊 Orange',
+    '🥝 Kiwi','🥭 Mango','🫐 Blueberries','🍑 Peach','🍋 Lemon','🥥 Coconut'],
+  ['Veggies','#34874d','🥕 Carrot','🌽 Corn','🥦 Broccoli','🥔 Potato','🥒 Cucumber','🍆 Eggplant','🧅 Onion','🫑 Pepper','🍅 Tomato',
+    '🧄 Garlic','🥬 Lettuce','🍠 Sweet potato','🍄 Mushroom','🥑 Avocado','🫛 Peas'],
+  ['Bakery','#a75828','🥐 Croissant','🍞 Bread','🥯 Bagel','🥖 Baguette','🧁 Cupcake','🍩 Donut','🥨 Pretzel','🍪 Cookie','🥧 Pie',
+    '🥞 Pancakes','🧇 Waffle','🍰 Cake','🥮 Mooncake','🍕 Pizza','🥪 Sandwich'],
+  ['Coolers','#3276ad','🥛 Milk','🧈 Butter','🧀 Cheese','🥚 Egg','🍦 Ice cream','🧃 Juice','🧊 Ice','🥤 Soda','🍮 Pudding',
+    '🥓 Bacon','🍗 Chicken','🐟 Fish','🍤 Shrimp','🥗 Salad','🍨 Sundae'],
+  ['Pantry','#8650a5','🍯 Honey','🥫 Soup','🍚 Rice','🧂 Salt','🍝 Pasta','🍿 Popcorn','🍫 Chocolate','🥜 Peanuts','🍬 Candy',
+    '🫘 Beans','🫖 Tea','☕ Coffee','🥣 Cereal','🍜 Noodles','🫒 Olives'],
+  ['Home','#13837e','🧼 Soap','🧽 Sponge','🧻 Paper roll','🪥 Toothbrush','🧹 Broom','🪣 Bucket','🧴 Lotion','🧦 Socks','🌷 Tulip',
+    '🕯️ Candle','🧸 Teddy bear','📓 Notebook','✏️ Pencil','✂️ Scissors','🧵 Thread']
 ]
 export const icon=(item:string)=>item.split(' ')[0]
 export const name=(item:string)=>item.slice(item.indexOf(' ')+1)
@@ -16,8 +22,23 @@ export function shuffled<T>(items:T[]){
   }
   return out
 }
-export function visit(){
-  const stock=shelves.map(row=>shuffled(row.slice(2)))
+// Cents keep the receipt exact. Even the most expensive six items fit a $20 bill.
+export const cash=2000
+const prices=new Map(shelves.flatMap(row=>row.slice(2).map((item,i)=>
+  [item,[150,125,75,250,300,225,275,325,100,175,200,250,125,300,200][i]] as const)))
+export const price=(item:string)=>prices.get(item)!
+export const money=(cents:number)=>'$'+(cents/100).toFixed(2)
+export function receipt(basket:string[]){
+  const total=basket.reduce((sum,item)=>sum+price(item),0)
+  return {total,change:cash-total}
+}
+export function visit(previous?:string[][]){
+  const stock=shelves.map((row,i)=>{
+    const pool=row.slice(2)
+    if(!previous)return shuffled(pool).slice(0,9)
+    const fresh=shuffled(pool.filter(item=>!previous[i].includes(item)))
+    return shuffled([...fresh.slice(0,4),...shuffled(previous[i]).slice(0,5)])
+  })
   return {stock,list:shuffled(stock.map(row=>row[Math.floor(Math.random()*row.length)]))}
 }
 export function pick(list:string[],basket:string[],item:string){
@@ -46,4 +67,11 @@ export function route(a:Pos,b:Pos){
   if(rows.includes(a.y)&&cols.includes(b.x))paths.push([{x:b.x,y:a.y},b])
   const length=(path:Pos[])=>path.reduce((d,p,i)=>d+Math.hypot(p.x-(path[i-1]||a).x,p.y-(path[i-1]||a).y),0)
   return paths.sort((p,q)=>length(p)-length(q))[0]
+}
+export function changePieces(cents:number){
+  const pieces:number[]=[]
+  for(const value of [1000,500,100,25,10,5,1]){
+    while(cents>=value){pieces.push(value);cents-=value}
+  }
+  return pieces
 }
