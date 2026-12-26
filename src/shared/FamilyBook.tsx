@@ -4,7 +4,7 @@ import { studio, studioPopup } from '../menu/studio'
 import './family.css'
 
 type Entry<T> = { id:string, cursor:number, mine:number, author:string, photo:T }
-type Game = 'dream-house'|'frosty'
+type Game = 'dream-house'|'frosty'|'clean-the-animals'
 
 
 export function FamilyBook<T>({game,photo,Print,read,back}:{

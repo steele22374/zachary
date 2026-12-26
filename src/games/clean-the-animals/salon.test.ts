@@ -62,3 +62,32 @@ test('pay, next client and latest looks survive reload and a complete rotation',
   assert.equal(book.cash,17*60)
   assert.equal(book.visits,17)
 })
+
+import {snapshot,savePicture,removePicture,readPicture} from './salon.ts'
+test('multiple styles, duplicate prevention, judging and deletion preserve the queue and pay',()=>{
+  const base=restore(null)
+  const visit={id:0,care:groomed,look:blank(),wish,points:60}
+  const one=savePicture(base,snapshot(visit))
+  assert.equal(savePicture(one,snapshot(visit)),one)
+  const other=blank()
+  other[1]={item:2,color:4}
+  const two=savePicture(one,snapshot({...visit,look:other}))
+  const judged=finish(two,visit)
+  assert.equal(judged.photos.length,2)
+  assert.equal(judged.photos[0].points,60)
+  const after=removePicture(judged,judged.photos[0])
+  assert.equal(after.cash,60)
+  assert.deepEqual(after.queue,judged.queue)
+  assert.deepEqual(restore(JSON.stringify(after)).photos[0].look,other)
+})
+test('legacy looks migrate and family copies exclude requests and earnings',()=>{
+  const visit={id:0,care:groomed,look:blank(),wish,points:60}
+  const old=restore(JSON.stringify({...restore(null),photos:[visit]}))
+  const photo=old.photos[0]
+  assert.ok(photo.taken>0)
+  assert.equal(photo.points,60)
+  const copy=readPicture(JSON.stringify([photo]))
+  assert.equal(copy.points,undefined)
+  assert.throws(()=>readPicture(JSON.stringify([{...photo,id:19}])))
+  assert.throws(()=>readPicture(JSON.stringify([{...photo,care:[1]}])))
+})

@@ -70,9 +70,10 @@ svg.ca-pet {display:block;width:100%;height:auto;overflow:visible;pointer-events
 .ca-album {border:3px solid var(--plum);border-radius:24px;background:#fff6e2;color:inherit;width:min(580px,94vw);max-height:90dvh;padding:22px}
 .ca-album::backdrop {background:#36193699}
 .ca-album .ca-close {float:right;width:44px;font-size:26px}
-.ca-album>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:15px}
-.ca-album>div button {font-size:15px;background:#d5f8ed}
-.ca-album>.ca-pet {max-height:50dvh}
+.ca-album>.ca-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:15px}
+.ca-album>.ca-grid button {font-size:15px;background:#d5f8ed}
+.ca-print {margin:0;padding:6px;background:#d5f8ed;border-radius:12px}
+.ca-print .ca-pet {max-height:42dvh}
 @media(max-width:800px) and (orientation:portrait){
   .ca-game h1 {display:none}
   .ca-game header {gap:6px;justify-content:space-between;padding:6px 8px 9px}
@@ -101,3 +102,14 @@ svg.ca-pet {display:block;width:100%;height:auto;overflow:visible;pointer-events
 }
 @media(prefers-reduced-motion:reduce){.ca-game *,.ca-cover *{animation:none}}
 
+.ca-notice {position:fixed;top:72px;left:50%;transform:translateX(-50%);padding:10px 16px;background:#512f54;color:white;border-radius:22px;z-index:5;pointer-events:none}
+.ca-album .fb-actions button {min-width:44px}
+.ca-album .family-open {background:#9eedda;padding:8px 14px}
+.ca-album .ca-delete {background:#ffcdcf;padding:6px 12px}
+.ca-album .ca-close {margin-bottom:8px}
+.ca-album .ca-grid {clear:both}
+.ca-album button:disabled {opacity:.4}
+@media(max-width:400px){
+  .ca-game header {gap:4px;padding-inline:5px;flex-wrap:wrap}
+  .ca-game header>.circle {width:38px;height:38px}
+}

@@ -34,7 +34,7 @@ export type Look = {item:number,color:number}[]
 export const blank = ():Look=>sections.map(()=>({item:-1,color:0}))
 export type Wish = {slot:number,item:number,color:number}
 export type Visit = {id:number,look:Look,wish:Wish,care:number[],points:number}
-export type Book = {cash:number,visits:number,queue:number[],photos:Visit[]}
+export type Book = {cash:number,visits:number,queue:number[],photos:Picture[]}
 
 export function queue(last=-1,random=Math.random){
   const ids=pets.map((_,i)=>i)
@@ -60,18 +60,39 @@ export function grade(care:number[],look:Look,wish:Wish){
   const points=clean+brush+style+wishPoints
   return {clean,brush,style,match,favorite,wishPoints,points,stars:Math.ceil(points/20)}
 }
+export type Picture = {id:number,look:Look,care:number[],taken:number,points?:number}
+export function snapshot(p:Pick<Picture,'id'|'look'|'care'>,taken=Date.now(),points?:number):Picture{
+  return {id:p.id,care:p.care,look:p.look.map(({item,color})=>({item,color:item<0?0:color})),taken,points}
+}
+export function readPicture(raw:string):Picture{
+  const [p]:Picture[]=JSON.parse(raw)
+  if(!Number.isInteger(p.id)||!pets[p.id]||!Number.isSafeInteger(p.taken)||p.taken<=0||
+    !Array.isArray(p.care)||p.care.length!==spots.length||!p.care.every(n=>Number.isInteger(n)&&n>=0&&n<=4)||
+    !Array.isArray(p.look)||p.look.length!==sections.length||
+    !p.look.every(({item,color},i)=>Number.isInteger(item)&&item>=-1&&item<choices[i].length&&Number.isInteger(color)&&colors[color]))throw Error('Invalid picture')
+  return snapshot(p,p.taken)
+}
+export function savePicture(book:Book,p:Picture):Book{
+  const same=(other:Picture)=>other.id===p.id&&other.care.every((v,i)=>v===p.care[i])&&
+    other.look.every(({item,color},i)=>item===p.look[i].item&&(item<0||color===p.look[i].color))
+  const previous=book.photos.find(same)
+  if(previous&&p.points===undefined)return book
+  return {...book,photos:[p,...book.photos.filter(photo=>photo!==previous)]}
+}
+export function removePicture(book:Book,photo:Picture){
+  return {...book,photos:book.photos.filter(p=>p!==photo)}
+}
 export function finish(book:Book,visit:Visit):Book{
   const remaining=book.queue.slice(1)
-  return {cash:book.cash+visit.points,visits:book.visits+1,
-    queue:remaining.length?remaining:queue(visit.id),
-    photos:[visit,...book.photos.filter(p=>p.id!==visit.id)]}
+  return {...savePicture(book,snapshot(visit,Date.now(),visit.points)),cash:book.cash+visit.points,visits:book.visits+1,
+    queue:remaining.length?remaining:queue(visit.id)}
 }
 export function restore(value:string|null):Book{
   try{
     const b:Book=JSON.parse(value||'null')
     if(b&&Number.isSafeInteger(b.cash)&&Number.isSafeInteger(b.visits)&&
       Array.isArray(b.queue)&&b.queue.length&&b.queue.every(id=>Number.isInteger(id)&&pets[id])&&
-      Array.isArray(b.photos)&&b.photos.every(p=>pets[p.id]&&p.look.length===4&&p.look.every(l=>colors[l.color])&&p.care.length===spots.length))return b
+      Array.isArray(b.photos)&&b.photos.every(p=>pets[p.id]&&p.look.length===4&&p.look.every(l=>colors[l.color])&&p.care.length===spots.length))return {...b,photos:b.photos.map((p,i)=>snapshot(p,p.taken||Date.now()-i,p.points))}
   }catch{/* A damaged save should not prevent starting the salon. */}
   return {cash:0,visits:0,queue:queue(),photos:[]}
 }
