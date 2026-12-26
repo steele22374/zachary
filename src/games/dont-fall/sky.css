@@ -1,0 +1,62 @@
+svg.df-cover {width:100%;height:100%;display:block;object-fit:cover;overflow:hidden;background:#3185ec}
+.df-game {
+  position:fixed;inset:0;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;
+  font-family:'Fredoka Variable',sans-serif;color:white;user-select:none;-webkit-user-select:none;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.df-game::before,.df-game::after {
+ content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(circle,#ffffffad 1.4px,transparent 2px) 5px 9px/89px 137px,
+ radial-gradient(circle,#fff8 1px,transparent 1.6px) 20px 60px/127px 83px;
+}
+.df-game::after {background:linear-gradient(90deg,#15145866,transparent 32% 68%,#15145866);
+ clip-path:polygon(0 36%,8% 45%,12% 71%,20% 58%,34% 100%,65% 100%,79% 60%,87% 71%,91% 43%,100% 32%,100% 100%,0 100%)}
+.df-game header {display:flex;gap:10px;align-items:center;padding:8px max(12px,env(safe-area-inset-left)) 10px;background:#14194654;border-bottom:2px solid #ffffff38}
+.df-game h1,.df-sheet h2,.df-banner,.df-counter,.df-tip,.df-track,.df-sheet button {font:400 26px/1 'Lilita One',sans-serif}
+.df-game h1 {font-size:clamp(22px,4vw,38px);margin-right:auto;transform:rotate(-3deg);text-shadow:0 3px #181c56}
+.df-counter {padding:5px 14px;border:2px solid #bceeff;border-radius:24px;background:#252052}
+.df-counter span {color:#ffdf37}
+.df-space {flex:1;min-height:0;display:grid;place-items:center;container-type:size}
+.df-board {
+  position:relative;width:min(100cqw,64.516cqh);aspect-ratio:400/620;max-width:100%;
+  flex-shrink:1;cursor:crosshair;touch-action:none;-webkit-touch-callout:none;
+  background:#ffffff0a;box-shadow:0 0 0 2px #ffffff38,0 0 80px #18235a55;overflow:hidden;container-type:size
+}
+.df-board>svg {display:block;position:absolute;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.df-board>div,.df-board>strong {pointer-events:none}
+.df-track {position:absolute;top:1.8%;left:5%;width:90%;font-size:5cqw;text-shadow:0 2px #202450}
+.df-track>div {display:flex;justify-content:space-between}
+.df-line {margin-top:5px;background:#242352;border:2px solid #242352;border-radius:20px;overflow:hidden;height:2.5cqw}
+.df-line i {background:repeating-linear-gradient(90deg,#74ffa7 0 11cqw,#fff 11cqw 12cqw);transition:width .22s}
+.df-tip,.df-banner {position:absolute;top:48%;transform:translateX(-50%);font-size:5cqw;
+ background:#fff8da;color:#17194a;border:2px solid;border-radius:40px;padding:1.7cqw 3cqw;
+ white-space:nowrap;box-shadow:0 3px #242352;animation:df-bob .6s infinite alternate}
+.df-banner {left:50%;top:26%;font-size:6.5cqw;background:#ffe045}
+.df-guide {position:absolute;bottom:1.7%;left:2%;width:96%;padding:2cqw 0;background:#171b52d9;
+ text-align:center;border-radius:14px;font-size:4.6cqw}
+.df-guide small {display:block;font-size:3.5cqw;color:#bffaff}
+.df-overlay {position:absolute;inset:0;background:#10143899;display:grid;place-items:center;backdrop-filter:blur(4px)}
+.df-sheet {background:#fff6d9;color:#24194b;border:4px solid;border-radius:26px;box-shadow:0 7px #211a46;
+ text-align:center;width:min(90vw,350px);padding:20px;max-height:94dvh;overflow:auto}
+.df-medal {font-size:46px}
+.df-sheet h2 {font-size:36px}
+.df-sheet p {margin:10px}
+.df-sheet button {display:block;width:100%;border:3px solid;border-radius:22px;background:#88edff;margin:12px 0 4px;padding:10px 5px;box-shadow:0 4px #211a46;font-size:21px}
+.df-sheet button:first-of-type {background:#ffdd39}
+@keyframes df-bob {to{translate:0 -5px}}
+@media(max-width:550px){
+ .df-game header {gap:6px;justify-content:space-between;padding:7px 8px 10px}
+ .df-game h1 {font-size:21px}
+ .df-counter {font-size:19px;padding:5px 8px}
+ .df-game .circle {width:38px;height:38px;flex-shrink:0}
+}
+@media(max-width:360px){.df-game h1 {display:none}}
+@media(max-height:520px) and (orientation:landscape){
+ .df-game header {position:absolute;left:0;top:0;bottom:0;flex-direction:column;gap:6px;padding:5px max(6px,env(safe-area-inset-left));z-index:1}
+ .df-game h1 {display:none}
+ .df-counter {font-size:17px;padding:4px}
+ .df-medal {display:none}
+ .df-sheet {padding:12px}
+}
+@media(prefers-reduced-motion:reduce){.df-tip,.df-banner {animation:none}}
+
