@@ -47,6 +47,39 @@ export function Flowers({ variant }: { variant: number }) {
   </svg>
 }
 
+const meadowColors = [
+  ['#87deff','#fff5cf','#87dcb5','#b8ed84','#91d967'],
+  ['#ffb9d5','#ffe8ae','#c7a6eb','#adebc6','#78d6a5'],
+  ['#b9adff','#ffdfed','#9da4e6','#badf9a','#81ce8b'],
+  ['#73dfed','#fff7bf','#8ecdc7','#b3eb8f','#79d3a0'],
+  ['#ffb792','#fff3bc','#ecadb9','#c7e989','#97d56d'],
+]
+
+export function RainbowMeadow({level}:{level:number}) {
+  const [sky, glow, mountains, hills, grass] = meadowColors[level-1]
+  return <div className="egg-meadow" aria-hidden="true" style={{background:`linear-gradient(${sky}, ${glow} 36%, ${grass} 37%)`}}>
+    <svg className="egg-meadow-view" width="100%" height="100%" viewBox="0 0 1000 600" preserveAspectRatio="none">
+      <g fill="none" strokeWidth="13" opacity=".8">
+        {['#ff839f','#ffb461','#ffeb83','#77db9d','#7cc9fa','#c399f2'].map((c,i) =>
+          <path key={c} stroke={c} d={`M${164+i*13} 224 A${336-i*13} ${190-i*13} 0 0 1 ${836-i*13} 224`}/>
+        )}
+      </g>
+      <g fill="#fffdf2" opacity=".93">
+        {[112,825].map((x,i)=><g key={x} transform={`translate(${x} ${i ? 94 : 115})`}>
+          <ellipse rx="83" ry="17"/><circle cx="-34" cy="-12" r="22"/>
+          <circle cy="-20" r="32"/><circle cx="39" cy="-10" r="23"/>
+        </g>)}
+      </g>
+      <path fill={mountains} d="M0 196L87 123Q101 111 115 123L234 206L346 147Q357 140 370 147L498 213L663 124Q675 117 689 126L794 184L899 116Q913 107 927 121L1000 175V267H0Z"/>
+      <path fill="#fffaf0" d="M56 149L87 123Q101 111 115 123L152 149L120 140L101 152L81 140ZM626 144L663 124Q675 117 689 126L723 145L690 139L671 150L655 137ZM863 139L899 116Q913 107 927 121L956 143L924 135L906 148L887 133Z"/>
+      <path fill={hills} d="M0 191Q156 144 348 204T700 190Q862 145 1000 195V340H0Z"/>
+      <path fill={grass} d="M0 225Q200 184 416 222T790 220Q910 198 1000 219V600H0Z"/>
+      <path fill="#fff6a2" opacity=".18" d="M0 295Q244 238 475 303T1000 278V345Q760 404 480 337T0 359ZM0 485Q256 417 502 488T1000 457V528Q730 580 471 516T0 551Z"/>
+    </svg>
+    <div className="egg-meadow-specks"/>
+  </div>
+}
+
 export function Garden() {
   return <div className="egg-garden" aria-hidden="true">
     <svg viewBox="0 0 1000 550" preserveAspectRatio="none" className="egg-hills">
