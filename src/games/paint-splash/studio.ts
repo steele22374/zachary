@@ -1,4 +1,4 @@
-import {tapTarget,region,width,height,type Pen,type Point} from './paint'
+import {stamps,isStamp,tapTarget,region,width,height,type Pen,type Point} from './paint'
 import {allPages} from './pages'
 
 function layer(canvas=document.createElement('canvas')){
@@ -66,20 +66,29 @@ export function studio(canvas:HTMLCanvasElement,overlay:HTMLCanvasElement){
     const w=Math.ceil(Math.abs(last.x-p.x)+pad*2+2),h=Math.ceil(Math.abs(last.y-p.y)+pad*2+2)
     if(clipped)ctx.clearRect(x,y,w,h)
     ctx.strokeStyle=ctx.fillStyle=tool==='Eraser'?'white':color
-    ctx.lineWidth=size
-    ctx.beginPath()
-    ctx.moveTo(last.x,last.y)
-    ctx.lineTo(p.x,p.y)
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.arc(p.x,p.y,size/2,0,Math.PI*2)
-    ctx.fill()
-    if(tool==='Splash'){
-      for(let i=0;i<13;i++){
-        const angle=Math.random()*Math.PI*2,r=size*(.38+Math.random()*1.25)
-        ctx.beginPath()
-        ctx.arc(p.x+Math.sin(angle)*r,p.y+Math.cos(angle)*r,size*(.04+.14*Math.random()),0,Math.PI*2)
-        ctx.fill()
+    if(isStamp(tool)){
+      ctx.save()
+      ctx.translate(p.x,p.y)
+      const scale=(size+16)/100
+      ctx.scale(scale,scale)
+      ctx.fill(new Path2D(stamps[tool]),'evenodd')
+      ctx.restore()
+    }else{
+      ctx.lineWidth=size
+      ctx.beginPath()
+      ctx.moveTo(last.x,last.y)
+      ctx.lineTo(p.x,p.y)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(p.x,p.y,size/2,0,Math.PI*2)
+      ctx.fill()
+      if(tool==='Splash'){
+        for(let i=0;i<13;i++){
+          const angle=Math.random()*Math.PI*2,r=size*(.38+Math.random()*1.25)
+          ctx.beginPath()
+          ctx.arc(p.x+Math.sin(angle)*r,p.y+Math.cos(angle)*r,size*(.04+.14*Math.random()),0,Math.PI*2)
+          ctx.fill()
+        }
       }
     }
     if(clipped){
