@@ -38,20 +38,27 @@ export function hint(board:Board){
   return []
 }
 
-// Move each survivor down its own column without filling the top.
+// Compact down, then move entire columns right. Offsets are indexed by
+// destination so the renderer can animate each survivor from its old cell.
 export function settle(board:Board){
   const tiles=board.map(()=>empty)
   const distance=board.map(()=>0)
-  for(let x=0;x<size;x++){
-    let target=board.length-size+x
-    for(let i=target;i>=0;i-=size){
-      if(board[i]===empty)continue
-      tiles[target]=board[i]
-      distance[target]=(target-i)/size
-      target-=size
+  const shift=board.map(()=>0)
+  let dest=size-1
+  for(let x=size-1;x>=0;x--){
+    let row=size-1
+    for(let y=size-1;y>=0;y--){
+      const tile=board[y*size+x]
+      if(tile===empty)continue
+      const target=row*size+dest
+      tiles[target]=tile
+      distance[target]=row-y
+      shift[target]=dest-x
+      row--
     }
+    if(row<size-1)dest--
   }
-  return {tiles,distance}
+  return {tiles,distance,shift}
 }
 
 // Try the existing spaces first. Sparse endgames sometimes have no adjacent line left.
