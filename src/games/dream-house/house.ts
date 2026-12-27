@@ -57,20 +57,58 @@ export const starter: House = {
   columns: [[rooms[0]], [rooms[1]], []], outside:false, siding:0, roof:6, door:4, roofStyle:0, windows:0, yard:0,
 }
 
-const homes:Record<HomeType,[number,number,number,number,string]>={
-  Classic:[0,6,4,0,'Empty room'],
-  'Tree house':[9,3,2,0,'Fairy garden'],
-  Underground:[1,4,9,2,'Crystal cave'],
-  'Moon base':[8,5,6,1,'Moon base'],
-  Underwater:[4,7,6,1,'Underwater']
+const homes:Record<HomeType,[number,number,number,number]>={
+  Classic:[0,6,4,0],
+  'Tree house':[9,3,2,0],
+  Underground:[1,4,9,2],
+  'Moon base':[8,5,6,1],
+  Underwater:[4,7,6,1]
 }
 
-export function newHouse(theme:HomeType):House{
-  const [siding,roof,door,windows,name]=homes[theme]
-  const first=name==='Crystal cave'
-    ?room(name,10,11,3,piece('Crystal',60,114,108,4),piece('Treasure',151,133,92,2),piece('Dragon',232,110,126,3))
-    :rooms.find(r=>r.name===name)!
-  return {...starter,theme:theme==='Classic'?undefined:theme,siding,roof,door,windows,columns:[[],[first],[]]}
+// The three saved style slots also select the terrain and building silhouette.
+export const plans={
+  Classic:['Peak','Castle','Cloud'],
+  'Tree house':['Canopy camp','Acorn village','Sky fort'],
+  Underground:['Crystal mines','Fossil dig','Lava burrows'],
+  'Moon base':['Lunar station','Rocket port','Star lab'],
+  Underwater:['Reef bubbles','Sub fleet','Pearl palace']
+} as const
+
+export const areas:Record<HomeType,Room[]>={
+  Classic:[],
+  'Tree house':[
+    rooms[13],
+    room('Lookout',2,9,1,piece('Desk',95,125,120,9),piece('Books',236,103,104,1),piece('Kitty',86,73,65,2)),
+    room('Hammock loft',3,9,2,piece('Swing',103,85,142,1),piece('Bear',102,102,65,9),piece('Lamp',231,113,104,2)),
+    room('Orchid nursery',4,9,0,piece('Plant',56,111,103,0),piece('Flowers',150,111,117,6),piece('Mushroom',245,121,94,2)),
+    room('Firefly bunk',11,9,3,piece('Bunk beds',111,107,164,3),piece('Lamp',230,109,99,2))],
+  Underground:[
+    room('Crystal cave',10,11,3,piece('Crystal',60,114,108,4),piece('Treasure',151,133,92,2),piece('Dragon',232,110,126,3)),
+    room('Mushroom grotto',11,4,2,piece('Mushroom',87,99,154,6),piece('Mushroom',205,127,89,0),piece('Bunny',154,139,77,8)),
+    room('Gold vault',9,10,0,...[63,150,237].map(x=>piece('Treasure',x,118,104,2))),
+    room('Hot springs',10,5,5,piece('Crystal',50,94,84,4),piece('Bath',142,111,168,5),piece('Plant',245,125,89,3)),
+    rooms[9]],
+  'Moon base':[
+    room('Mission control',11,10,0,piece('TV',150,55,104,4),piece('Desk',150,130,130,8),piece('Alien',58,129,83,3)),
+    room('Rocket hangar',10,11,1,piece('Rocket',149,96,178,0),piece('Blocks',246,140,70,5)),
+    room('Space garden',5,11,0,...[63,150,237].map((x,i)=>piece(i===1?'Flowers':'Plant',x,118,100,i+2))),
+    room('Sleep pods',11,5,3,piece('Bunk beds',105,105,159,5),piece('Moon',234,80,91,2)),
+    room('Alien lab',6,11,5,piece('Aquarium',93,109,148,5),piece('Alien',220,114,107,4))],
+  Underwater:[
+    rooms[12],
+    room('Kelp forest',4,5,5,piece('Plant',70,102,138,3),piece('Plant',223,116,107,4),piece('Treasure',141,142,83,2)),
+    room('Whale nursery',5,6,0,piece('Whale',108,88,161,6),piece('Whale',219,129,96,0)),
+    room('Sunken throne',6,4,5,piece('Crystal',55,123,99,7),piece('Chair',150,109,137,2),piece('Crystal',245,123,99,7)),
+    room('Pearl spa',4,7,5,piece('Bath',150,117,161,7),piece('Flowers',240,106,92,0))]
+}
+
+export function newHouse(theme:HomeType,roofStyle=0):House{
+  const [siding,roof,door,windows]=homes[theme]
+  const [hub,left,right,loft,den]=areas[theme]
+  const columns=theme==='Classic'?[[],[rooms.at(-1)!],[]]:
+    roofStyle===0?[[left],[hub],[right]]:
+    roofStyle===1?[[right,den],[hub],[loft]]:[[den],[hub,loft],[left,right]]
+  return {...starter,theme:theme==='Classic'?undefined:theme,siding,roof,door,windows,roofStyle,columns}
 }
 
 export function readHouse(raw: string | null): House {

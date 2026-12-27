@@ -35,7 +35,6 @@ function Cavern({season}:{season:number}){
       <path d="M0 -112V-61L-24 -74M0 -61V0H-23V-73" fill="white" opacity=".46"/>
       <path d="M26 -150l5 15 12 4 -12 4 -5 16 -5 -16 -12 -4 12 -4Z" fill="#fff"/>
     </g>)}
-    <path d="M306 0V95M344 0V95M306 16H344M306 41H344M306 66H344M306 90H344" stroke="#ffe398" strokeWidth="7"/>
   </>
 }
 
@@ -75,17 +74,3 @@ export function World({theme,season}:{theme:HomeType,season:number}){
   </svg>
 }
 
-export function Support({theme}:{theme:HomeType}){
-  return <svg className="dh-support" aria-hidden="true" viewBox="0 0 300 130" preserveAspectRatio="none" stroke="#462950" strokeWidth="6" strokeLinejoin="round">
-    {theme==='Tree house'?<>
-      <path d="M105 130L123 66L35 0H78L147 40L216 0H258L178 67L191 130" fill="#a56444"/>
-      <path d="M137 125L147 83M164 70L169 111" stroke="#734537"/>
-      <path d="M223 0V130M270 0V130M223 32H270M223 59H270M223 86H270M223 113H270" stroke="#ffdd8a" strokeWidth="8"/>
-      <rect x="-3" y="-4" width="306" height="20" rx="6" fill="#f2b171"/>
-    </>:<>
-      <path d="M56 0L27 93H76L98 0M244 0L273 93H224L202 0" fill="#9aa6d0"/>
-      <rect x="5" y="86" width="87" height="22" rx="10" fill="#6179a4"/>
-      <rect x="208" y="86" width="87" height="22" rx="10" fill="#6179a4"/>
-    </>}
-  </svg>
-}

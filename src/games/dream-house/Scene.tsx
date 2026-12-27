@@ -6,12 +6,29 @@ export function itemStyle(item:Item) {
   return {left:item.x/3+'%', top:item.y/2+'%', width:item.size/3+'%', transform:`translate(-50%,-50%) scaleX(${item.flip?-1:1})`}
 }
 
-export function Interior({room, empty=false}: {room:Room, empty?:boolean}) {
+export function Interior({room, theme, empty=false}: {room:Room, theme?:House['theme'], empty?:boolean}) {
   return <span className="dh-interior" aria-hidden="true" style={{background:palette[room.wall]}}>
     <span className={'dh-print print-'+room.pattern}>
       {room.pattern>=3 && Array.from({length:28},(_,i)=><i key={i}>{['★','♥','◯'][room.pattern-3]}</i>)}
     </span>
     <span className="dh-floor" style={{backgroundColor:palette[room.floor]}}/>
+    {theme&&theme!=='Classic'&&<svg className="dh-lining" viewBox="0 0 300 200" preserveAspectRatio="none" fill="none" strokeWidth="7">
+      {theme==='Underground'?<>
+        <path d="M0 188L15 126 10 89 28 41 62 18 87 46 99 17 175 10 211 35 224 18 274 40 291 114 280 173 300 200V0H0Z" fill="#97584c" stroke="#583444"/>
+        <path d="M48 25V60M254 23V60" stroke="#563039"/>
+        {[48,254].map(x=><circle key={x} cx={x} cy="62" r="10" fill="#fff491" stroke="#f49844"/>)}
+      </>:theme==='Tree house'?<>
+        <path d="M8 0V200M292 0V200M0 8H300M0 75L78 0M222 0L300 75" stroke="#86482d" strokeWidth="15"/>
+        <path d="M15 12Q150 66 285 12" stroke="#398052"/>
+        <path d="M15 12Q150 66 285 12" stroke="#fffb8f" strokeDasharray="2 25" strokeLinecap="round" strokeWidth="10"/>
+      </>:<>
+        <rect x="9" y="8" width="282" height="183" rx={theme==='Moon base'?25:80} stroke="#293356" strokeWidth="15"/>
+        <rect x="9" y="8" width="282" height="183" rx={theme==='Moon base'?25:80} stroke="#97eeff"/>
+        <rect x="98" y="19" width="104" height="43" rx="20" fill={theme==='Moon base'?'#1c2059':'#1177b4'} stroke="#d6f6ff"/>
+        <circle cx="169" cy="39" r="14" fill="#62e9eb"/>
+        <path d="M116 43H146" stroke="white" strokeDasharray="3 9"/>
+      </>}
+    </svg>}
     {!empty && room.items.map((item,i)=><span className="dh-piece" style={itemStyle(item)} key={i}><Art {...item}/></span>)}
   </span>
 }
@@ -19,22 +36,7 @@ export function Interior({room, empty=false}: {room:Room, empty?:boolean}) {
 export function Roof({house}: {house:House}) {
   const color=palette[house.roof]
   return <svg className="dh-roof" viewBox="0 0 300 90" aria-hidden="true" stroke="#502f59" strokeWidth="7" strokeLinejoin="round">
-    {house.roofStyle===0&&house.theme==='Tree house'?<>
-      <path fill={color} d="M-6 87Q29 23 96 34Q155 -27 212 35Q276 26 306 87Q242 105 206 74Q164 109 120 76Q62 108 -6 87Z"/>
-      <path d="M47 62Q88 39 109 54M129 34Q161 13 188 43M211 59L253 58" stroke="#ffffff85" fill="none" strokeLinecap="round"/>
-      <circle cx="77" cy="74" r="10" fill="#ff7972"/><circle cx="211" cy="57" r="10" fill="#ffcf46"/>
-    </>:house.roofStyle===0&&house.theme==='Underground'?<>
-      <path fill="#98644e" d="M0 92L22 35L112 20L201 27L274 43L300 92Z"/>
-      <path fill={color} d="M0 55Q42 0 126 14Q252 1 300 55Q275 101 243 60Q201 104 185 57Q135 85 89 60Q49 98 0 55Z"/>
-      <path fill="#ffce63" d="M117 91V64L150 39L183 64V91Z"/>
-    </>:house.roofStyle===0&&(house.theme==='Moon base'||house.theme==='Underwater')?<>
-      <path fill="#89dff7" d="M33 87C33 -20 267 -20 267 87Z"/>
-      <path d="M81 50Q99 30 136 28" fill="none" stroke="white" strokeWidth="12" strokeLinecap="round"/>
-      <path d="M150 9V80M33 77Q57 22 150 9Q243 22 267 77" stroke={color} fill="none"/>
-      {house.theme==='Moon base'?<><path d="M251 83L280 14"/><circle cx="280" cy="14" r="11" fill="#ff466f"/></>:
-        <path d="M61 80Q43 66 28 17M47 65L8 49M37 48L59 25" stroke="#f96e9a" strokeWidth="12" strokeLinecap="round"/>}
-      <rect x="-4" y="71" width="308" height="25" rx="10" fill={color}/>
-    </>:house.roofStyle===0 ? <>
+    {house.roofStyle===0 ? <>
       <path fill="#ffebd5" d="M0 90L150 13L300 90Z"/>
       <path fill={color} d="M-7 79L150 4L307 79L300 98L150 29L0 98Z"/>
       <circle cx="150" cy="62" r="19" fill="#96e8ff"/>
@@ -47,12 +49,7 @@ export function Roof({house}: {house:House}) {
 export function Outside({house, entry}:{house:House,entry:boolean}) {
   return <svg viewBox="0 0 300 200" aria-hidden="true" stroke="#502f59" strokeWidth="6" strokeLinejoin="round">
     <rect width="300" height="200" fill={palette[house.siding]} stroke="none"/>
-    {house.theme==='Moon base'||house.theme==='Underwater'?<>
-      <path d="M0 22H300M0 179H300M18 22V179M282 22V179" stroke="#445287" opacity=".64"/>
-      {[14,35,265,286].map(x=><circle key={x} cx={x} cy="11" r="5" fill="#fff" strokeWidth="2"/>)}
-    </>:house.theme==='Underground'?<>
-      {[0,1,2,3].map(i=><path key={i} d={'M0 '+(i*50)+'h300m-220 0v50m134 0v-50'} stroke="#66323e" opacity=".3"/>)}
-    </>:[35,70,105,140,175].map(y=><path key={y} d={`M0 ${y}h300`} stroke={house.theme==='Tree house'?'#653725':'#fff'} opacity=".38"/>)}
+    {[35,70,105,140,175].map(y=><path key={y} d={`M0 ${y}h300`} stroke="#fff" opacity=".38"/>)}
     {entry && <>
       <path d="M102 202V96A48 48 0 0 1 198 96V202Z" fill={palette[house.door]}/>
       <circle cx="150" cy="99" r="23" fill="#fff9ce"/><circle cx="179" cy="146" r="7" fill="#ffc857"/>
@@ -62,10 +59,7 @@ export function Outside({house, entry}:{house:House,entry:boolean}) {
       <rect x="-49" y="-54" width="98" height="108" rx={house.windows===0?12:48} fill={house.windows===2?'#ffe896':'#a9ecff'}/>
       <path d="M0 -54V54M-48 0H48"/>
       <rect x="-55" y="49" width="110" height="13" rx="6" fill="white"/>
-      {house.theme==='Moon base'||house.theme==='Underwater'?<>
-        <path d="M-33 -13L-15 -33M11 33L34 10" stroke="#ffffffac" strokeWidth="8"/>
-        {[-29,0,29].map(v=><circle key={v} cx={v} cy="56" r="5" fill="#5efae2" strokeWidth="2"/>)}
-      </>:[-32,0,32].map((v,i)=><circle key={v} cx={v} cy="47" r="13" fill={['#f66694','#ffeb67','#b492ff'][i]} strokeWidth="3"/>)}
+      {[-32,0,32].map((v,i)=><circle key={v} cx={v} cy="47" r="13" fill={['#f66694','#ffeb67','#b492ff'][i]} strokeWidth="3"/>)}
     </g>)}
   </svg>
 }
