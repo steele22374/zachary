@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {adjacent,collapse,deal,goal,hint,matches,size,swap} from './puzzle.ts'
+import {adjacent,clearTiles,empty,shuffleRemaining,deal,goal,hint,matches,swap} from './puzzle.ts'
 
 test('swaps cannot wrap around a row or jump diagonally',()=>{
   assert.equal(adjacent(5,6),false)
@@ -8,34 +8,46 @@ test('swaps cannot wrap around a row or jump diagonally',()=>{
   assert.equal(adjacent(4,5),true)
   assert.equal(adjacent(2,8),true)
 })
-test('intersecting lines count the center only once and pieces settle in order',()=>{
-  const board=Array.from({length:size*size},(_,i)=>i)
-  for(const i of [2,7,8,9,14])board[i]=100
-  const found=matches(board)
-  assert.deepEqual(found,new Set([2,7,8,9,14]))
-  const {next,fall}=collapse(board,found)
-  assert.equal(next[7],1)
-  assert.equal(fall[7],1)
-  assert.equal(next[20],20)
-  assert.equal(fall[2],3)
+test('gaps never match and leftover singles clear with a long line',()=>{
+  const board=Array<number>(36).fill(empty)
+  for(const i of [2,7,8,9,14,30])board[i]=1
+  for(const i of [3,16,19])board[i]=2
+  assert.deepEqual(matches(board),new Set([2,7,8,9,14]))
+  const cleared=clearTiles(board)
+  assert.deepEqual(cleared.filter(n=>n!==empty),[2,2,2])
+  assert.equal(matches(cleared).size,0)
+  assert.equal(matches(shuffleRemaining(cleared)).size,3)
 })
-test('generated games start clean and can reach the goal using only legal hints',()=>{
-  for(let n=0;n<50;n++){
+test('sparse boards reshuffle the same pieces into playable positions',()=>{
+  const board=Array<number>(36).fill(empty)
+  for(const i of [0,8,17])board[i]=3
+  for(const i of [22,29,34])board[i]=2
+  assert.equal(hint(board).length,0)
+  const mixed=shuffleRemaining(board)
+  assert.deepEqual([...mixed].sort(),[...board].sort())
+  assert.ok(hint(mixed).length||matches(mixed).size)
+})
+test('clear a full picture with no refills or stranded tiles',()=>{
+  for(let n=0;n<100;n++){
     let board=deal(),score=0
     assert.equal(matches(board).size,0)
+    assert.ok(hint(board).length)
     for(let turn=0;score<goal&&turn<12;turn++){
-      const [a,b]=hint(board)
-      assert.ok(adjacent(a,b))
-      board=swap(board,a,b)
-      let found=matches(board)
-      assert.ok(found.size>=3)
-      while(found.size&&score<goal){
-        score+=10*found.size
-        board=collapse(board,found).next
-        found=matches(board)
+      if(!matches(board).size){
+        const [a,b]=hint(board)
+        assert.ok(adjacent(a,b))
+        assert.notEqual(board[a],empty)
+        assert.notEqual(board[b],empty)
+        board=swap(board,a,b)
       }
-      if(!hint(board).length)board=deal()
+      const next=clearTiles(board)
+      const points=next.filter((v,i)=>v!==board[i]).length*10
+      assert.ok(points>=30)
+      score+=points
+      board=next
+      if(score<goal&&!hint(board).length)board=shuffleRemaining(board)
     }
-    assert.ok(score>=goal)
+    assert.ok(board.every(n=>n===empty))
+    assert.equal(score,goal)
   }
 })

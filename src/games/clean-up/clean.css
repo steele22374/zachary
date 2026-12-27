@@ -66,7 +66,7 @@
 @media(prefers-reduced-motion:reduce){.cu *,.cu-cover *{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}}
 .cu-task{--play:min(88vw,52dvh,440px);gap:.64em}
 .cu-score{display:flex;align-items:center;justify-content:center;gap:.5em}
-.cu-score button,.cu-baskets button,.cu-room button,.cu-memory button{background:#fffef5;border:3px solid var(--edge);box-shadow:0 4px var(--edge);border-radius:16px}
+.cu-score button,.cu-room button,.cu-memory button{background:#fffef5;border:3px solid var(--edge);box-shadow:0 4px var(--edge);border-radius:16px}
 .cu-score button{width:46px;height:44px;font-size:24px}
 .cu-grid{width:var(--play);aspect-ratio:1;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);background:#604364;border:4px solid #604364;border-radius:18px;overflow:hidden;touch-action:none}
 .cu .cu-grid button{border-radius:24%;border:1.5px solid #604364;font-size:calc(var(--play)*.095);line-height:1;position:relative;touch-action:none;box-shadow:inset 0 -4px #46235122,inset 0 3px #ffffff88;transition:transform .16s;-webkit-touch-callout:none}
@@ -77,7 +77,14 @@
 .cu-grid .hint span{animation:cu-pulse .55s infinite alternate}
 .cu-grid .pop span{animation:cu-vanish .3s forwards}
 .cu-grid .pop:after{content:'✨';position:absolute;inset:13% 0;animation:cu-pop .24s}
-.cu-grid .drop{animation:cu-tumble .3s ease-out}
+.cu-grid{position:relative;isolation:isolate}
+.cu-grid .cu-picture{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.cu-grid.shuffle button{animation:cu-twist .66s ease both}
+.cu-grid .pop{animation:cu-twist .32s ease-in both}
+.cu article .cu-picture{width:min(35vw,24dvh,175px);border-radius:20px;border:3px solid;overflow:hidden}
+.cu article:has(.cu-picture){gap:.3em;padding:.55em 1em}
+@keyframes cu-twist{50%{transform:scale(.16) rotate(120deg);opacity:.25}}
+
 .cu-memory{width:min(98%,var(--play)*1.18);display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:8px 0}
 .cu-memory button{position:relative;aspect-ratio:.86;color:#fff;font:400 calc(var(--play)*.13) 'Lilita One',sans-serif;background:repeating-linear-gradient(45deg,#8558db 0 10px,#925ee8 10px 20px);transition:transform .25s}
 .cu-memory button[aria-pressed=true]{transform:rotateY(180deg);background:#ffed99}
@@ -85,21 +92,18 @@
 .cu-memory button[aria-pressed=true] span{transform:rotateY(180deg)}
 .cu-memory button:disabled{background:#98f5bc;box-shadow:none}
 .cu-memory button:disabled:after{content:'✅';position:absolute;top:-6px;left:-6px;font-size:.44em}
-.cu-rain,.cu-baskets{width:var(--play)}
-.cu-rain{height:calc(var(--play)*.85);position:relative;background:linear-gradient(#87dfff,#e3faff 83%,#8edb97 83%);border:3px solid;border-radius:20px;overflow:hidden;font-size:calc(var(--play)*.13)}
-.cu-rain:before{content:'';position:absolute;inset:0 33.333%;border-inline:3px dashed #fffd}
-.cu-rain button{position:absolute;inset:0;background:#55427899;font-size:1.5em}
-.cu-cloud,.cu-drop,.cu-catcher,.cu-rain b{width:33.333%;position:absolute;left:calc(var(--lane)*33.333%);line-height:1.2}
-.cu-cloud{top:-9%;font-size:1.4em}
-.cu-drop{animation:cu-rainfall linear forwards}
+.cu-rain{width:var(--play);height:calc(var(--play)*1.1);position:relative;background:linear-gradient(#84dbff,#edfcff 77%,#92daa0 77%);border:3px solid;border-radius:20px;overflow:hidden;font-size:calc(var(--play)*.13);touch-action:none}
+.cu-rain .cu-resume{position:absolute;inset:0;background:#55427899;font-size:1.5em;z-index:4}
+.cu-cloud,.cu-drop,.cu-rain b,.cu-bin{position:absolute;translate:-50% -50%;line-height:1.2}
+.cu-cloud{top:2%;font-size:1.4em}
+.cu-drop{top:4%;pointer-events:none}
 .cu-drop.hit{opacity:0}
 .cu-drop.miss{filter:grayscale(.6)}
-.cu-catcher{bottom:3%;animation:cu-slide .18s ease-out;font-size:1.3em}
-.cu-rain b{top:40%;animation:cu-vanish .65s forwards}
-.cu-drop small,.cu-catcher small,.cu-baskets small{position:absolute;border-radius:50%;background:white;bottom:0;right:7%;font-size:.5em;padding:.08em;border:2px solid var(--edge)}
-.cu-baskets{display:flex;justify-content:space-around}
-.cu-baskets button{position:relative;width:29%;font-size:calc(var(--play)*.12)}
-.cu-baskets button[aria-pressed=true]{background:#ffe16b;outline:3px solid white}
+.cu-drop small{position:absolute;border-radius:50%;background:white;bottom:-9%;right:-25%;font-size:.55em;padding:.08em;border:2px solid var(--edge)}
+.cu .cu-bin,.cu .cu-bin:active:not(:disabled){width:28%;height:19%;touch-action:none;cursor:grab;transform:none;-webkit-touch-callout:none}
+.cu .cu-bin:active:not(:disabled){cursor:grabbing}
+.cu-bin svg{width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 4px 0 #43253640)}
+.cu-rain b{top:40%;animation:cu-vanish .5s forwards;z-index:3;pointer-events:none}
 .cu-order span{display:inline-block;font-size:1.24em;padding:.1em}
 .cu-order span[aria-current=true]{border-radius:8px;background:#ffdb52;outline:2px solid #f08a26}
 .cu-room{position:relative;width:min(97%,var(--play)*1.25);border-radius:20px;border:3px solid;overflow:hidden}
@@ -108,12 +112,7 @@
 .cu-room .cu-find{animation:cu-pulse .65s 4s infinite alternate}
 .cu-room .cu-spin{transform-origin:200px 176px;animation:cu-spin .4s infinite linear}
 @keyframes cu-pulse{to{transform:scale(1.18) rotate(-8deg)}}
-@keyframes cu-tumble{from{transform:translateY(var(--fall))}}
-@keyframes cu-slide{from{transform:translateX(calc(var(--from)*100%))}}
-@keyframes cu-rainfall{from{top:6%}to{top:70%}}
 @media(max-height:540px) and (orientation:landscape){
-.cu-task{--play:min(56vw,57dvh);gap:6px;flex:1;min-width:0}.cu-task>b{display:none}.cu-board{padding:6px}.cu-rain{height:42dvh}.cu-task p{padding:3px 9px}.cu-score button{height:36px}.cu-board>h2{font-size:20px}
+.cu-task{--play:min(56vw,57dvh);gap:6px;flex:1;min-width:0}.cu-task>b{display:none}.cu-board{padding:6px}.cu-rain{height:57dvh}.cu-task p{padding:3px 9px}.cu-score button{height:36px}.cu-board>h2{font-size:20px}
 }
-@media(prefers-reduced-motion:reduce){
-.cu .cu-drop{animation-duration:5s!important;animation-timing-function:steps(6)}
-}
+@media(max-height:540px) and (orientation:landscape){.cu article .cu-picture{width:21dvh}}
