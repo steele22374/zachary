@@ -66,3 +66,15 @@ test('each world has three distinct connected starter plans with editable, saved
     assert.equal(layouts.size,3)
   }
 })
+
+import {catalog,collections,special} from './house.ts'
+test('all world collections remain available in photos after changing house type',()=>{
+  const all=Object.values(catalog).flat()
+  assert.equal(new Set(all).size,all.length)
+  for(const theme of types.slice(1)){
+    const items=collections[theme].flatMap(group=>special[group].map((kind,i)=>piece(kind,150,100,80,i)))
+    assert.equal(items.length,16)
+    const house={...newHouse(theme),theme:'Classic',columns:[[{...rooms[0],items}],[],[]]}
+    assert.deepEqual(readHouse(JSON.stringify(house)),house)
+  }
+})

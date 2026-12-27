@@ -6,7 +6,7 @@ import { chime, note } from '../../shared/audio'
 import { Art } from './Furniture'
 import { Garden, Interior, itemStyle, Outside, Roof } from './Scene'
 import { Habitat } from './Habitat'
-import { areas, plans, types, dropInRoom, groups, key, maxFloors, palette, patterns, piece, place, readHouse, rooms, starter, type House, type Item, type Room } from './house'
+import { catalog, collections, areas, plans, types, dropInRoom, groups, key, maxFloors, palette, patterns, piece, place, readHouse, rooms, starter, type House, type Item, type Room } from './house'
 import { HouseBook } from './HouseBook'
 import './dream.css'
 
@@ -83,7 +83,8 @@ export function DreamHouse(controls:GameControls) {
   const height = Math.max(...house.columns.map(c=>c.length))
   const full = house.columns.every(c=>c.length===maxFloors)
   const level = house.columns[col].length
-  const group = groups[tab as keyof typeof groups]
+  const featured=collections[theme]
+  const group = catalog[tab as keyof typeof catalog]
 
   function save(next:House) {
     setHouse(next)
@@ -97,7 +98,7 @@ export function DreamHouse(controls:GameControls) {
     save(next)
   }
   function focus(x:number,y:number|null) {
-    column(x); floor(y); select(null); setTab('Cozy')
+    column(x); floor(y); select(null); setTab(featured[0]??'Cozy')
     drag.current=null
     pickup.current=null
     carry(undefined)
@@ -301,7 +302,7 @@ export function DreamHouse(controls:GameControls) {
         </div>
         <small>Drag to move. Tap Done to add more.</small>
       </> : <>
-        <Tabs labels={['Room',...Object.keys(groups)]} current={tab} pick={setTab}/>
+        <Tabs labels={[...featured,'Room',...Object.keys(groups)]} current={tab} pick={setTab}/>
         {group ? <div className="dh-grid dh-catalog" key={tab} ref={captureTouches}>{group.map((kind,i)=>{
           const it=piece(kind,110+room.items.length%4*26,108,92,i)
           return <button key={kind} aria-label={'Add '+kind}
