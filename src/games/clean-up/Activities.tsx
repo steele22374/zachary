@@ -1,134 +1,118 @@
-import {useState,type PointerEvent} from 'react'
+import {useState,useEffect,useEffectEvent,type CSSProperties} from 'react'
 import {note} from '../../shared/audio'
 import {shuffled,type Job} from './chores'
+import {MatchThree,sets} from './MatchThree'
+import {SearchRoom} from './SearchRoom'
 
-type Props = {job:Job, complete:()=>void}
-const wipe = {
-  dishes:['🧽','🍝','🫘','🥦'], mirror:['🧻','💧','🫧','💧'], bath:['🧽','🟤','🫧','🟤'],
-  rug:['🌀','🍿','🍪','🥨'], leaves:['🧹','🍂','🍁','🍃']
-}
-const bins = {
+type Props={job:Job,complete:()=>void}
+const baskets={
   fridge:[['🍎','🍌','🍇'],['🥕','🥦','🌽'],['🥛','🧀','🧈']],
   toys:[['🧸','🐻','🐼'],['🚗','🚌','🚕'],['⚽','🏀','🏈']],
   sort:[['🔴','👚','🧣'],['🔵','👖','🧢'],['⚪','🥼','🥋']],
   away:[['🧦','🧦','🧦'],['👕','👕','👕'],['👖','👖','👖']]
 }
-function pop(i:number){note(360+i*55,820+i*70,.13)}
 
-function Scrub({job,complete}:{job:keyof typeof wipe,complete:()=>void}){
-  const [pattern]=useState(()=>shuffled([0,1,2,0,1,2,0,1,2]))
-  const [spots,setSpots]=useState([0,1,2,3,4,5,6,7,8])
-  const [round,setRound]=useState(0)
-  const [last,setLast]=useState(-1)
-  const [tool,...dirt]=wipe[job]
-  function clear(i:number){
-    if(!spots.includes(i))return
-    setLast(i)
-    pop(9-spots.length)
-    if(spots.length===1){
-      if(job==='dishes' && round<2){
-        setRound(round+1)
-        setSpots(shuffled([0,1,2,3,4,5,6,7,8]))
-        setLast(-1)
-        return
-      }
-      complete()
+function Catch({job,complete}:{job:keyof typeof baskets,complete:()=>void}){
+  const groups=baskets[job]
+  const [queue]=useState(()=>shuffled(groups.flatMap(([label,...icons],basket)=>
+    icons.map(icon=>({icon,label,basket})))))
+  const [caught,setCaught]=useState(0)
+  const [lane,setLane]=useState(1)
+  const [basket,setBasket]=useState(-1)
+  const [turn,setTurn]=useState(0)
+  const [paused,setPaused]=useState(false)
+  const [result,setResult]=useState<'hit'|'miss'|''>('')
+  const item=queue[caught]
+  const duration=4200-caught*260
+  const land=useEffectEvent(()=>{
+    if(basket===item.basket){
+      setResult('hit')
+      note(480+caught*75,1220,.25)
+      if(caught===queue.length-1)complete()
+    }else{
+      setResult('miss')
+      note(340,170,.25)
     }
-    setSpots(spots.filter(n=>n!==i))
-  }
-  function sweep(e:PointerEvent<HTMLDivElement>){
-    const box=e.currentTarget.getBoundingClientRect()
-    const x=Math.floor((e.clientX-box.left)*3/box.width)
-    const y=Math.floor((e.clientY-box.top)*3/box.height)
-    if(x>=0&&x<3&&y>=0&&y<3)clear(y*3+x)
+  })
+  useEffect(()=>{
+    const hide=()=>{if(document.hidden)setPaused(true)}
+    document.addEventListener('visibilitychange',hide)
+    return ()=>document.removeEventListener('visibilitychange',hide)
+  },[])
+  useEffect(()=>{
+    if(!result||paused||(result==='hit'&&caught===queue.length-1))return
+    const timer=setTimeout(()=>{
+      if(result==='hit')setCaught(caught+1)
+      setResult('')
+      setBasket(-1)
+      setLane((lane+1+Math.floor(Math.random()*2))%3)
+      setTurn(turn+1)
+    },630)
+    return ()=>clearTimeout(timer)
+  },[result,caught,paused,lane,turn,queue.length])
+  const select=(i:number)=>{
+    if(paused||result||basket===i)return
+    setBasket(i)
+    note(380,700,.1)
   }
   return <>
-    <p>{tool} Swipe or tap! {job==='dishes'&&[0,1,2].map(i=><span key={i}>{i<round?'✅':'🍽️'}</span>)}</p>
-    <div key={round} className={'cu-surface '+job}>
-      <div className="cu-spots" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);sweep(e)}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))sweep(e)}}>
-        {Array.from({length:9},(_,i)=><button key={i} disabled={!spots.includes(i)} aria-label={'Clean spot '+(i+1)} onClick={e=>{if(!e.detail)clear(i)}}>
-          {spots.includes(i)?<span>{dirt[pattern[(i+round)%9]]}</span>:<b>{i===last?tool:'✨'}</b>}
-        </button>)}
-      </div>
+    <div className="cu-score"><p>🧺 {caught+Number(result==='hit')} / {queue.length}</p>
+      <button aria-label={paused?'Resume':'Pause'} onClick={()=>setPaused(!paused)}>{paused?'▶️':'⏸️'}</button>
     </div>
+    <div className="cu-rain" style={{'--lane':lane} as CSSProperties}>
+      <div className="cu-cloud">☁️</div>
+      <div key={turn} className={'cu-drop '+result} onAnimationEnd={e=>{
+        if(e.animationName==='cu-rainfall'&&!result)land()
+      }} style={{animationDuration:duration+'ms',animationPlayState:paused?'paused':'running'}}>
+        {item.icon}<small>{item.label}</small>
+      </div>
+      {basket!==-1&&<div className="cu-catcher" key={basket} style={{'--from':basket-lane} as CSSProperties}>🧺<small>{groups[basket][0]}</small></div>}
+      {result&&<b>{result==='hit'?'🌟':'↩️'}</b>}
+      {paused&&<button aria-label="Continue catching" onClick={()=>setPaused(false)}>▶️</button>}
+    </div>
+    <div className="cu-baskets">{groups.map(([label],i)=>
+      <button key={label} aria-pressed={basket===i} onClick={()=>select(i)}>🧺<small>{label}</small></button>
+    )}</div>
+    <b>👆 Pick a basket!</b>
   </>
 }
 
-function Sort({job,complete}:{job:keyof typeof bins,complete:()=>void}){
-  const groups=bins[job]
-  const [items]=useState(()=>shuffled(groups.flatMap((group,i)=>group.slice(1).map(icon=>({icon,i})))))
-  const [at,setAt]=useState(0)
-  const [miss,setMiss]=useState(-1)
-  const item=items[at]
-  function place(i:number){
-    if(!item)return
-    if(i!==item.i){note(300,185,.15);setMiss(i);return}
-    setMiss(-1)
-    pop(at)
-    setAt(at+1)
-    if(at===items.length-1)complete()
+function Memory({complete}:Pick<Props,'complete'>){
+  const [deck]=useState(()=>shuffled(['🩴','🥿','👟','🥾','👠','🛼'].flatMap(icon=>[icon,icon])))
+  const [open,setOpen]=useState<number[]>([])
+  const [found,setFound]=useState<number[]>([])
+  useEffect(()=>{
+    if(open.length!==2)return
+    const timer=setTimeout(()=>setOpen([]),950)
+    return ()=>clearTimeout(timer)
+  },[open])
+  function flip(i:number){
+    if(open.length===2||open.includes(i)||found.includes(i))return
+    if(open.length&&deck[open[0]]===deck[i]){
+      note(670,1280,.28)
+      setFound([...found,open[0],i])
+      setOpen([])
+      if(found.length+2===deck.length)complete()
+    }else{
+      note(330,open.length?240:560,.14)
+      setOpen([...open,i])
+    }
   }
   return <>
-    <p>Tap its home! {at} / {items.length}</p>
-    <div className="cu-item" key={at}>{item?.icon}{item&&<small>{groups[item.i][0]}</small>}</div>
-    <div className="cu-bins">{groups.map(([label],i)=><button key={label} onClick={()=>place(i)}
-      className={miss===i?'cu-wiggle':''} onAnimationEnd={()=>setMiss(-1)}>
-      <small>{items.slice(0,at).filter(x=>x.i===i).map((x,j)=><b key={j}>{x.icon}</b>)}</small>
-      <span>{label}</span>
-    </button>)}</div>
+    <p>👟 Find pairs! {found.length/2} / 6</p>
+    <div className="cu-memory">{deck.map((icon,i)=>{
+      const visible=found.includes(i)||open.includes(i)
+      return <button key={i} aria-label={'Card '+(i+1)+(visible?' '+icon:'')} aria-pressed={visible}
+        disabled={found.includes(i)} onClick={()=>flip(i)}>
+        <span>{visible?icon:'?'}</span>
+      </button>
+    })}</div>
   </>
-}
-
-function Match({complete}:Pick<Props,'complete'>){
-  const [cards]=useState(()=>shuffled(['🩴','🥿','👟','🥾','🩴','🥿','👟','🥾']))
-  const [picked,setPicked]=useState(-1)
-  const [done,setDone]=useState<number[]>([])
-  function pick(i:number){
-    if(picked===i){setPicked(-1);return}
-    if(cards[picked]!==cards[i]){setPicked(i);pop(0);return}
-    setDone([...done,picked,i])
-    pop(done.length+1)
-    setPicked(-1)
-    if(done.length===6)complete()
-  }
-  return <><p>Find two the same!</p><div className="cu-pairs">{cards.map((icon,i)=>
-    <button key={i} disabled={done.includes(i)} aria-pressed={picked===i} onClick={()=>pick(i)}>{done.includes(i)?'✨':icon}</button>)}</div></>
-}
-
-function Build({job,complete}:Props){
-  const wash=job==='wash'
-  const steps=wash?['👕','🧦','👖','🧴','▶️']:['🛏️','🟪','☁️','🧸']
-  const [order]=useState(()=>shuffled(steps))
-  const [step,setStep]=useState(0)
-  const [miss,setMiss]=useState('')
-  function tap(icon:string){
-    if(icon!==steps[step]){setMiss(icon);note(300,175,.1);return}
-    pop(step)
-    setStep(step+1)
-    if(step===steps.length-1)complete()
-  }
-  return <>
-    <p>{step<steps.length?<>Tap 👉 {steps[step]}</>:'✨'}</p>
-    {wash?<div className="cu-washer"><div className={step===5?'cu-spin':''}>{steps.slice(0,Math.min(3,step))}{step>=4&&'🫧'}</div></div>:
-      <div className="cu-bed">{step>0&&'🛏️'}{step>=2&&<i/>}{step>=3&&<b>☁️</b>}{step>=4&&<span>🧸</span>}</div>}
-    <div className="cu-row">{order.map(icon=><button key={icon} className={miss===icon?'cu-wiggle':''} onAnimationEnd={()=>setMiss('')} disabled={steps.indexOf(icon)<step} onClick={()=>tap(icon)}>{icon}</button>)}</div>
-  </>
-}
-
-function Water({complete}:Pick<Props,'complete'>){
-  const [plants,setPlants]=useState([0,0,0])
-  return <><p>💧 Tap to grow!</p><div className="cu-plants">{plants.map((size,i)=>
-    <button key={i} disabled={size===3} onClick={()=>{
-      const next=plants.map((n,j)=>i===j?n+1:n)
-      setPlants(next);pop(size*3)
-      if(next.every(n=>n===3))complete()
-    }}><b key={size}>{['🌱','🌿','🪴',['🌻','🌷','🌸'][i]][size]}</b>{'💧'.repeat(3-size)||'✨'}</button>)}</div></>
 }
 
 export function Activity({job,complete}:Props){
-  if(job in wipe)return <Scrub job={job as keyof typeof wipe} complete={complete}/>
-  if(job in bins)return <Sort job={job as keyof typeof bins} complete={complete}/>
-  if(job==='pairs')return <Match complete={complete}/>
-  if(job==='water')return <Water complete={complete}/>
-  return <Build job={job} complete={complete}/>
+  if(job in sets)return <MatchThree job={job as keyof typeof sets} complete={complete}/>
+  if(job in baskets)return <Catch job={job as keyof typeof baskets} complete={complete}/>
+  if(job==='pairs')return <Memory complete={complete}/>
+  return <SearchRoom wash={job==='wash'} water={job==='water'} complete={complete}/>
 }
