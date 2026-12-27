@@ -107,3 +107,17 @@
   .ps aside {gap:6px}
   .ps-zoom button:not(.circle) {font-size:12px}
 }
+.ps .ps-symbol {width:24px;height:24px;vertical-align:middle}
+.ps .ps-zoom .ps-symbol {width:18px;height:18px}
+.ps .ps-badge {font-size:23px;vertical-align:middle}
+.ps button.ps-danger {background:#ffe1e5;border-color:#ac213d;color:#85132e}
+.ps dialog nav .ps-symbol {width:31px;height:31px}
+.ps dialog button[aria-label="Close"] {font-size:26px;line-height:1}
+.ps-options button {display:flex;align-items:center;justify-content:center;gap:5px}
+@media(max-width:600px){
+  .ps-options button:not(.circle) {flex-direction:column;gap:1px;font-size:12px}
+  .ps-tools .ps-symbol {width:18px;height:18px}
+  .ps .ps-badge {font-size:20px}
+  .ps-actions button:not(.circle) {padding:3px 6px}
+  .ps-actions b {font-size:14px}
+}
