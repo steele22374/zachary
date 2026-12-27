@@ -3,8 +3,8 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'reac
 import { chime, note } from '../../shared/audio'
 import { deletePicture, photosFrom, savePicture, type Photo } from './album'
 import { Garden, Interior, Outside, Roof } from './Scene'
-import { Support } from './Worlds'
-import { newHouse, types, rooms, starter, type HomeType, type House } from './house'
+import { Habitat } from './Habitat'
+import { plans, newHouse, types, rooms, starter, type HomeType, type House } from './house'
 
 function Print({photo}: {photo:Photo}) {
   const {house,room,taken}=photo
@@ -15,10 +15,9 @@ function Print({photo}: {photo:Photo}) {
   return <span className="dh-print-frame">
     <span className="dh-shot" data-home={theme}>
       <Garden theme={theme} yard={house.yard}/>
-      {detail ? <span className="dh-sample"><Interior room={detail}/></span> :
-        <span className="dh-shot-house" style={{width:Math.min(94,columns.length*(theme==='Classic'?59:48)/(height+.5))+'%'}}>
+      {detail ? <span className="dh-sample"><Interior theme={theme} room={detail}/></span> : theme!=='Classic'?<Habitat house={house}/> :
+        <span className="dh-shot-house" style={{width:Math.min(94,columns.length*59/(height+.5))+'%'}}>
           {columns.map((col,x)=><span className="dh-column" key={x}>
-            {(theme==='Tree house'||theme==='Moon base')&&<Support theme={theme}/>}
             <Roof house={house}/>
             {col.map((r,y)=><span key={y} className="dh-cell">
               {house.outside?<Outside house={house} entry={x===0 && y===0}/>:<Interior room={r}/>}
@@ -49,6 +48,7 @@ export function HouseBook({house,room,replace,ref}: {
   const dialog=useRef<HTMLDialogElement>(null)
   const [photos,setPhotos]=useState(loadBook)
   const [page,turn]=useState<number|null>(null)
+  const [plan,setPlan]=useState(0)
   const [choice,choose]=useState<HomeType>('Classic')
   const [mode,setMode]=useState<'book'|'new'|'copy'|'delete'>('book')
   const [notice,notify]=useState('')
@@ -64,6 +64,7 @@ export function HouseBook({house,room,replace,ref}: {
   function open(next:'book'|'new') {
     setPhotos(loadBook())
     choose('Classic')
+    setPlan(0)
     setMode(next)
     turn(null)
     setError('')
@@ -139,14 +140,17 @@ export function HouseBook({house,room,replace,ref}: {
       </> : mode!=='book' ? <>
         {house.columns.some(c=>c.length) && <p>We’ll save your current house in the picture book first.</p>}
         {mode==='new'&&<div className="dh-choices">{types.map(t=>
-          <button key={t} aria-label={t} aria-pressed={choice===t} onClick={()=>choose(t)}>
-            <Print photo={{house:{...newHouse(t),outside:true},taken:0}}/>
+          <button key={t} aria-label={t} aria-pressed={choice===t} onClick={()=>{choose(t);setPlan(0)}}>
+            <Print photo={{house:{...newHouse(t,t===choice?plan:0),outside:true},taken:0}}/>
             <b>{choice===t?'✓ ':''}{t}</b>
           </button>)}</div>}
+        {mode==='new'&&choice!=='Classic'&&<div className="dh-tabs dh-plans">
+          {plans[choice].map((name,i)=><button key={name} aria-pressed={plan===i} onClick={()=>setPlan(i)}>{name}</button>)}
+        </div>}
         <div className="dh-line">
           <button onClick={()=>dialog.current?.close()}>Cancel</button>
           <button onClick={()=>switchTo(mode==='copy' && selected ? selected.house :
-            newHouse(choice))}>
+            {...newHouse(choice,plan),outside:choice!=='Classic'})}>
             {mode==='copy'?'Edit a copy':'Start new house'}
           </button>
         </div>

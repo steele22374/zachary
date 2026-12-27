@@ -51,3 +51,18 @@ test('all home types load as editable rooms and survive custom exterior changes'
   }
   assert.throws(()=>readHouse(JSON.stringify({...starter,theme:'unknown'})))
 })
+
+test('each world has three distinct connected starter plans with editable, saved rooms',()=>{
+  for(const theme of types.slice(1)){
+    const layouts=new Set<string>()
+    for(const plan of [0,1,2]){
+      const home=newHouse(theme,plan)
+      assert.ok(home.columns.every(c=>c.length>0&&c.length<maxFloors))
+      layouts.add(home.columns.map(c=>c.length).join(','))
+      const expanded={...home,columns:home.columns.map(c=>[...c,rooms[0]])}
+      assert.deepEqual(readHouse(JSON.stringify(expanded)),expanded)
+      assert.deepEqual(readHouse(JSON.stringify({...home,outside:true})),{...home,outside:true})
+    }
+    assert.equal(layouts.size,3)
+  }
+})
