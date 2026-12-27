@@ -91,3 +91,43 @@ test('legacy looks migrate and family copies exclude requests and earnings',()=>
   assert.throws(()=>readPicture(JSON.stringify([{...photo,id:19}])))
   assert.throws(()=>readPicture(JSON.stringify([{...photo,care:[1]}])))
 })
+
+import {accessoryCosts,checkout,petName,prices,supplyCost} from './salon.ts'
+
+test('a started step is billed once and only worn accessories cost money',()=>{
+  const care=spots.map(()=>0)
+  const look=blank()
+  assert.equal(supplyCost(care,look),0)
+  care[0]=1
+  assert.equal(supplyCost(care,look),4)
+  care.fill(1)
+  assert.equal(supplyCost(care,look),4)
+  look[0].item=3
+  assert.equal(supplyCost(care,look),4+accessoryCosts[3])
+  look[0].item=-1
+  assert.equal(supplyCost(care,look),4)
+})
+test('even the cheapest pickup covers every supply without a tip',()=>{
+  const look=blank().map(()=>({item:accessoryCosts.indexOf(Math.max(...accessoryCosts)),color:1}))
+  const visit={id:0,look,care:groomed,wish,points:100}
+  for(const price of prices){
+    const bill=checkout(visit,price)
+    assert.ok(price>bill.supplies)
+    assert.equal(finish(restore(null),visit,price).cash,price+bill.tip-bill.supplies)
+  }
+})
+test('price and cuteness both affect the owner reaction',()=>{
+  const visit={care:groomed,look:blank(),points:60}
+  assert.deepEqual(prices.map(p=>checkout(visit,p).mood),['happy','unsure','sad'])
+  assert.equal(checkout({...visit,points:100},70).mood,'thrilled')
+  assert.equal(checkout({...visit,points:20},40).tip,0)
+})
+test('names persist per pet and pictures keep the name at the time of the visit',()=>{
+  const book={...restore(null),names:{0:petName('  Buttons ',0)}}
+  const paid=finish(book,{id:0,name:book.names[0],care:groomed,look:blank(),wish,points:60})
+  const saved=restore(JSON.stringify(paid))
+  assert.equal(saved.names?.[0],'Buttons')
+  assert.equal(saved.photos[0].name,'Buttons')
+  assert.equal(readPicture(JSON.stringify(saved.photos)).name,'Buttons')
+  assert.equal(petName('  ',1),pets[1][0])
+})

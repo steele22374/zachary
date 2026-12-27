@@ -113,3 +113,52 @@ svg.ca-pet {display:block;width:100%;height:auto;overflow:visible;pointer-events
   .ca-game header {gap:4px;padding-inline:5px;flex-wrap:wrap}
   .ca-game header>.circle {width:38px;height:38px}
 }
+
+.ca-title {z-index:2;max-width:98%;overflow-wrap:anywhere}
+.ca-title button {margin-left:8px;color:#692967;background:#f6dcff;padding:5px 9px;border-radius:20px;font-size:14px}
+.ca-rename {background:#fff8e8;border:3px solid var(--plum);color:var(--plum);border-radius:24px;width:min(94vw,355px)}
+.ca-rename::backdrop {background:#2f154d99}
+.ca-rename label,.ca-rename input {display:block;width:100%;font-size:21px;margin-bottom:16px}
+.ca-rename input {padding:10px;border:2px solid;border-radius:14px;user-select:text;-webkit-user-select:text}
+.ca-rename button {padding:10px}
+.ca-wish b,.ca-result h2,.ca-album figcaption {overflow-wrap:anywhere}
+.ca-cost {color:#16594c;background:var(--mint);padding:5px 12px;align-self:center;border-radius:20px;font-size:15px}
+.ca-prices {display:flex;align-items:center;justify-content:center;gap:8px}
+.ca-prices button {flex:1}
+.ca-prices button[aria-pressed=true] {background:#ffdd78}
+.ca-panel:has(.ca-prices) {gap:clamp(9px,1.6vh,15px)}
+.ca-result {gap:10px}
+.ca-quote {padding:10px;border-radius:14px;background:white;border:2px solid;font-weight:700}
+.ca-receipt {display:grid;gap:4px;background:white;padding:10px 18px;border-radius:13px;border:2px dashed #b08388}
+.ca-receipt span {display:flex;justify-content:space-between}
+.ca-receipt strong {color:#156450;border-top:1px dashed #a99484;padding-top:4px}
+.ca-owner {position:absolute;left:0;bottom:9%;width:min(41cqw,52cqh);z-index:1;pointer-events:none}
+.ca-owner svg {width:100%;display:block}
+.ca-owner span {position:absolute;font-size:clamp(22px,6cqw,66px);right:0;top:1%}
+.ca-pickup .ca-client {width:min(65cqw,78cqh);left:16%;cursor:default}
+@media(prefers-reduced-motion:no-preference){
+  .ca-owner {animation:ca-arrive .65s ease-out both}
+  .ca-face,.ca-pay {transform-box:fill-box;transform-origin:center bottom}
+  .ca-owner.thrilled .ca-face {animation:ca-hop .43s .65s 4}
+  .ca-owner.happy .ca-face {animation:ca-nod .7s .65s 3}
+  .ca-owner.unsure .ca-face {animation:ca-tilt .9s .65s both}
+  .ca-owner.sad .ca-face {animation:ca-shake .66s .65s 3}
+  .ca-owner span {animation:ca-heart 1.1s .68s 3 both}
+  .ca-pay {animation:ca-pay .6s 1.1s both}
+  .ca-receipt {animation:ca-arrive .5s .65s backwards}
+}
+@keyframes ca-arrive {from{opacity:0;transform:translateX(-85%)}}
+@keyframes ca-hop {50%{transform:translateY(-9%) rotate(6deg)}}
+@keyframes ca-nod {50%{transform:scaleY(.92)}}
+@keyframes ca-tilt {to{transform:rotate(-12deg)}}
+@keyframes ca-shake {25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+@keyframes ca-heart {from{opacity:0;transform:translateY(50%) scale(.3)}to{transform:translateY(-40%) scale(1.1)}}
+@keyframes ca-pay {from{transform:scale(0) rotate(-35deg)}}
+@media(max-width:800px) and (orientation:portrait){
+  .ca-result {gap:6px}
+  .ca-quote,.ca-receipt {padding:5px 12px;font-size:15px}
+  .ca-panel:has(.ca-prices) {gap:8px}
+  .ca-tools div {font-size:13px}
+  .ca-items button {font-size:14px}
+  .ca-title b {font-size:16px}
+}
