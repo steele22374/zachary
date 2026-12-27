@@ -239,3 +239,25 @@
   .dh-bar { gap:4px }
   .dh-bar .dh-house-done { padding-inline:4px }
 }
+
+/* Keep the landscape behind the editable rooms and use it in album prints too. */
+.dh[data-home]:not([data-home="Classic"]) { background:#e4ddff }
+.dh-stage:has(.dh-world) { isolation:isolate; border-radius:20px; overflow:hidden; padding:0 }
+svg.dh-world { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none }
+[data-home="Tree house"] .dh-world { background:linear-gradient(#73d9fc,#fffcd7 58%,#99d674) }
+[data-home="Underground"] .dh-world { background:linear-gradient(#a66347,#573651 53%,#302245) }
+[data-home="Moon base"] .dh-world { background:linear-gradient(#151545,#3d3080 57%,#c976cc) }
+[data-home="Underwater"] .dh-world { background:linear-gradient(#55f7ee,#178ccb 47%,#213281) }
+.dh-stage:has(.dh-world) .dh-house { margin-bottom:18cqh }
+svg.dh-support { position:absolute; top:100%; left:0; width:100%; height:18cqh; pointer-events:none }
+.dh-shot:has(.dh-world) .dh-shot-house { margin-bottom:13% }
+.dh-shot:has(.dh-world) { container-type:size; width:100% }
+.dh-shot svg.dh-support { height:18cqh }
+.dh-choices { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0 20px }
+.dh-choices button { border-radius:14px; background:#eee5ff; padding:5px; border:3px solid transparent; min-width:0; font-size:clamp(13px,2.6vw,19px) }
+.dh-choices button[aria-pressed=true] { background:#ffe983; border-color:#683a7b; box-shadow:0 3px #683a7b }
+.dh-choices .dh-print-frame { display:block; padding:0; width:100%; border:0; margin:0 0 6px; box-shadow:none }
+.dh-choices .dh-shot { border-radius:9px }
+.dh-choices small { display:none }
+@media(max-width:520px){.dh-choices { grid-template-columns:repeat(2,1fr) }}
+@media(max-height:550px){.dh-choices { grid-template-columns:repeat(5,1fr) }.dh-choices button { font-size:13px }}

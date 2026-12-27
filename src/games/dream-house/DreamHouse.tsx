@@ -5,7 +5,8 @@ import { Icon } from '../../shared/Icons'
 import { chime, note } from '../../shared/audio'
 import { Art } from './Furniture'
 import { Garden, Interior, itemStyle, Outside, Roof } from './Scene'
-import { dropInRoom, groups, key, maxFloors, palette, patterns, piece, place, readHouse, rooms, starter, type House, type Item, type Room } from './house'
+import { Support } from './Worlds'
+import { types, dropInRoom, groups, key, maxFloors, palette, patterns, piece, place, readHouse, rooms, starter, type House, type Item, type Room } from './house'
 import { HouseBook } from './HouseBook'
 import './dream.css'
 
@@ -43,13 +44,14 @@ function captureTouches(el: HTMLDivElement | null) {
 type Drag = {id:number, index:number, x:number, y:number, start:Item, moved?:Item}
 const finishes = ['Walls','Floor','Pattern']
 const colors = ['siding','roof','door'] as const
-const exterior = ['Siding','Roof','Door','Style']
-const styles = [
-  ['Roof','roofStyle',['Peak','Castle','Cloud']],
-  ['Glass','windows',['Square','Round','Golden']],
-  ['Yard','yard',['Spring','Twilight','Beach']],
-] as const
-
+const exterior = ['Siding','Roof','Door','Style','House type']
+const settings={
+  Classic:['Yard','Spring','Twilight','Beach','Peak'],
+  'Tree house':['Leaves','Spring','Autumn','Blossom','Leaves'],
+  Underground:['Gems','Mint','Pink','Gold','Moss'],
+  'Moon base':['Planet','Earth','Mars','Saturn','Dome'],
+  Underwater:['Fish','Orange','Pink','Gold','Dome']
+}
 export function DreamHouse(controls:GameControls) {
   const [initial] = useState(load)
   const [house,setHouse] = useState(initial.house)
@@ -70,6 +72,13 @@ export function DreamHouse(controls:GameControls) {
   const room = row===null ? undefined : house.columns[col][row]
   const item = selected===null ? undefined : room?.items[selected]
   const outside = house.outside
+  const theme=house.theme??'Classic'
+  const [setting,a,b,c,roofName]=settings[theme]
+  const styles=[
+    ['Roof','roofStyle',[roofName,'Castle','Cloud']],
+    ['Glass','windows',['Square','Round','Golden']],
+    [setting,'yard',[a,b,c]]
+  ] as const
   const entry = house.columns.findIndex(c=>c.length)
   const height = Math.max(...house.columns.map(c=>c.length))
   const full = house.columns.every(c=>c.length===maxFloors)
@@ -206,11 +215,11 @@ export function DreamHouse(controls:GameControls) {
   }
   const wallColor=colors[exterior.indexOf(tab)] ?? 'siding'
 
-  return <main className="dh">
-    <Garden yard={house.yard}/>
+  return <main className="dh" data-home={theme}>
+    {theme==='Classic'&&<Garden yard={house.yard}/>}
     <header>
       <a className="circle" href="#hub" aria-label="Home"><Icon name="home"/></a>
-      <div><h1>{room?.name ?? 'Build a Dream House'}</h1>
+      <div><h1>{room?.name ?? (theme==='Classic'?'Build a Dream House':theme)}</h1>
         <small role="status">{saved?'✓ Saved here':'Saving unavailable'}</small></div>
       <HouseBook ref={book} house={house} room={row===null?undefined:[col,row]} replace={switchHouse}/>
       <SoundButton {...controls}/>
@@ -229,6 +238,7 @@ export function DreamHouse(controls:GameControls) {
       <button aria-label="Redo" disabled={!future.length} onClick={()=>undo(true)}>↷</button>
     </div>
     <div className="dh-stage">
+      {theme!=='Classic'&&<Garden theme={theme} yard={house.yard}/>}
       {room ? <div className="dh-zoom" ref={canvas} data-drop={!!carried?.inside} onClick={e=>{if(e.target===e.currentTarget) select(null)}}>
         <Interior room={room} empty/>
         {room.items.map((it,i)=><button className="dh-piece" aria-label={it.kind} key={i}
@@ -236,8 +246,9 @@ export function DreamHouse(controls:GameControls) {
           onClick={()=>select(i)} onPointerDown={e=>start(e,i,it)} onPointerMove={move}
           onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}><Art {...it}/></button>)}
         {carried?.inside && <span className="dh-piece dh-ghost" style={itemStyle(carried.inside)}><Art {...carried.item}/></span>}
-      </div> : <div className="dh-house" style={{width:`min(95cqw, ${425/(height+.67)}cqh, 900px)`}}>
+      </div> : <div className="dh-house" style={{width:`min(95cqw, ${(theme==='Classic'?425:330)/(height+.67)}cqh, 900px)`}}>
         {house.columns.map((c,x)=><div key={x} className="dh-column">
+          {!!c.length&&(theme==='Tree house'||theme==='Moon base')&&<Support theme={theme}/>}
           {!!c.length && <Roof house={house}/>}
           {!outside && c.length<maxFloors && <button className="dh-plus" aria-label={`Build in column ${x+1}`} aria-pressed={x===col}
             onClick={()=>focus(x,null)}>+</button>}
@@ -254,7 +265,13 @@ export function DreamHouse(controls:GameControls) {
     <section className="dh-panel">
       {outside ? <>
         <Tabs labels={exterior} current={tab} pick={setTab}/>
-        {tab==='Style'?styles.map(([label,field,choices])=><div className="dh-line" key={field}><b>{label}</b>
+        {tab==='House type'?<Tabs labels={[...types]} current={theme} pick={v=>{
+          const choice=types.find(t=>t===v)
+          if(choice&&choice!==theme){
+            update({...house,theme:choice==='Classic'?undefined:choice,roofStyle:0})
+            chime(2)
+          }
+        }}/>:tab==='Style'?styles.map(([label,field,choices])=><div className="dh-line" key={field}><b>{label}</b>
           <Tabs labels={[...choices]} current={choices[house[field]]} pick={v=>update({...house,[field]:choices.findIndex(choice=>choice===v)})}/></div>):
           <Paint value={house[wallColor]} change={i=>update({...house,[wallColor]:i})}/>}
       </> : !room ? <>
