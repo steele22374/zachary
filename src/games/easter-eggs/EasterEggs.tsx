@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type CSSProperties } from 'react'
 import { chime, note } from '../../shared/audio'
-import { Bunny, Flowers, Garden } from './Garden'
+import { Bunny, Flowers, Garden, RainbowMeadow } from './Garden'
 import { colors, hideEggs, initial, gardens, patchesFor, patterns, peel, place, roles, shapes, type Sticker, type Design } from './hunt'
 import { Icon } from '../../shared/Icons'
 import { SoundButton } from '../../shared/SoundButton'
@@ -85,6 +85,7 @@ export function EasterEggs(controls: GameControls) {
   const [shape,setShape]=useState<Sticker['shape']>('Star')
   const [spots, setSpots] = useState<number[]>([])
   const [found, setFound] = useState<number[]>([])
+  const [revealed, setRevealed] = useState(0)
   const [misses, setMisses] = useState([0,0])
   const {level,hider,finder}=roles(turn,pair)
   const eggs=baskets[hider]
@@ -119,6 +120,12 @@ export function EasterEggs(controls: GameControls) {
     }
   }, [phase, complete, turn, last])
 
+  useEffect(() => {
+    if (phase !== 'hunt' || revealed >= eggs.length) return
+    const timer = setTimeout(() => setRevealed(n => n + 1), revealed === 0 ? 450 : 1600)
+    return () => clearTimeout(timer)
+  }, [phase, revealed, eggs.length])
+
   function start(two:boolean){
     setPair(two)
     setTurn(0)
@@ -138,6 +145,7 @@ export function EasterEggs(controls: GameControls) {
   }
 
   function night() {
+    setRevealed(0)
     setPhase('hide')
     for (let i = 0; i < 5; i++) note(340, 680, .17, (i + 1) * .48)
   }
@@ -149,7 +157,7 @@ export function EasterEggs(controls: GameControls) {
   }
 
   return <main className="easter">
-    <Garden/>
+    {phase === 'hunt' ? <RainbowMeadow level={level}/> : <Garden/>}
     <header>
       {phase!=='menu'&&phase!=='won'&&<output aria-label="Points">{pair?`P${active+1} `:''}⭐ {score}</output>}
       {phase!=='menu'&&phase!=='won'&&<strong className="egg-stats">Level {level}/{gardens.length} · Misses {misses[active]}</strong>}
@@ -159,7 +167,7 @@ export function EasterEggs(controls: GameControls) {
     {phase==='menu'&&<section className="egg-card">
       <Bunny/>
       <h1>Easter Eggs</h1>
-      <p>Decorate five eggs. Hide them in the flowers while your friend looks away. Then switch!</p>
+      <p>Decorate five eggs. Hide them in the flowers, then watch them pop up one by one in the rainbow meadow!</p>
       <button className="egg-action" onClick={()=>start(true)}>Two players</button>
       <button className="egg-back" onClick={()=>start(false)}>Solo bunny hunt</button>
     </section>}
@@ -235,7 +243,7 @@ export function EasterEggs(controls: GameControls) {
     </>}
     {phase==='pass'&&<section className="egg-card">
       <Bunny/><h1>Pass to Player {finder+1}</h1>
-      <p>Five eggs are hidden! Watch out for flowers, mushrooms and butterflies.</p>
+      <p>Five eggs will pop up one by one! Watch out for flowers, mushrooms and butterflies.</p>
       <button className="egg-action" onClick={night}>I’m ready to find!</button>
     </section>}
     {phase === 'hide' && <div className="egg-night" role="status">
@@ -253,12 +261,16 @@ export function EasterEggs(controls: GameControls) {
     </div>}
     {phase === 'hunt' && <>
       <h1>{pair?`Player ${finder+1} • Find eggs`:'Find the eggs!'} · {found.length}/{eggs.length}</h1>
-      <div className="egg-field" style={{ '--short': short, '--long': long } as CSSProperties} inert={complete}>
+      <div className="egg-wave-hint" role="status">
+        {complete ? 'All eggs found!' : revealed < eggs.length ? 'Watch for popping eggs!' : 'All five eggs have popped up!'}
+      </div>
+      <div className="egg-field egg-hunting" style={{ '--short': short, '--long': long } as CSSProperties} inert={complete}>
         {patchesFor(level).map(p => {
           const i = spots.indexOf(p)
-          return <div className="egg-patch" key={p} style={{ animationDelay: (p * 7 % 12) * .09 + 's' }}>
-            {i < 0 && <Decoy onMiss={() => setMisses(counts=>counts.map((n,i)=>i===finder?n+1:n))} design={eggs[(p + spots[0]) % eggs.length]} variant={p + spots[p % eggs.length]}/>}
-            {i >= 0 && (found.includes(i) ? <b>+10</b> :
+          const visible = (i >= 0 ? i : (p * 7 + level) % eggs.length) < revealed
+          return <div className="egg-patch" key={p}>
+            {visible && i < 0 && <Decoy onMiss={() => setMisses(counts=>counts.map((n,i)=>i===finder?n+1:n))} design={eggs[(p + spots[0]) % eggs.length]} variant={p + spots[p % eggs.length]}/>}
+            {visible && i >= 0 && (found.includes(i) ? <b>+10</b> :
               <button aria-label={`Find egg ${i+1}`}
                 onClick={() => collect(i)}><Egg {...eggs[i]}/></button>)}
             <Flowers variant={p}/>
