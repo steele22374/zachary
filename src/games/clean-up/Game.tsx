@@ -5,6 +5,8 @@ import {chime,note} from '../../shared/audio'
 import type {GameControls} from '../../shared/types'
 import {colors,houses,rooms,titles,finish,fresh,jobs,restart,type Progress,type Job} from './chores'
 import {Cottage,Sponge} from './Art'
+import {Picture} from './Picture'
+import {sets} from './MatchThree'
 import {Activity} from './Activities'
 import './clean.css'
 
@@ -79,7 +81,7 @@ export function Game(controls:GameControls){
         <div className="cu-task" inert={!!reward}><Activity job={playing} complete={complete}/></div>
         {!!reward&&<div className="cu-prize" role="status">
           {Array.from({length:22},(_,i)=><i key={i} style={{left:(i*37%100)+'%',animationDelay:(i%7)*.12+'s'}}>{['✨','🪙','💖'][i%3]}</i>)}
-          <article><Sponge/><h2>{reward>2?'🏆 All clean!':next?'Great job!':'Room clean!'}</h2>
+          <article>{playing in sets?<Picture job={playing as keyof typeof sets}/>:<Sponge/>}<h2>{reward>2?'🏆 All clean!':next?'Great job!':'Room clean!'}</h2>
             <p>+2 🪙 {reward>2&&' + 5 🪙'}</p>
             <button className="cu-go" onClick={()=>{
               if(next){setReward(0);setPlaying(next)}

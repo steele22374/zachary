@@ -1,6 +1,7 @@
 import {useState,useRef,useEffect,useEffectEvent,type CSSProperties,type PointerEvent} from 'react'
+import {Picture} from './Picture'
 import {note} from '../../shared/audio'
-import {adjacent,collapse,deal,goal,hint,matches,size,swap} from './puzzle'
+import {adjacent,clearTiles,shuffleRemaining,empty,deal,goal,hint,matches,size,swap} from './puzzle'
 
 export const sets={
   dishes:['🥄','🍽️','🍎','🧽','🥣'],
@@ -13,16 +14,17 @@ const shades=['#a9eaff','#ffc9de','#b2f1bd','#ffe495','#d9c7ff']
 
 export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>void}){
   const [board,setBoard]=useState(deal)
-  const [phase,setPhase]=useState<'ready'|'swap'|'back'|'pop'|'drop'|'won'>('ready')
+  const [phase,setPhase]=useState<'ready'|'swap'|'back'|'pop'|'shuffle'|'won'>('ready')
   const [score,setScore]=useState(0)
   const [combo,setCombo]=useState(0)
   const [pair,setPair]=useState<number[]>([])
-  const [fall,setFall]=useState<number[]>([])
   const [suggest,setSuggest]=useState<number[]>([])
   const start=useRef<{i:number,x:number,y:number}|null>(null)
-  const removed=matches(board)
+  const cleared=clearTiles(board)
+  const points=board.filter((n,i)=>n!==cleared[i]).length*10
   function move(a:number,b:number){
     setSuggest([])
+    if(board[b]===empty)return
     if(a===b){setPair([]);return}
     if(!adjacent(a,b)){setPair([b]);return}
     setPair([a,b])
@@ -58,26 +60,28 @@ export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>vo
       note(530,1100,.24)
     }
     if(phase==='pop'){
-      const value=score+removed.size*10
-      setScore(value)
-      if(value>=goal){setPhase('won');complete();return}
-      const result=collapse(board,removed)
-      setBoard(result.next);setFall(result.fall);setPhase('drop')
+      setScore(score+points)
+      setBoard(cleared)
+      if(cleared.every(n=>n===empty)){
+        setPhase('won')
+        note(680,1420,.4)
+        complete()
+      }else if(!hint(cleared).length){
+        setBoard(shuffleRemaining(cleared))
+        setPhase('shuffle')
+        note(290,860,.3)
+      }else setPhase('ready')
     }
-    if(phase==='drop'){
-      if(removed.size){
-        note(660+combo*60,1300,.24)
+    if(phase==='shuffle'){
+      if(matches(board).size){
         setCombo(combo+1)
         setPhase('pop')
-      }else{
-        if(!hint(board).length)setBoard(deal())
-        setPhase('ready')
-      }
+      }else setPhase('ready')
     }
   })
   useEffect(()=>{
     if(phase==='won')return
-    const timer=setTimeout(advance,{ready:5100,swap:180,back:180,pop:300,drop:320}[phase])
+    const timer=setTimeout(advance,{ready:5100,swap:180,back:180,pop:300,shuffle:680}[phase])
     return ()=>clearTimeout(timer)
   },[phase,pair])
   return <>
@@ -85,18 +89,19 @@ export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>vo
       <p>⭐ {score} / {goal}</p>
       <button aria-label="Show a swap" disabled={phase!=='ready'} onClick={()=>{setPair([]);setSuggest(hint(board))}}>💡</button>
     </div>
-    <div className="cu-grid">
+    <div className={'cu-grid '+phase}>
+      <Picture job={job}/>
       {board.map((tile,i)=>{
+        if(tile===empty)return <div key={i}/>
         const other=pair[0]===i?pair[1]:pair[0]
         const moving=phase==='swap'&&pair.includes(i)
         const style={
           background:shades[tile],
-          transform:moving?'translate('+((other%size-i%size)*100)+'%,'+((Math.floor(other/size)-Math.floor(i/size))*100)+'%)':undefined,
-          '--fall':-(fall[i]||0)*100+'%'
+          transform:moving?'translate('+((other%size-i%size)*100)+'%,'+((Math.floor(other/size)-Math.floor(i/size))*100)+'%)':undefined
         } as CSSProperties
         return <button key={i} style={style} aria-pressed={pair.includes(i)}
           aria-label={sets[job][tile]+' '+(i+1)}
-          className={suggest.includes(i)?'hint':phase==='pop'&&removed.has(i)?'pop':phase==='drop'&&fall[i]?'drop':''}
+          className={suggest.includes(i)?'hint':phase==='pop'&&cleared[i]===empty?'pop':''}
           onPointerDown={e=>{
             if(!e.isPrimary||phase!=='ready')return
             e.currentTarget.setPointerCapture(e.pointerId)
@@ -109,6 +114,7 @@ export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>vo
         </button>
       })}
     </div>
-    <b>{phase==='pop'?'✨ +'+removed.size*10+(combo?'  🔥 ×'+(combo+1):''):phase==='back'?'↩ Try again!':'👆 Swap two • Match 3'}</b>
+    {phase!=='won'&&
+      <b className="cu-match-tip">{phase==='shuffle'?'🔀 Shuffle!':phase==='pop'?'✨ +'+points+(combo?'  🔥 ×'+(combo+1):''):phase==='back'?'↩ Try again!':'👆 Swap two • Match 3'}</b>}
   </>
 }
