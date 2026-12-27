@@ -1,5 +1,5 @@
-import {region,width,height,type Pen,type Point} from './paint'
-import {pages} from './pages'
+import {tapTarget,region,width,height,type Pen,type Point} from './paint'
+import {allPages} from './pages'
 
 function layer(canvas=document.createElement('canvas')){
   canvas.width=width
@@ -26,13 +26,14 @@ export function studio(canvas:HTMLCanvasElement,overlay:HTMLCanvasElement){
   let walls:Uint8Array|undefined
   let last:Point|undefined,pen:Pen|undefined
   const past:ImageData[]=[],future:ImageData[]=[]
-  function remember(){
+  let before:ImageData|undefined
+  function remember(frame=read(paint)){
     if(past.length>=20)past.shift()
-    past.push(read(paint))
+    past.push(frame)
     future.length=0
   }
   async function load(page:string,src?:string){
-    const design=pages.find(p=>p.name===page)
+    const design=allPages.find(p=>p.name===page)
     const [outline,drawing]=await Promise.all([design&&image(design.src),src&&image(src)])
     paper(paint)
     if(drawing)paint.drawImage(drawing,0,0)
@@ -94,11 +95,11 @@ export function studio(canvas:HTMLCanvasElement,overlay:HTMLCanvasElement){
     }
     last=p
   }
-  function start(p:Point,brush:Pen){
-    const origin=index(p)
-    const boundary=brush.lock?walls:undefined
-    if(boundary?.[origin])return false
-    remember()
+  function start(p:Point,brush:Pen&{guide:boolean}){
+    const boundary=brush.guide&&(brush.tool==='Fill'||brush.lock)?walls:undefined
+    const origin=boundary&&brush.tool==='Fill'?tapTarget(width,height,index(p),boundary):index(p)
+    if(origin<0||boundary?.[origin])return false
+    before=read(paint)
     if(brush.tool==='Fill'){
       const data=read(paint)
       const pixels=new Uint32Array(data.data.buffer)
@@ -133,7 +134,14 @@ export function studio(canvas:HTMLCanvasElement,overlay:HTMLCanvasElement){
     return {page,show,lock,paint:paintURL,preview:print.canvas.toDataURL()}
   }
   return {load,start,dab,picture,
-    end(){last=pen=undefined},
+    end(){
+      if(before)remember(before)
+      before=last=pen=undefined
+    },
+    cancel(){
+      if(before)paint.putImageData(before,0,0)
+      before=last=pen=undefined
+    },
     clear(){remember();paper(paint)},
     history(){return [!!past.length,!!future.length]},
     undo(redo=false){

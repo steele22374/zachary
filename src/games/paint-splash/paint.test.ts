@@ -27,3 +27,36 @@ test('picture identity includes visible lines and artwork but ignores brush cons
   assert.ok(!same(p,{...p,show:false}))
   assert.ok(!same(p,{...p,paint:'two'}))
 })
+
+import {sheetSettings,tapTarget} from './paint.ts'
+import {allPages} from './pages.ts'
+
+test('a hidden or missing guide never retains a lock, including in old pictures',()=>{
+  assert.deepEqual(sheetSettings('',true,true),{page:'',show:false,lock:false})
+  assert.deepEqual(sheetSettings('Kitten',false,true),{page:'Kitten',show:false,lock:false})
+  assert.equal(sheetSettings('Kitten',true,false).lock,false)
+  assert.equal(sheetSettings('Kitten').lock,true)
+})
+test('tap fill snaps to a nearby colorable pixel, including at the canvas edge',()=>{
+  const lines=new Uint8Array([1,1,0,0,1,1,1,1,1])
+  assert.equal(tapTarget(3,3,2,lines),2)
+  assert.equal(tapTarget(3,3,0,lines),3)
+  assert.equal(tapTarget(3,3,5,lines),2)
+  assert.equal(tapTarget(3,3,1,new Uint8Array(9).fill(1)),-1)
+})
+test('old pictures still have their templates, even when retired from the gallery',()=>{
+  assert.equal(allPages.length,72)
+  assert.equal(new Set(allPages.map(p=>p.name)).size,72)
+  assert.ok(allPages.some(p=>p.name==='Puppy'))
+})
+
+import {fit,zoom} from './paint.ts'
+test('pinch preserves the focal point and pan keeps the page in reach',()=>{
+  const size={x:500,y:400}
+  const p={x:100,y:50}
+  const enlarged=zoom(fit,2,p,p,size,size)
+  assert.deepEqual(enlarged,{scale:2,x:-100,y:-50})
+  assert.deepEqual(zoom(enlarged,2,p,{x:900,y:800},size,size),{scale:2,x:250,y:200})
+  assert.deepEqual(zoom(enlarged,.6,p,p,size,size),fit)
+  assert.equal(zoom(fit,12,p,p,size,size).scale,6)
+})

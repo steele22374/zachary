@@ -52,7 +52,7 @@ const cake=rect(-151,-46,302,182,15)+frosting+sprinkles+at(0,69,1,smile)
 const balloon=oval(0,-49,125,137)+oval(0,-49,71,137)+line('M-41 81L-39 132M41 81L39 132')+rect(-51,130,102,65)+at(0,-49,.94,heart)
 const ring=(n:number,r:number,s:number,art:string)=>repeat(n,i=>at(0,0,1,at(0,-r,s,art),360*i/n))
 const medallion=(n:number,art:string,center:string)=>oval(0,0,219)+oval(0,0,208)+ring(n,158,Math.min(.93,8/n),art)+oval(0,0,99)+ring(8,70,.42,oval(0,0,26,44))+at(0,0,.87,center)
-export const designs={
+const designs={
   Pets:{
     'Kitten':pet(ears,whiskers+snout,at(82,-129,.78,bow)),
     'Puppy':pet('',snout,both(at(130,-52,1,oval(0,0,42,88),-12))+at(0,95,.85,bow)),
@@ -114,6 +114,60 @@ export const designs={
     'Rainbow':repeat(6,i=>shape(`M-${251-i*34} 86A${251-i*34} ${251-i*34} 0 0 1 ${251-i*34} 86Z`))+both(at(170,101,1.3,cloud)+at(101,172,.58,heart))+at(0,106,.7,star)
   }
 }
-export const pages=Object.entries(designs).flatMap(([category,group])=>Object.entries(group).map(([name,art])=>({
+const gallery=(sets:Record<string,Record<string,string>>)=>Object.entries(sets).flatMap(([category,group])=>Object.entries(group).map(([name,art])=>({
   name,category,src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="720" viewBox="-300 -240 600 480"><rect x="-300" y="-240" width="600" height="480" fill="white"/><g stroke="black" fill="white" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round">${art}</g></svg>`)
 })))
+
+// Keep retired templates available to drawings saved with their original outlines.
+const firstEdition=gallery(designs)
+const {Pets,Ocean,Magic,Treats,Explore,Patterns}=designs
+const band=(y:number)=>shape(`M-300 ${y}q75 -64 150 0t150 0t150 0t150 0V240H-300Z`)
+const rim=(x:number,y:number)=>oval(x,y,53)+oval(x,y,23)
+const gems=repeat(3,i=>at(i*128-128,0,1,shape('M-47 0L0 -58 47 0 0 58Z')))
+const mane=repeat(4,i=>at(-125+i*73,-66-i%2*15,1,shape('M-40 31L0 -54 40 31Z')))
+export const modern={
+  Animals:{
+    'Longneck':garden+mane+shape('M-285 44Q-227 38 -189 -8Q-141 -89 -21 -45Q65 4 74 -130Q80 -207 165 -193Q266 -163 229 -109Q213 -78 141 -94L134 50V163H68V95H-79V163H-149L-154 84Q-246 92 -285 44Z')+oval(149,-152,14)+line('M173 -106Q201 -100 213 -131')+oval(-96,20,35)+oval(-7,48,24)+oval(81,19,26),
+    'Snail':band(151)+shape('M-248 143Q-208 81 -75 69H84L123 -59Q137 -110 191 -85Q254 -52 194 22L167 128Q157 174 -248 143Z')+line('M137 -80L113 -157M192 -85L222 -175')+oval(113,-157,24)+oval(222,-175,24)+oval(117,-157,9)+oval(226,-175,9)+line('M147 -33Q165 -12 188 -41')+oval(-74,-15,146)+oval(-74,-15,95)+oval(-74,-15,43),
+    'Sleeping fox':at(0,0,1,shape('M-218 18Q-126 -162 58 -72Q222 -124 251 51Q265 173 27 180Q-221 199 -218 18Z')+shape('M-204 18L-197 -178L-94 -97Q-60 -113 0 -87L98 -173L90 38Q-68 192 -204 18Z')+shape('M-204 18Q-104 -31 -60 81Q-10 -30 90 38Q-68 192 -204 18Z')+oval(-60,78,23,16)+line('M-166 9Q-144 38 -111 9M-13 9Q9 38 42 9')+shape('M220 -19Q270 218 -206 159Q-140 79 26 107Q167 107 220 -19Z')+line('M-62 103L-31 142L-76 166')),
+    'Toucan':shape('M-300 165L300 107V150L-300 216Z')+at(165,116,1.48,leaf,-14)+shape('M-165 160L-208 214L-84 160Z')+oval(-85,0,117,151)+oval(-43,-9,72,125)+shape('M-19 -118Q226 -223 255 3L169 -48L-9 -12Z')+line('M118 -149Q174 -103 169 -48M-13 -62L169 -78')+oval(-56,-77,27)+oval(-50,-78,12)+shape('M-147 -14Q-27 14 -169 124Q-202 36 -147 -14Z'),
+    'Bumblebee':both(at(0,0,1,oval(77,-87,63,113),22))+shape('M140 0L252 49L130 72Z')+oval(31,38,161,108)+line('M13 -70Q99 41 13 146M83 -64Q161 35 83 140')+oval(-118,16,92)+at(-127,8,.95,smile)+line('M-164 -64L-220 -118M-106 -76L-134 -156')+oval(-220,-118,18)+oval(-134,-156,18)+at(205,155,1,bloom),
+    'Penguin':band(130)+both(at(142,25,1,oval(0,0,37,101),-25)+oval(87,168,72,33))+oval(0,-9,146,192)+shape('M0 -89C-94 -198 -160 -11 -97 98Q0 226 97 98C160 -11 94 -198 0 -89Z')+both(oval(48,-57,15,22))+shape('M-39 -25H39L0 14Z')+rect(-126,24,252,47,21)+rect(49,67,52,87),
+    'Kitten':Pets.Kitten,'Bunny':Pets.Bunny
+  },
+  Ocean:{
+    'Sandcastle':band(145)+both(rect(83,-61,134,211,0)+shape('M76 -36V-103H119V-71H177V-103H224V-36Z')+oval(151,37,26,40))+rect(-105,-123,210,274,0)+shape('M-116 -103V-172H-63V-140H-26V-172H26V-140H63V-172H116V-103Z')+shape('M-54 151V57A54 54 0 0 1 54 57V151Z')+oval(0,-58,24),
+    'Lighthouse':at(-163,-104,.6,sun)+shape('M-109 147L-60 -104H60L109 147Z')+line('M-69 -58L67 -69M-83 16L78 -13M-97 92L91 51')+rect(-70,-181,140,76,0)+shape('M-99 -181L0 -225L99 -181Z')+oval(0,-144,26)+shape('M70 -173L300 -221V-63L70 -117Z')+band(119)+band(177),
+    'Crab':both(line('M105 12Q204 -5 191 -78')+shape('M192 -48Q94 -93 153 -183L193 -118L244 -177Q294 -81 192 -48Z')+shape('M97 35Q196 0 235 86L124 69L196 172L88 100Z')+oval(60,-74,35)+oval(66,-78,14))+oval(0,42,152,92)+line('M-59 28Q0 111 59 28'),
+    'Tropical fish':Ocean['Tropical fish'],'Pearl shell':Ocean['Pearl shell'],'Jellyfish':Ocean.Jellyfish,'Sea turtle':Ocean['Sea turtle'],'Whale':Ocean.Whale
+  },
+  Magic:{
+    'Treasure chest':rect(-209,-168,418,315,64)+rect(-184,-135,368,147,31)+rect(-241,-37,482,214,22)+rect(-219,-10,438,159)+both(rect(135,-37,52,214,0))+rect(-62,0,124,112,20)+shape('M-21 92L-13 57A25 25 0 1 1 13 57L21 92Z')+at(-94,-77,.53,star)+at(94,-77,.53,star),
+    'Flying carpet':sky+shape('M-263 -46Q-141 46 40 -80L267 59Q91 204 -61 119Z')+shape('M-178 -5Q-81 24 41 -47L196 58Q83 139 -46 91Z')+at(11,48,.65,gems)+repeat(4,i=>at(-241+i*46,-28+i*39,1,shape('M0 0L-46 10L-22 34Z'))),
+    'Magic mirror':both(oval(166,144,38)+at(222,-91,.86,star))+oval(0,-11,174,206)+oval(0,-11,133,166)+shape('M-117 210L-85 158H85L117 210Z')+at(0,-184,.68,heart)+shape('M-82 -27L-21 -45L0 -111L21 -45L82 -27L21 -5L0 75L-21 -5Z'),
+    'Unicorn':Magic.Unicorn,'Fairy castle':Magic['Fairy castle'],'Potion':Magic.Potion,'Baby dragon':Magic['Baby dragon'],'Mushroom cottage':Magic['Mushroom cottage']
+  },
+  Treats:{
+    'Pizza slice':shape('M-226 -118Q0 -214 226 -118L0 210Z')+shape('M-225 -91Q0 -181 225 -91Q288 -112 236 -160Q0 -250 -236 -160Q-288 -112 -225 -91Z')+oval(0,82,33)+both(oval(103,-53,41))+oval(0,-49,30)+both(shape('M22 16L62 -2L76 20L38 39Z')),
+    'Popsicle':rect(-35,58,70,157,31)+rect(-117,-207,234,330,72)+shape('M-117 -93V-135Q-117 -207 -45 -207H45Q117 -207 117 -135V-70Q78 -19 42 -70T-36 -70Q-79 -22 -117 -93Z')+line('M-117 50Q-63 10 0 50T117 50')+at(0,-14,1,smile),
+    'Picnic burger':rect(-211,91,422,85,42)+rect(-230,39,460,72,32)+shape('M-213 10H216L127 96L51 35L-103 91Z')+rect(-201,-39,402,64,20)+shape('M-221 -13Q-221 -185 0 -185Q221 -185 221 -13Z')+both(oval(107,-86,22,10)+oval(52,-136,21,10))+oval(0,-63,22,10),
+    'Wrapped candy':both(shape('M100 0L255 -111V111Z')+line('M126 0L255 39M126 0L255 -39'))+oval(0,0,141)+line('M-136 -37Q-39 -35 -39 -135M-134 44Q44 50 44 -134M-70 122Q129 89 124 -66M32 137Q121 68 138 26'),
+    'Ice cream':Treats['Ice cream'],'Birthday cake':Treats['Birthday cake'],'Strawberry':Treats.Strawberry,'Boba tea':Treats['Boba tea']
+  },
+  Explore:{
+    'Steam train':rect(-200,-155,154,221)+rect(-225,-184,198,40)+rect(-172,-114,98,86)+rect(102,-124,60,111)+rect(76,-155,112,42)+rect(-51,-41,246,133,27)+rect(-235,54,474,50)+rim(-146,119)+rim(0,119)+rim(146,119)+rect(-300,172,600,43,0),
+    'Robot':rect(-88,34,176,131)+both(rect(111,53,68,117,28)+rect(22,149,75,65))+line('M0 -131V-195')+oval(0,-195,23)+rect(-137,-146,274,187,40)+both(oval(65,-77,32))+rect(-54,-22,108,33)+at(0,104,.89,heart),
+    'Desert sunset':oval(53,-38,143)+line('M-83 -82H190M-89 -17H195')+band(54)+band(129)+shape('M-175 162V-1Q-254 -1 -254 -74Q-254 -118 -214 -98V-52H-175V-138Q-156 -183 -124 -138V-7H-93V-54Q-53 -88 -48 -48V5Q-48 44 -124 41V162Z')+band(192),
+    'Rocket ship':Explore['Rocket ship'],'Hot air balloon':Explore['Hot air balloon'],'Race car':Explore['Race car'],'Sailboat':Explore.Sailboat,'Mountain camp':Explore['Mountain camp']
+  },
+  Patterns:{
+    'Stained glass':line('M-300 -240L300 240M300 -240L-300 240M-300 0H300M0 -240V240')+shape('M-243 0L0 -199L243 0L0 199Z')+shape('M-126 -98H126V98H-126Z')+at(0,0,1.84,heart),
+    'Pinwheel':rect(-14,0,28,222)+repeat(4,i=>at(0,0,1,shape('M0 0L-166 -165H0Q97 -78 0 0Z')+line('M0 -165V0'),i*90))+oval(0,0,39),
+    'Flower pot':shape('M-124 58H124L87 204H-87Z')+rect(-146,36,292,56)+at(0,145,.85,heart)+both(at(0,20,2.2,leaf,16))+rect(-16,-95,32,131)+at(0,-101,2,bloom),
+    'Beach ball':oval(0,0,202)+line('M-50 -40Q-80 -171 37 -198M-50 -40Q-6 -165 177 -97M-50 -40Q155 -56 170 109M-50 -40Q36 41 -4 202M-50 -40Q-81 151 -166 115M-50 -40Q-194 1 -185 -81')+oval(-50,-40,46),
+    'Patchwork kite':line('M-51 142Q114 254 221 148')+at(155,180,.76,bow,-20)+shape('M-229 -59L-51 -212L127 -59L-51 148Z')+line('M-229 -59H127M-51 -212V148')+at(-51,-59,1.05,star),
+    'Butterfly':Patterns.Butterfly,'Daisy wheel':Patterns['Daisy wheel'],'Rainbow':Patterns.Rainbow
+  }
+}
+export const pages=gallery(modern)
+export const allPages=[...pages,...firstEdition.filter(old=>!pages.some(p=>p.name===old.name))]

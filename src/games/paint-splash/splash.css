@@ -88,3 +88,22 @@
   .ps-sizes i {max-width:100%}
   .ps label {padding:2px;gap:3px}
 }
+.ps-options button:not(.circle) {padding-inline:8px}
+.ps-options button:disabled {opacity:.45;box-shadow:none}
+@media(max-width:480px){
+  .ps-options {gap:4px}
+  .ps-options button:not(.circle) {font-size:13px;padding:4px;flex:1;min-height:42px}
+}
+.ps-stage {overflow:hidden;touch-action:none;-webkit-touch-callout:none}
+.ps-paper[data-hand=true] canvas {cursor:grab}
+.ps-zoom {display:grid;grid-template-columns:1fr 2fr 1fr 1.75fr;gap:6px}
+.ps-zoom button:not(.circle) {padding:3px 1px;font-size:14px}
+.ps-zoom button[aria-label^="Zoom"]:not(.circle) {font-size:21px}
+@media(max-width:760px) and (orientation:portrait),(max-aspect-ratio:4/5) {
+  .ps-zoom {grid-column:1/-1}
+  .ps {min-height:655px}
+}
+@media(orientation:landscape) and (max-height:580px) {
+  .ps aside {gap:6px}
+  .ps-zoom button:not(.circle) {font-size:12px}
+}
