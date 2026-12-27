@@ -1,14 +1,19 @@
 import {useState,useEffect} from 'react'
 import {note} from '../../shared/audio'
-import {shuffled,type Job} from './chores'
-import {MatchThree,sets} from './MatchThree'
+import {mode,shuffled,type Job,type JobsFor} from './chores'
+import {MatchThree} from './MatchThree'
 import {SearchRoom} from './SearchRoom'
-import {baskets,Catch} from './Catch'
+import {Catch} from './Catch'
 
 type Props={job:Job,complete:()=>void}
 
-function Memory({complete}:Pick<Props,'complete'>){
-  const [deck]=useState(()=>shuffled(['🩴','🥿','👟','🥾','👠','🛼'].flatMap(icon=>[icon,icon])))
+const decks={
+  bath:['🛁','🧼','🧽','🦆','🫧','🧴'],
+  away:['🧦','👖','👕','👗','🧤','🩳'],
+  pairs:['🩴','🥿','👟','🥾','👠','🛼']
+}
+function Memory({job,complete}:{job:JobsFor<'memory'>,complete:()=>void}){
+  const [deck]=useState(()=>shuffled(decks[job].flatMap(icon=>[icon,icon])))
   const [open,setOpen]=useState<number[]>([])
   const [found,setFound]=useState<number[]>([])
   useEffect(()=>{
@@ -29,7 +34,7 @@ function Memory({complete}:Pick<Props,'complete'>){
     }
   }
   return <>
-    <p>👟 Find pairs! {found.length/2} / 6</p>
+    <p>{decks[job][0]} Find pairs! {found.length/2} / 6</p>
     <div className="cu-memory">{deck.map((icon,i)=>{
       const visible=found.includes(i)||open.includes(i)
       return <button key={i} aria-label={'Card '+(i+1)+(visible?' '+icon:'')} aria-pressed={visible}
@@ -41,8 +46,8 @@ function Memory({complete}:Pick<Props,'complete'>){
 }
 
 export function Activity({job,complete}:Props){
-  if(job in sets)return <MatchThree job={job as keyof typeof sets} complete={complete}/>
-  if(job in baskets)return <Catch job={job as keyof typeof baskets} complete={complete}/>
-  if(job==='pairs')return <Memory complete={complete}/>
+  if(mode[job]==='match')return <MatchThree job={job as JobsFor<'match'>} complete={complete}/>
+  if(mode[job]==='catch')return <Catch job={job as JobsFor<'catch'>} complete={complete}/>
+  if(mode[job]==='memory')return <Memory job={job as JobsFor<'memory'>} complete={complete}/>
   return <SearchRoom wash={job==='wash'} water={job==='water'} complete={complete}/>
 }

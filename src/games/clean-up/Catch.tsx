@@ -7,10 +7,9 @@ export const baskets={
   fridge:[['🍎','🍌','🍇'],['🥕','🥦','🌽'],['🥛','🧀','🧈']],
   toys:[['🧸','🐻','🐼'],['🚗','🚌','🚕'],['⚽','🏀','🏈']],
   sort:[['🔴','👚','🧣'],['🔵','👖','🧢'],['⚪','🥼','🥋']],
-  away:[['🧦','🧦','🧦'],['👕','👕','👕'],['👖','👖','👖']]
 }
 type Kind=keyof typeof baskets
-const names={fridge:'Grocery bag',toys:'Toy box',sort:'Laundry hamper',away:'Drawer'}
+const names={fridge:'Grocery bag',toys:'Toy box',sort:'Laundry hamper'}
 
 function Container({job,index}:{job:Kind,index:number}){
   const color=(job==='sort'?['#ff6969','#62aaff','#fff']:['#ffad60','#5be2bb','#ff88bb'])[index]
@@ -26,10 +25,6 @@ function Container({job,index}:{job:Kind,index:number}){
       <path d="M13 18H97L104 77H6Z"/>
       <path d="M12 26H98M8 67H102" stroke="#ffefbd" strokeWidth="6"/>
       <path d="M36 19Q55 55 74 19" fill="none"/>
-    </>:job==='away'?<>
-      <path d="M5 27L21 6H89L105 27Z" fill="#9c674c"/>
-      <rect x="4" y="26" width="102" height="52" rx="6"/>
-      <rect x="38" y="31" width="34" height="6" rx="3" fill="#ffde61"/>
     </>:<>
       <path d="M7 17L17 76H93L103 17Z"/>
       <path d="M25 34L30 62M85 34L80 62" strokeWidth="7"/>
@@ -54,20 +49,27 @@ export function Catch({job,complete}:{job:Kind,complete:()=>void}){
   const [paused,setPaused]=useState(false)
   const [result,setResult]=useState<'hit'|'miss'|''>('')
   const item=queue[caught]
+  function dock(){
+    drag.current=null
+    setBin(undefined)
+  }
+  function land(hit:boolean){
+    dock()
+    setResult(hit?'hit':'miss')
+    if(hit){
+      note(480+caught*75,1220,.25)
+      if(caught===queue.length-1)complete()
+    }else note(340,170,.25)
+  }
   const frame=useEffectEvent((delta:number)=>{
     elapsed.current+=delta
     const y=4+73*elapsed.current/duration(caught)
     if(drop.current)drop.current.style.top=y+'%'
     if(bin&&overlaps(bin,{x,y})){
-      const hit=bin.index===item.basket
-      setResult(hit?'hit':'miss')
-      if(hit){
-        note(480+caught*75,1220,.25)
-        if(caught===queue.length-1)complete()
-      }else note(340,170,.25)
+      land(bin.index===item.basket)
       return false
     }
-    if(y>=77){setResult('miss');note(300,190,.14);return false}
+    if(y>=77){land(false);return false}
     return true
   })
   useEffect(()=>{
@@ -76,7 +78,7 @@ export function Catch({job,complete}:{job:Kind,complete:()=>void}){
     return ()=>document.removeEventListener('visibilitychange',hide)
   },[])
   useEffect(()=>{
-    if(paused||result){drag.current=null;return}
+    if(paused||result){dock();return}
     let previous=performance.now()
     let id=requestAnimationFrame(tick)
     function tick(now:number){
@@ -90,18 +92,17 @@ export function Catch({job,complete}:{job:Kind,complete:()=>void}){
     const timer=setTimeout(()=>{
       if(result==='hit')setCaught(caught+1)
       elapsed.current=0
-      setBin(undefined)
       setX(x<50?52+Math.random()*33:15+Math.random()*33)
       setResult('')
     },420)
     return ()=>clearTimeout(timer)
   },[result,caught,paused,x,queue.length])
-  function move(e:PointerEvent<HTMLButtonElement>,index:number){
+  function dragPosition(e:PointerEvent<HTMLButtonElement>,index:number){
     const start=drag.current
     if(!start||start.id!==e.pointerId||!field.current||paused||result)return
     if(Math.hypot(e.clientX-start.x,e.clientY-start.y)<5)return
     const box=field.current.getBoundingClientRect()
-    setBin({index,...position(100*(e.clientX-box.left)/box.width,100*(e.clientY-box.top)/box.height-5)})
+    return {index,...position(100*(e.clientX-box.left)/box.width,100*(e.clientY-box.top)/box.height-5)}
   }
   return <>
     <div className="cu-score"><p>{groups[item.basket][0]} {caught+Number(result==='hit')} / {queue.length}</p>
@@ -121,9 +122,20 @@ export function Catch({job,complete}:{job:Kind,complete:()=>void}){
             e.currentTarget.setPointerCapture(e.pointerId)
             drag.current={id:e.pointerId,x:e.clientX,y:e.clientY}
           }}
-          onPointerMove={e=>move(e,index)}
-          onPointerUp={e=>{if(e.isPrimary){move(e,index);drag.current=null}}}
-          onPointerCancel={()=>{drag.current=null}}
+          onPointerMove={e=>{
+            const next=dragPosition(e,index)
+            if(next)setBin(next)
+          }}
+          onPointerUp={e=>{
+            if(drag.current?.id!==e.pointerId)return
+            // Count a quick drag that ends between two animation frames.
+            const end=dragPosition(e,index)
+            if(end&&overlaps(end,{x,y:4+73*elapsed.current/duration(caught)}))land(index===item.basket)
+            else dock()
+          }}
+          onPointerCancel={dock}
+          onLostPointerCapture={e=>{if(drag.current?.id===e.pointerId)dock()}}
+          onBlur={()=>{if(active&&!drag.current)dock()}}
           onKeyDown={e=>{
             if(!e.key.startsWith('Arrow')||paused||result)return
             e.preventDefault()

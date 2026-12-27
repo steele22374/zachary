@@ -1,12 +1,11 @@
 import {useState,useRef,useEffect,useEffectEvent,type CSSProperties,type PointerEvent} from 'react'
 import {Picture} from './Picture'
 import {note} from '../../shared/audio'
-import {adjacent,clearTiles,shuffleRemaining,empty,deal,goal,hint,matches,size,swap} from './puzzle'
+import {adjacent,settle,clearTiles,shuffleRemaining,empty,deal,goal,hint,matches,size,swap} from './puzzle'
 
 export const sets={
   dishes:['🥄','🍽️','🍎','🧽','🥣'],
   mirror:['🫧','💎','🪞','🌟','💖'],
-  bath:['🦆','🧼','🫧','🛁','🐳'],
   rug:['🍿','🍪','🍬','🥨','🍓'],
   leaves:['🍁','🌿','🌼','🍄','🦋']
 }
@@ -14,7 +13,8 @@ const shades=['#a9eaff','#ffc9de','#b2f1bd','#ffe495','#d9c7ff']
 
 export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>void}){
   const [board,setBoard]=useState(deal)
-  const [phase,setPhase]=useState<'ready'|'swap'|'back'|'pop'|'shuffle'|'won'>('ready')
+  const [phase,setPhase]=useState<'ready'|'swap'|'back'|'pop'|'fall'|'shuffle'|'won'>('ready')
+  const [distance,setDistance]=useState<number[]>([])
   const [score,setScore]=useState(0)
   const [combo,setCombo]=useState(0)
   const [pair,setPair]=useState<number[]>([])
@@ -61,27 +61,30 @@ export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>vo
     }
     if(phase==='pop'){
       setScore(score+points)
-      setBoard(cleared)
+      const next=settle(cleared)
+      setBoard(next.tiles)
+      setDistance(next.distance)
       if(cleared.every(n=>n===empty)){
         setPhase('won')
         note(680,1420,.4)
         complete()
-      }else if(!hint(cleared).length){
-        setBoard(shuffleRemaining(cleared))
-        setPhase('shuffle')
-        note(290,860,.3)
-      }else setPhase('ready')
+      }else setPhase('fall')
     }
-    if(phase==='shuffle'){
+    if(phase==='fall'||phase==='shuffle'){
       if(matches(board).size){
         setCombo(combo+1)
+        note(640+combo*80,1280,.24)
         setPhase('pop')
+      }else if(!hint(board).length){
+        setBoard(shuffleRemaining(board))
+        setPhase('shuffle')
+        note(290,860,.3)
       }else setPhase('ready')
     }
   })
   useEffect(()=>{
     if(phase==='won')return
-    const timer=setTimeout(advance,{ready:5100,swap:180,back:180,pop:300,shuffle:680}[phase])
+    const timer=setTimeout(advance,{ready:5100,swap:180,back:180,pop:300,fall:360,shuffle:680}[phase])
     return ()=>clearTimeout(timer)
   },[phase,pair])
   return <>
@@ -97,11 +100,12 @@ export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>vo
         const moving=phase==='swap'&&pair.includes(i)
         const style={
           background:shades[tile],
+          '--drop':-100*(distance[i]??0)+'%',
           transform:moving?'translate('+((other%size-i%size)*100)+'%,'+((Math.floor(other/size)-Math.floor(i/size))*100)+'%)':undefined
         } as CSSProperties
         return <button key={i} style={style} aria-pressed={pair.includes(i)}
           aria-label={sets[job][tile]+' '+(i+1)}
-          className={suggest.includes(i)?'hint':phase==='pop'&&cleared[i]===empty?'pop':''}
+          className={suggest.includes(i)?'hint':phase==='pop'&&cleared[i]===empty?'pop':phase==='fall'&&distance[i]?'falling':''}
           onPointerDown={e=>{
             if(!e.isPrimary||phase!=='ready')return
             e.currentTarget.setPointerCapture(e.pointerId)

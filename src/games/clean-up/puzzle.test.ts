@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {adjacent,clearTiles,empty,shuffleRemaining,deal,goal,hint,matches,swap} from './puzzle.ts'
+import {adjacent,settle,clearTiles,empty,shuffleRemaining,deal,goal,hint,matches,swap} from './puzzle.ts'
 
 test('swaps cannot wrap around a row or jump diagonally',()=>{
   assert.equal(adjacent(5,6),false)
@@ -44,10 +44,29 @@ test('clear a full picture with no refills or stranded tiles',()=>{
       const points=next.filter((v,i)=>v!==board[i]).length*10
       assert.ok(points>=30)
       score+=points
-      board=next
-      if(score<goal&&!hint(board).length)board=shuffleRemaining(board)
+      board=settle(next).tiles
+      if(score<goal&&!matches(board).size&&!hint(board).length)board=shuffleRemaining(board)
     }
     assert.ok(board.every(n=>n===empty))
     assert.equal(score,goal)
   }
+})
+test('survivors fall within their own columns in order without refilling',()=>{
+  const board=Array<number>(36).fill(empty)
+  board[0]=1
+  board[12]=2
+  board[31]=3
+  const {tiles,distance}=settle(board)
+  assert.deepEqual(tiles.filter(n=>n!==empty),[1,2,3])
+  assert.equal(tiles[24],1)
+  assert.equal(distance[24],4)
+  assert.equal(tiles[30],2)
+  assert.equal(distance[30],3)
+  assert.equal(distance[31],0)
+  assert.deepEqual(settle(tiles).tiles,tiles)
+})
+test('a fall can create another match before a shuffle is needed',()=>{
+  const board=Array<number>(36).fill(empty)
+  for(const i of [0,13,32])board[i]=4
+  assert.deepEqual(matches(settle(board).tiles),new Set([30,31,32]))
 })

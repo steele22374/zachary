@@ -9,6 +9,14 @@ export const rooms = [
   {name:'Sunroom', icon:'🪴', wall:'#c9f4c9', jobs:['leaves','water']}
 ] as const
 export type Job = typeof rooms[number]['jobs'][number]
+export const mode={
+  dishes:'match', fridge:'catch', toys:'catch', bed:'search',
+  mirror:'match', bath:'memory', sort:'catch', wash:'search',
+  away:'memory', rug:'match', pairs:'memory', leaves:'match', water:'search'
+} as const satisfies Record<Job,'match'|'catch'|'search'|'memory'>
+export type JobsFor<M extends typeof mode[Job]> = {
+  [J in Job]:typeof mode[J] extends M ? J : never
+}[Job]
 export const titles:Record<Job,string> = {
   dishes:'Wash the dishes', fridge:'Put groceries away', toys:'Tidy the toys', bed:'Make the bed',
   mirror:'Polish the mirror', bath:'Scrub the tub', sort:'Sort the laundry', wash:'Wash the clothes',
