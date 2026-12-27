@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import {pages} from './pages.ts'
 import {region,same,width,height} from './paint.ts'
 
-test('gallery has unique titles and artwork in six collections',()=>{
-  assert.equal(pages.length,48)
-  for(const field of ['name','src'] as const)assert.equal(new Set(pages.map(p=>p[field])).size,48)
-  assert.equal(new Set(pages.map(p=>p.category)).size,6)
+test('gallery has unique titles and artwork in seven collections',()=>{
+  assert.equal(pages.length,72)
+  for(const field of ['name','src'] as const)assert.equal(new Set(pages.map(p=>p[field])).size,72)
+  assert.equal(new Set(pages.map(p=>p.category)).size,7)
   for(const p of pages)assert.doesNotMatch(p.src,/undefined|NaN/)
 })
 test('locking a stroke respects corners, walls and edges without row wrap',()=>{
@@ -45,8 +45,8 @@ test('tap fill snaps to a nearby colorable pixel, including at the canvas edge',
   assert.equal(tapTarget(3,3,1,new Uint8Array(9).fill(1)),-1)
 })
 test('old pictures still have their templates, even when retired from the gallery',()=>{
-  assert.equal(allPages.length,72)
-  assert.equal(new Set(allPages.map(p=>p.name)).size,72)
+  assert.equal(allPages.length,96)
+  assert.equal(new Set(allPages.map(p=>p.name)).size,96)
   assert.ok(allPages.some(p=>p.name==='Puppy'))
 })
 
@@ -59,4 +59,16 @@ test('pinch preserves the focal point and pan keeps the page in reach',()=>{
   assert.deepEqual(zoom(enlarged,2,p,{x:900,y:800},size,size),{scale:2,x:250,y:200})
   assert.deepEqual(zoom(enlarged,.6,p,p,size,size),fit)
   assert.equal(zoom(fit,12,p,p,size,size).scale,6)
+})
+
+import {isStamp,stamps,tools} from './paint.ts'
+test('fashion gallery includes 24 distinct tappable designs and six stamp shapes',()=>{
+  const outfits=pages.filter(p=>p.category==='Fashion')
+  assert.equal(outfits.length,24)
+  for(const name of ['Heart T-shirt','Cargo pants','Party dress','Roller skate']){
+    assert.ok(outfits.some(p=>p.name===name))
+  }
+  assert.equal(new Set(Object.values(stamps)).size,6)
+  assert.ok(isStamp('Bow'))
+  assert.ok(tools.every(t=>!isStamp(t)))
 })

@@ -125,7 +125,67 @@ const band=(y:number)=>shape(`M-300 ${y}q75 -64 150 0t150 0t150 0t150 0V240H-300
 const rim=(x:number,y:number)=>oval(x,y,53)+oval(x,y,23)
 const gems=repeat(3,i=>at(i*128-128,0,1,shape('M-47 0L0 -58 47 0 0 58Z')))
 const mane=repeat(4,i=>at(-125+i*73,-66-i%2*15,1,shape('M-40 31L0 -54 40 31Z')))
+// Fashion sketches
+// Large panels, pockets and trim leave room for both tap fill and stamps.
+const tee=shape('M-67 -177Q0 -112 67 -177L148 -149 239 -54 166 17 130 -21V182H-130V-21L-166 17 -239 -54 -148 -149Z')+
+  line('M-97 -167Q0 -57 97 -167M-130 -21L-148 -149M130 -21L148 -149M-130 153H130')
+const jacket=shape('M-61 -166L-143 -132 -243 102 -170 139 -129 46V188H129V46L170 139 243 102 143 -132 61 -166Z')+
+  both(line('M129 46L143 -132M158 112L231 74'))+line('M-129 151H129')
+const pockets=both(shape('M42 18H110V76L76 99L42 76Z')+line('M42 42H110'))
+const denim=shape('M-127 -201H127L150 197H29L0 -52 -29 197H-150Z')+
+  line('M-129 -164H129M0 -164V-63M29 -164V-110Q29 -85 0 -85')+oval(0,-182,10)+both(line('M62 -164Q67 -105 133 -104M26 169H148'))
+const waist=rect(-120,-166,240,46,5)
+const bodice=shape('M-75 -57L-108 -175L-51 -204Q0 -122 51 -204L108 -175L75 -57Z')
+const sash=rect(-85,-72,170,33,9)
+const skirt=shape('M-74 -48Q-161 -15 -217 157Q0 234 217 157Q161 -15 74 -48Z')
+const puffs=both(oval(109,-138,57,54)+at(127,-99,1,rect(-44,-15,88,30),-27))
+const collar=both(shape('M0 -117L61 -175L116 -147L66 -76Z'))
+const ribbon=at(0,-52,.96,bow)
+const laces=repeat(3,i=>at(-14+i*27,-53+i*23,1,rect(-29,-7,58,14,7),-41))
+const boot=shape('M-133 -150H25V-39Q32 23 132 46Q191 64 172 129H-137Z')+
+  rect(-142,110,322,38,13)+rect(-147,-172,181,46)+line('M-137 51Q-62 45 -50 110M70 110Q80 52 125 44')+laces
+const bag=shape('M-89 -65V-121A89 89 0 0 1 89 -121V-65H54V-121A54 54 0 0 0 -54 -121V-65Z')+
+  shape('M-157 -77H157L203 172Q0 206 -203 172Z')
+const fashion={
+  'Heart T-shirt':tee+at(0,21,1.6,heart)+both(line('M220 -74L149 -1')),
+  'Patch jeans':denim+at(-79,51,.83,star)+at(77,5,.86,heart),
+  'Ball gown':puffs+bodice+skirt+both(line('M34 -48Q54 89 130 182'))+line('M-206 125Q0 189 206 125')+sash+ribbon,
+  'Cozy hoodie':jacket+shape('M-104 -148Q-121 -217 0 -217Q121 -217 104 -148L0 -82Z')+
+    shape('M-82 -136Q0 -218 82 -136L0 -82Z')+both(line('M33 -103V-22')+oval(33,-20,9))+shape('M-67 24H67L105 90V120H-105V90Z'),
+  'Pleated skirt':shape('M-120 -122H120L211 143Q0 205 -211 143Z')+both(line('M76 -122L133 162M24 -122L44 173'))+waist+at(0,-139,.92,bow),
+  'Summer dress':shape('M-88 -28L-92 -199H-54V-130H54V-199H92L88 -28L182 159Q0 222 -182 159Z')+
+    line('M-92 -130H92M-88 -42H88M-89 -25H89M-167 130Q0 196 167 130')+both(at(82,61,.74,bloom)),
+  'Varsity jacket':jacket+collar+rect(-14,-117,28,305,0)+repeat(4,i=>oval(0,-79+65*i,9))+at(-73,-19,.82,star)+both(at(83,91,1,rect(-13,-40,26,80),-34)),
+  'Cargo pants':denim+both(rect(53,-58,117,108,6)+rect(50,-59,122,38,5)+oval(111,-40,9)),
+  'Fairy tutu':both(shape('M-55 -38Q-269 -238 -221 -60Q-202 16 -55 -38Z'))+bodice+
+    shape('M-74 -48L-232 103L-165 90L-132 156L-54 124L0 181L54 124L132 156L165 90L232 103L74 -48Z')+
+    both(line('M51 -45L165 90M21 -45L54 124'))+sash+at(0,-52,.68,star),
+  'Striped sweater':jacket+rect(-74,-203,148,60,16)+line('M-136 -61H136M-131 12H131M-129 82H129')+
+    both(line('M140 -65L183 -38M134 13L213 31')),
+  'Overalls':shape('M-112 -90H112L140 206H27L0 16L-27 206H-140Z')+both(rect(62,-212,39,123,7))+
+    rect(-111,-126,222,114,9)+both(oval(83,-105,12)+line('M24 175H137'))+shape('M-48 -101H48V-48L0 -29L-48 -48Z'),
+  'Mermaid gown':bodice+shape('M-75 -58Q-118 1 -60 94L-177 182Q0 231 177 182L60 94Q118 1 75 -58Z')+
+    line('M-60 94Q0 128 60 94M-90 10Q-45 60 0 10Q45 60 90 10')+sash+at(0,-121,.56,heart),
+  'Soccer jersey':tee+both(line('M169 -126L217 -76M130 91H84V153M130 68H84V-46H134'))+
+    shape('M-57 -53H57V-20L5 103H-41L14 -13H-57Z'),
+  'Flared pants':shape('M-113 -197H113L98 41L174 201H28L0 -61L-28 201H-174L-98 41Z')+
+    line('M-111 -151H111M-98 41H-11M11 41H98')+both(at(76,141,.63,bloom))+rect(-30,-196,60,45),
+  'Party dress':puffs+bodice+skirt+line('M-144 17Q-72 111 0 29Q72 111 144 17M-186 79Q-94 179 0 90Q94 179 186 79')+sash+at(0,-55,.76,bloom),
+  'Raincoat':shape('M-70 -154L-148 -105L-222 82L-159 105L-112 22L-154 192H154L112 22L159 105L222 82L148 -105L70 -154Z')+
+    shape('M-101 -135Q0 -300 101 -135L0 -63Z')+line('M0 -63V192M-144 155H144')+pockets+repeat(3,i=>oval(20,-27+67*i,11)),
+  'Sport shorts':shape('M-136 -108H136L182 127L31 147L0 19L-31 147L-182 127Z')+
+    rect(-138,-153,276,46,5)+both(line('M103 -108L144 132M25 119L176 99'))+at(0,-101,.76,bow)+at(-74,37,.63,star),
+  'Belted dress':bodice+shape('M-75 -55L-150 179H150L75 -55Z')+at(0,-49,.73,collar)+sash+rect(-26,-78,52,45)+pockets+line('M-141 150H141'),
+  'High top sneaker':at(-16,0,1.19,boot,-6)+at(-116,-44,.72,star),
+  'Roller skate':at(-15,-23,1,boot)+repeat(3,i=>at(-118+i*114,159,1,oval(0,0,35)+oval(0,0,13)))+at(-106,-61,.68,heart),
+  'Handbag':bag+shape('M-157 -77H157L148 25Q0 139 -148 25Z')+at(0,57,.91,heart),
+  'Backpack':rect(-55,-214,110,72,23)+both(rect(122,8,69,166,24))+rect(-148,-176,296,374,81)+rect(-107,27,214,132,29)+line('M-107 69H107')+at(0,-74,1.36,star),
+  'Baseball cap':shape('M-201 69Q-194 -163 0 -163Q194 -163 201 69Z')+both(line('M0 -163Q136 -105 110 58'))+
+    shape('M-201 69Q0 -4 201 69Q246 185 141 158Q0 112 -141 158Q-246 185 -201 69Z')+oval(0,-163,27,15)+at(0,-54,1.11,heart),
+  'Winter hat':oval(0,-163,59)+shape('M-167 89Q-162 -131 0 -131Q162 -131 167 89Z')+line('M-145 -11H145M-118 -65H118')+rect(-181,78,362,94,27)+at(0,124,.79,star)
+}
 export const modern={
+  Fashion:fashion,
   Animals:{
     'Longneck':garden+mane+shape('M-285 44Q-227 38 -189 -8Q-141 -89 -21 -45Q65 4 74 -130Q80 -207 165 -193Q266 -163 229 -109Q213 -78 141 -94L134 50V163H68V95H-79V163H-149L-154 84Q-246 92 -285 44Z')+oval(149,-152,14)+line('M173 -106Q201 -100 213 -131')+oval(-96,20,35)+oval(-7,48,24)+oval(81,19,26),
     'Snail':band(151)+shape('M-248 143Q-208 81 -75 69H84L123 -59Q137 -110 191 -85Q254 -52 194 22L167 128Q157 174 -248 143Z')+line('M137 -80L113 -157M192 -85L222 -175')+oval(113,-157,24)+oval(222,-175,24)+oval(117,-157,9)+oval(226,-175,9)+line('M147 -33Q165 -12 188 -41')+oval(-74,-15,146)+oval(-74,-15,95)+oval(-74,-15,43),

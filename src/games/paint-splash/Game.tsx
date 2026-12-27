@@ -4,14 +4,14 @@ import {SoundButton} from '../../shared/SoundButton'
 import {Icon} from '../../shared/Icons'
 import {chime,note} from '../../shared/audio'
 import {pages,modern} from './pages'
-import {fit,zoom,type Point,type View,sheetSettings,tools,bookAction,same,width,height,type Entry,type Pen} from './paint'
+import {stamps,isStamp,type Stamp,fit,zoom,type Point,type View,sheetSettings,tools,bookAction,same,width,height,type Entry,type Pen} from './paint'
 import {studio} from './studio'
 import {SymbolArt} from './Symbols'
 import './splash.css'
 
 const colors=['#ff335c','#ff82bc','#ff832f','#ffcb17','#fff080','#9fe444','#24b672','#12cfc9','#44bdff','#2472ea','#6046d9','#bd63ed','#ffceac','#b96b44','#703a3a','#a2a8bc','#292342','#ffffff']
 const symbols=['🖌️','💦','🪣',<SymbolArt name="erase"/>]
-const badges:Record<keyof typeof modern,string>={Animals:'🐶',Ocean:'🐠',Magic:'🦄',Treats:'🍦',Explore:'🚀',Patterns:'🦋'}
+const badges:Record<keyof typeof modern,string>={Animals:'🐶',Fashion:'👗',Ocean:'🐠',Magic:'🦄',Treats:'🍦',Explore:'🚀',Patterns:'🦋'}
 const categories=Object.keys(badges) as (keyof typeof modern)[]
 type Dialog='pages'|'book'|'view'|'delete'|'clear'|'leave'
 export function Cover(){
@@ -40,6 +40,7 @@ export function Game(controls:GameControls){
   const [screen,setScreen]=useState<Dialog>('pages')
   const [category,categoryTo]=useState(categories[0])
   const [sheet,setSheet]=useState(blank)
+  const fashion=Object.hasOwn(modern.Fashion,sheet.page)
   const [pen,setPen]=useState<Pen>({tool:'Brush',color:colors[0],size:28,lock:false})
   const [entries,list]=useState<Entry[]>([])
   const [selected,choose]=useState<Entry>()
@@ -211,7 +212,7 @@ export function Game(controls:GameControls){
       moveView(g.view,g.view.scale*now.span/g.span,g.center,now.center)
       return
     }
-    if(e.pointerId!==active.current||pen.tool==='Fill')return
+    if(e.pointerId!==active.current||pen.tool==='Fill'||isStamp(pen.tool))return
     if(first.current){
       if(!begin(first.current)){active.current=null;return}
       first.current=null
@@ -229,7 +230,7 @@ export function Game(controls:GameControls){
     const start=first.current
     first.current=null
     if(start&&(e.type!=='pointerup'||!begin(start)))return
-    if(pen.tool==='Fill')note(360,750,.12)
+    if(pen.tool==='Fill'||isStamp(pen.tool))note(360,750,.12)
     engine.current!.end()
     changed()
   }
@@ -294,6 +295,12 @@ export function Game(controls:GameControls){
         <button aria-pressed={hand} disabled={view.scale===1} onClick={()=>setHand(!hand)}>✋ Pan</button>
       </div>
       <div className="ps-tools">{tools.map((tool,i)=><button key={tool} aria-pressed={!hand&&tool===pen.tool} onClick={()=>{setHand(false);setPen({...pen,tool})}}><span>{symbols[i]}</span>{tool==='Fill'?'Tap fill':tool}</button>)}</div>
+      {fashion&&<div className="ps-stamps" role="group" aria-label="Fashion stamps">
+        {(Object.keys(stamps) as Stamp[]).map(tool=><button key={tool} aria-label={tool+' stamp'}
+          aria-pressed={!hand&&pen.tool===tool} onClick={()=>{setHand(false);setPen({...pen,tool})}}>
+          <svg viewBox="-55 -55 110 110" aria-hidden="true"><path d={stamps[tool]} fill={pen.color} fillRule="evenodd" stroke="#352555" strokeWidth="4"/></svg>
+        </button>)}
+      </div>}
       <div className="ps-sizes">{[8,16,28,52,96].map((size,i)=><button aria-label={['Tiny','Small','Medium','Big','Huge'][i]} key={size}
         aria-pressed={pen.size===size} onClick={()=>setPen({...pen,size,tool:pen.tool==='Fill'?'Brush':pen.tool})}><i style={{width:6+i*6,background:pen.color}}/></button>)}</div>
       <div className="ps-palette">{colors.map((color,i)=><button key={color} aria-label={['Red','Pink','Orange','Gold','Yellow','Lime','Green','Mint','Sky','Blue','Indigo','Purple','Peach','Brown','Cocoa','Gray','Black','White'][i]} aria-pressed={color===pen.color} style={{background:color}} onClick={()=>pick(color)}/>)}</div>

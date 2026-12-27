@@ -121,3 +121,16 @@
   .ps-actions button:not(.circle) {padding:3px 6px}
   .ps-actions b {font-size:14px}
 }
+.ps-stamps {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.ps-stamps button:not(.circle){padding:2px;border-radius:12px}
+.ps-stamps svg {width:100%;max-height:40px}
+.ps aside:has(.ps-stamps){gap:10px}
+@media(max-width:760px) and (orientation:portrait),(max-aspect-ratio:4/5){
+  .ps-stamps {grid-column:1/-1}
+  .ps-stamps svg {height:30px}
+  .ps aside:has(.ps-stamps){gap:7px}
+}
+@media(max-height:580px) and (orientation:landscape){
+  .ps aside:has(.ps-stamps){gap:6px}
+}
+.ps dialog:has(.ps-gallery) .ps-top {position:sticky;top:-16px;z-index:1;padding:10px 0;background:#fff9ef}
