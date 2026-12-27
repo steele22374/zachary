@@ -3,14 +3,14 @@ import type {GameControls} from '../../shared/types'
 import {SoundButton} from '../../shared/SoundButton'
 import {Icon} from '../../shared/Icons'
 import {chime,note} from '../../shared/audio'
-import {pages,designs} from './pages'
-import {tools,bookAction,same,width,height,type Entry,type Pen} from './paint'
+import {pages,modern} from './pages'
+import {fit,zoom,type Point,type View,sheetSettings,tools,bookAction,same,width,height,type Entry,type Pen} from './paint'
 import {studio} from './studio'
 import './splash.css'
 
 const colors=['#ff335c','#ff82bc','#ff832f','#ffcb17','#fff080','#9fe444','#24b672','#12cfc9','#44bdff','#2472ea','#6046d9','#bd63ed','#ffceac','#b96b44','#703a3a','#a2a8bc','#292342','#ffffff']
 const symbols=['🖌️','💦','🪣','▰']
-const categories=Object.keys(designs)
+const categories=Object.keys(modern)
 type Dialog='pages'|'book'|'view'|'delete'|'clear'|'leave'
 export function Cover(){
   return <div className="ps-cover"><svg viewBox="0 0 400 190" aria-hidden="true">
@@ -72,7 +72,11 @@ export function Game(controls:GameControls){
       if(!current)return
       try{
         await art.load(draft?.page??'',draft?.paint)
-        if(current&&draft)setSheet({page:draft.page,show:draft.show,lock:draft.lock})
+        if(current&&draft){
+          const savedSheet=sheetSettings(draft.page,draft.show,draft.lock)
+          setSheet(savedSheet)
+          if(savedSheet.show)setPen(p=>({...p,tool:'Fill'}))
+        }
       }catch{await art.load('');say('Could not open the last painting')}
       if(current)setBusy(false)
     }
@@ -123,9 +127,10 @@ export function Game(controls:GameControls){
         return
       }
       await engine.current!.load(page,source?.paint)
-      const next={page,show:source?.show??!!page,lock:source?.lock??!!page}
+      const next=sheetSettings(page,source?.show,source?.lock)
+      reset()
       setSheet(next)
-      setPen(p=>({...p,tool:'Brush'}))
+      setPen(p=>({...p,tool:next.show?'Fill':'Brush'}))
       updateHistory([false,false])
       dirty.current=false
       close()
@@ -142,27 +147,92 @@ export function Game(controls:GameControls){
       open('book')
     }catch{warn('Could not delete this picture.')}
   }
-  function point(e:PointerEvent<HTMLCanvasElement>){
-    const rect=e.currentTarget.getBoundingClientRect()
-    return {x:(e.clientX-rect.left)*width/rect.width,y:(e.clientY-rect.top)*height/rect.height}
+  const [view,setView]=useState(fit)
+  const [hand,setHand]=useState(false)
+  const viewport=useRef<HTMLDivElement>(null)
+  const fingers=useRef(new Map<number,Point>())
+  const gesture=useRef<{view:View,center:Point,span:number}|null>(null)
+  const first=useRef<Point|null>(null)
+  function reset(){
+    setView(fit)
+    setHand(false)
   }
-  function down(e:PointerEvent<HTMLCanvasElement>){
-    if(active.current!==null||busy||!e.isPrimary||e.button!==0)return
-    const p=point(e)
-    if(p.x<0||p.y<0||p.x>=width||p.y>=height)return
+  useEffect(()=>{
+    const observer=new ResizeObserver(reset)
+    observer.observe(viewport.current!)
+    return ()=>observer.disconnect()
+  },[])
+  function moveView(base:View,level:number,from:Point=fit,to:Point=fit){
+    const paper=canvas.current!,stage=viewport.current!
+    const next=zoom(base,level,from,to,{x:paper.clientWidth,y:paper.clientHeight},{x:stage.clientWidth,y:stage.clientHeight})
+    setView(next)
+    if(next.scale===1)setHand(false)
+  }
+  function measure(){
+    const [a,b=a]=fingers.current.values()
+    const box=viewport.current!.getBoundingClientRect()
+    return {center:{x:(a.x+b.x-box.left-box.right)/2,y:(a.y+b.y-box.top-box.bottom)/2},
+      span:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+  }
+  function paperPoint(p:Point){
+    const box=canvas.current!.getBoundingClientRect()
+    return {x:(p.x-box.left)*width/box.width,y:(p.y-box.top)*height/box.height}
+  }
+  function begin(p:Point){
+    return engine.current!.start(p,{...pen,lock:sheet.show&&sheet.lock,guide:sheet.show})
+  }
+  function down(e:PointerEvent<HTMLDivElement>){
+    if(busy||e.button!==0||fingers.current.size>=2)return
     e.preventDefault()
-    if(!engine.current!.start(p,{...pen,lock:sheet.lock}))return
-    active.current=e.pointerId
+    const pos={x:e.clientX,y:e.clientY}
+    fingers.current.set(e.pointerId,pos)
     e.currentTarget.setPointerCapture(e.pointerId)
-    if(pen.tool==='Fill')note(360,750,.12)
+    if(fingers.current.size===2||hand||gesture.current){
+      if(active.current!==null&&!first.current)engine.current!.cancel()
+      active.current=null
+      first.current=null
+      gesture.current={view,...measure()}
+      return
+    }
+    const p=paperPoint(pos)
+    if(p.x<0||p.y<0||p.x>=width||p.y>=height)return
+    active.current=e.pointerId
+    first.current=p
   }
-  function end(e:PointerEvent<HTMLCanvasElement>){
+  function move(e:PointerEvent<HTMLDivElement>){
+    if(!fingers.current.has(e.pointerId))return
+    const pos={x:e.clientX,y:e.clientY}
+    fingers.current.set(e.pointerId,pos)
+    const g=gesture.current
+    if(g){
+      const now=measure()
+      moveView(g.view,g.view.scale*now.span/g.span,g.center,now.center)
+      return
+    }
+    if(e.pointerId!==active.current||pen.tool==='Fill')return
+    if(first.current){
+      if(!begin(first.current)){active.current=null;return}
+      first.current=null
+    }
+    engine.current!.dab(paperPoint(pos))
+  }
+  function end(e:PointerEvent<HTMLDivElement>){
+    if(!fingers.current.delete(e.pointerId))return
+    if(gesture.current){
+      gesture.current=fingers.current.size?{view,...measure()}:null
+      return
+    }
     if(e.pointerId!==active.current)return
     active.current=null
+    const start=first.current
+    first.current=null
+    if(start&&(e.type!=='pointerup'||!begin(start)))return
+    if(pen.tool==='Fill')note(360,750,.12)
     engine.current!.end()
     changed()
   }
   function pick(color:string){
+    setHand(false)
     setPen({...pen,color,tool:pen.tool==='Eraser'?'Brush':pen.tool})
   }
   function download(pic:Entry|ReturnType<typeof snapshot>){
@@ -188,25 +258,40 @@ export function Game(controls:GameControls){
         <button disabled={busy} onClick={()=>open('clear')}>Clear</button>
         <button aria-label="Download painting" disabled={busy} onClick={()=>download(snapshot())}>⇩</button>
       </div>
-      <div className="ps-stage">
-        <div className="ps-paper">
-          <canvas ref={canvas} aria-label="Painting canvas" onPointerDown={down}
-            onPointerMove={e=>{if(e.pointerId===active.current)engine.current!.dab(point(e))}}
-            onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onContextMenu={e=>e.preventDefault()}/>
+      <div className="ps-stage" ref={viewport} onPointerDown={down} onPointerMove={move}
+        onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onContextMenu={e=>e.preventDefault()}>
+        <div className="ps-paper" data-hand={hand} style={{transform:`translate(${view.x}px,${view.y}px) scale(${view.scale})`}}>
+          <canvas ref={canvas} aria-label="Painting canvas"/>
           <canvas ref={overlay} hidden={!sheet.show} aria-hidden="true"/>
         </div>
         {message&&<div className="ps-notice" role="status">{message}</div>}
       </div>
-      <div className="ps-options">{sheet.page?
-        (['lock','show'] as const).map(key=><button key={key} disabled={busy} aria-pressed={sheet[key]} onClick={()=>{
-          const next={...sheet,[key]:!sheet[key]}
-          setSheet(next)
-          if(key==='show')changed(next)
-        }}>{sheet[key]?'✓':'○'} {key==='lock'?'Stay in the lines':'Show guide'}</button>):
-        <button disabled={busy} onClick={()=>open('pages')}>🎨 Pick a coloring page · {pages.length}</button>}</div>
+      <div className="ps-options">
+        <button disabled={busy} aria-pressed={!sheet.page} onClick={()=>switchTo('')}>＋ Free paint</button>
+        {sheet.page?<>
+
+          <button disabled={busy} aria-pressed={sheet.show} onClick={()=>{
+            const next=sheetSettings(sheet.page,!sheet.show,false)
+            setSheet(next)
+            if(!next.show&&pen.tool==='Fill')setPen({...pen,tool:'Brush'})
+            changed(next)
+          }}>{sheet.show?'✓':'○'} Show guide</button>
+          <button disabled={busy||!sheet.show} aria-pressed={sheet.lock} onClick={()=>{
+            const next=sheetSettings(sheet.page,sheet.show,!sheet.lock)
+            setSheet(next)
+            changed(next)
+          }}>{sheet.lock?'✓':'○'} Stay in the lines</button>
+        </>:<button disabled={busy} onClick={()=>open('pages')}>🎨 Coloring pages · {pages.length}</button>}
+      </div>
     </section>
     <aside>
-      <div className="ps-tools">{tools.map((tool,i)=><button key={tool} aria-pressed={tool===pen.tool} onClick={()=>setPen({...pen,tool})}><span>{symbols[i]}</span>{tool}</button>)}</div>
+      <div className="ps-zoom">
+        <button aria-label="Zoom out" disabled={view.scale===1} onClick={()=>moveView(view,view.scale/1.5)}>−</button>
+        <button aria-label="Fit canvas" onClick={reset}>Fit {Math.round(view.scale*100)}%</button>
+        <button aria-label="Zoom in" disabled={view.scale===6} onClick={()=>moveView(view,view.scale*1.5)}>+</button>
+        <button aria-pressed={hand} disabled={view.scale===1} onClick={()=>setHand(!hand)}>✋ Pan</button>
+      </div>
+      <div className="ps-tools">{tools.map((tool,i)=><button key={tool} aria-pressed={!hand&&tool===pen.tool} onClick={()=>{setHand(false);setPen({...pen,tool})}}><span>{symbols[i]}</span>{tool==='Fill'?'Tap fill':tool}</button>)}</div>
       <div className="ps-sizes">{[8,16,28,52,96].map((size,i)=><button aria-label={['Tiny','Small','Medium','Big','Huge'][i]} key={size}
         aria-pressed={pen.size===size} onClick={()=>setPen({...pen,size,tool:pen.tool==='Fill'?'Brush':pen.tool})}><i style={{width:6+i*6,background:pen.color}}/></button>)}</div>
       <div className="ps-palette">{colors.map((color,i)=><button key={color} aria-label={['Red','Pink','Orange','Gold','Yellow','Lime','Green','Mint','Sky','Blue','Indigo','Purple','Peach','Brown','Cocoa','Gray','Black','White'][i]} aria-pressed={color===pen.color} style={{background:color}} onClick={()=>pick(color)}/>)}</div>
@@ -217,8 +302,8 @@ export function Game(controls:GameControls){
         <button aria-label="Close" disabled={busy} onClick={close}>×</button></div>
       {error&&<p role="alert">{error}</p>}
       {screen==='pages'&&<>
-        <button className="ps-save" disabled={busy} onClick={()=>switchTo('')}>＋ Free paint</button>
-        <p>Start fresh or pick a page. We’ll save your painting first.</p>
+        <button className="ps-save" disabled={busy} onClick={()=>switchTo('')}>Blank canvas</button>
+        <p>Or pick a page and tap to color. We’ll save your painting first.</p>
         <nav>{categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>categoryTo(c)}>{c}</button>)}</nav>
         <div className="ps-gallery">{pages.filter(p=>p.category===category).map(p=><button disabled={busy} key={p.name} onClick={()=>switchTo(p.name)}>
           <img src={p.src} alt=""/>{p.name}</button>)}</div>

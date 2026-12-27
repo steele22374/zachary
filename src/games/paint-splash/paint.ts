@@ -51,3 +51,36 @@ export async function bookAction<T>(action:(store:IDBObjectStore)=>IDBRequest<T>
     })
   }finally{db.close()}
 }
+
+export function sheetSettings(page:string,show=true,lock=true){
+  const visible=!!page&&show
+  return {page,show:visible,lock:visible&&lock}
+}
+
+// Tapping on ink should still color the closest open area.
+export function tapTarget(w:number,h:number,start:number,walls:Uint8Array){
+  if(!walls[start])return start
+  const x=start%w,y=Math.floor(start/w)
+  let best=121,target=-1
+  for(let dy=-10;dy<=10;dy++)for(let dx=-10;dx<=10;dx++){
+    const dist=dx*dx+dy*dy
+    if(dist>=best||x+dx<0||x+dx>=w||y+dy<0||y+dy>=h)continue
+    const i=start+dy*w+dx
+    if(!walls[i]){target=i;best=dist}
+  }
+  return target
+}
+
+export type View=Point&{scale:number}
+export const fit:View={x:0,y:0,scale:1}
+// Positions are relative to the middle of the viewport in CSS pixels.
+export function zoom(view:View,scale:number,from:Point,to:Point,paper:Point,viewport:Point):View{
+  const level=Math.min(6,Math.max(1,scale))
+  if(level===1)return fit
+  function offset(axis:'x'|'y'){
+    const limit=Math.max(0,(paper[axis]*level-viewport[axis])/2)
+    const next=to[axis]-(from[axis]-view[axis])*level/view.scale
+    return Math.min(limit,Math.max(-limit,next))
+  }
+  return {scale:level,x:offset('x'),y:offset('y')}
+}
