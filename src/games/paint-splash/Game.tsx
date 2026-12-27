@@ -6,11 +6,13 @@ import {chime,note} from '../../shared/audio'
 import {pages,modern} from './pages'
 import {fit,zoom,type Point,type View,sheetSettings,tools,bookAction,same,width,height,type Entry,type Pen} from './paint'
 import {studio} from './studio'
+import {SymbolArt} from './Symbols'
 import './splash.css'
 
 const colors=['#ff335c','#ff82bc','#ff832f','#ffcb17','#fff080','#9fe444','#24b672','#12cfc9','#44bdff','#2472ea','#6046d9','#bd63ed','#ffceac','#b96b44','#703a3a','#a2a8bc','#292342','#ffffff']
-const symbols=['🖌️','💦','🪣','▰']
-const categories=Object.keys(modern)
+const symbols=['🖌️','💦','🪣',<SymbolArt name="erase"/>]
+const badges:Record<keyof typeof modern,string>={Animals:'🐶',Ocean:'🐠',Magic:'🦄',Treats:'🍦',Explore:'🚀',Patterns:'🦋'}
+const categories=Object.keys(badges) as (keyof typeof modern)[]
 type Dialog='pages'|'book'|'view'|'delete'|'clear'|'leave'
 export function Cover(){
   return <div className="ps-cover"><svg viewBox="0 0 400 190" aria-hidden="true">
@@ -245,7 +247,7 @@ export function Game(controls:GameControls){
     <header>
       <a href="#hub" aria-label="Home" className="circle"><Icon name="home"/></a>
       <h1>Paint <em>Splash</em></h1>
-      <button className="ps-new" disabled={busy} onClick={()=>open('pages')}>＋ New</button>
+      <button className="ps-new" disabled={busy} onClick={()=>open('pages')}>➕ New</button>
       <button className="ps-save" disabled={busy} onClick={async()=>{setBusy(true);try{await save()}finally{setBusy(false)}}}>📸 Save</button>
       <button aria-label="Picture book" disabled={busy} onClick={()=>open('book')}>📖 {entries.length}</button>
       <SoundButton {...controls}/>
@@ -255,8 +257,8 @@ export function Game(controls:GameControls){
         <button disabled={!history[0]||busy} aria-label="Undo" onClick={()=>{engine.current!.undo();changed()}}>↶</button>
         <button disabled={!history[1]||busy} aria-label="Redo" onClick={()=>{engine.current!.undo(true);changed()}}>↷</button>
         <b>{sheet.page||'Free paint'}</b>
-        <button disabled={busy} onClick={()=>open('clear')}>Clear</button>
-        <button aria-label="Download painting" disabled={busy} onClick={()=>download(snapshot())}>⇩</button>
+        <button disabled={busy} onClick={()=>open('clear')}><SymbolArt name="clear"/> Clear</button>
+        <button aria-label="Download painting" disabled={busy} onClick={()=>download(snapshot())}><SymbolArt name="download"/></button>
       </div>
       <div className="ps-stage" ref={viewport} onPointerDown={down} onPointerMove={move}
         onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onContextMenu={e=>e.preventDefault()}>
@@ -267,7 +269,7 @@ export function Game(controls:GameControls){
         {message&&<div className="ps-notice" role="status">{message}</div>}
       </div>
       <div className="ps-options">
-        <button disabled={busy} aria-pressed={!sheet.page} onClick={()=>switchTo('')}>＋ Free paint</button>
+        <button disabled={busy} aria-pressed={!sheet.page} onClick={()=>switchTo('')}><SymbolArt name="paper"/> Free paint</button>
         {sheet.page?<>
 
           <button disabled={busy} aria-pressed={sheet.show} onClick={()=>{
@@ -275,19 +277,19 @@ export function Game(controls:GameControls){
             setSheet(next)
             if(!next.show&&pen.tool==='Fill')setPen({...pen,tool:'Brush'})
             changed(next)
-          }}>{sheet.show?'✓':'○'} Show guide</button>
+          }}><SymbolArt name={sheet.show?'eye':'hidden'}/> Show guide</button>
           <button disabled={busy||!sheet.show} aria-pressed={sheet.lock} onClick={()=>{
             const next=sheetSettings(sheet.page,sheet.show,!sheet.lock)
             setSheet(next)
             changed(next)
-          }}>{sheet.lock?'✓':'○'} Stay in the lines</button>
+          }}><SymbolArt name={sheet.lock?'locked':'open'}/> Stay in the lines</button>
         </>:<button disabled={busy} onClick={()=>open('pages')}>🎨 Coloring pages · {pages.length}</button>}
       </div>
     </section>
     <aside>
       <div className="ps-zoom">
         <button aria-label="Zoom out" disabled={view.scale===1} onClick={()=>moveView(view,view.scale/1.5)}>−</button>
-        <button aria-label="Fit canvas" onClick={reset}>Fit {Math.round(view.scale*100)}%</button>
+        <button aria-label="Fit canvas" onClick={reset}><SymbolArt name="fit"/> {Math.round(view.scale*100)}%</button>
         <button aria-label="Zoom in" disabled={view.scale===6} onClick={()=>moveView(view,view.scale*1.5)}>+</button>
         <button aria-pressed={hand} disabled={view.scale===1} onClick={()=>setHand(!hand)}>✋ Pan</button>
       </div>
@@ -295,16 +297,16 @@ export function Game(controls:GameControls){
       <div className="ps-sizes">{[8,16,28,52,96].map((size,i)=><button aria-label={['Tiny','Small','Medium','Big','Huge'][i]} key={size}
         aria-pressed={pen.size===size} onClick={()=>setPen({...pen,size,tool:pen.tool==='Fill'?'Brush':pen.tool})}><i style={{width:6+i*6,background:pen.color}}/></button>)}</div>
       <div className="ps-palette">{colors.map((color,i)=><button key={color} aria-label={['Red','Pink','Orange','Gold','Yellow','Lime','Green','Mint','Sky','Blue','Indigo','Purple','Peach','Brown','Cocoa','Gray','Black','White'][i]} aria-pressed={color===pen.color} style={{background:color}} onClick={()=>pick(color)}/>)}</div>
-      <label><input type="color" aria-label="Custom color" value={pen.color} onChange={e=>pick(e.target.value)}/> Mix a color</label>
+      <label><input type="color" aria-label="Custom color" value={pen.color} onChange={e=>pick(e.target.value)}/> 🎨 Mix a color</label>
     </aside>
     <dialog ref={dialog} aria-label="Paint Splash studio" onCancel={e=>{if(busy)e.preventDefault()}}>
       <div className="ps-top"><h2>{{pages:'Choose a canvas',book:'My picture book',view:selected?.page||'Free paint',delete:'Delete this picture?',clear:'Clear the paint?',leave:'Your painting is unsaved'}[screen]}</h2>
         <button aria-label="Close" disabled={busy} onClick={close}>×</button></div>
       {error&&<p role="alert">{error}</p>}
       {screen==='pages'&&<>
-        <button className="ps-save" disabled={busy} onClick={()=>switchTo('')}>Blank canvas</button>
+        <button className="ps-save" disabled={busy} onClick={()=>switchTo('')}><SymbolArt name="paper"/> Blank canvas</button>
         <p>Or pick a page and tap to color. We’ll save your painting first.</p>
-        <nav>{categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>categoryTo(c)}>{c}</button>)}</nav>
+        <nav>{categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>categoryTo(c)}><span className="ps-badge" aria-hidden="true">{badges[c]}</span> {c}</button>)}</nav>
         <div className="ps-gallery">{pages.filter(p=>p.category===category).map(p=><button disabled={busy} key={p.name} onClick={()=>switchTo(p.name)}>
           <img src={p.src} alt=""/>{p.name}</button>)}</div>
       </>}
@@ -313,14 +315,14 @@ export function Game(controls:GameControls){
       {selected&&(screen==='view'||screen==='delete')&&<>
         <img className="ps-print" src={selected.preview} alt={selected.page||'Free paint'}/>
         <nav>{screen==='view'?<>
-          <button disabled={busy} onClick={()=>open('book')}>All pictures</button>
-          <button disabled={busy} className="ps-save" onClick={()=>switchTo(selected.page,selected)}>Edit a copy</button>
-          <button disabled={busy} onClick={()=>download(selected)}>Download</button>
-          <button disabled={busy} onClick={()=>open('delete')}>Delete</button>
-        </>:<><button onClick={()=>open('view')}>Keep it</button><button onClick={remove}>Yes, delete</button></>}</nav>
+          <button disabled={busy} onClick={()=>open('book')}><span aria-hidden="true" className="ps-badge">📖</span> All pictures</button>
+          <button disabled={busy} className="ps-save" onClick={()=>switchTo(selected.page,selected)}><span aria-hidden="true" className="ps-badge">✏️</span> Edit a copy</button>
+          <button disabled={busy} onClick={()=>download(selected)}><SymbolArt name="download"/> Download</button>
+          <button className="ps-danger" disabled={busy} onClick={()=>open('delete')}><SymbolArt name="trash"/> Delete</button>
+        </>:<><button className="ps-save" onClick={()=>open('view')}><SymbolArt name="keep"/> Keep it</button><button className="ps-danger" onClick={remove}><SymbolArt name="trash"/> Yes, delete</button></>}</nav>
       </>}
-      {screen==='clear'&&<nav><button onClick={close}>Cancel</button><button onClick={()=>{engine.current!.clear();changed();close()}}>Clear paint</button></nav>}
-      {screen==='leave'&&<nav><button onClick={close}>Keep painting</button><button onClick={()=>download(snapshot())}>Download</button><button disabled={busy} onClick={()=>switchTo(pending.current.page,pending.current.source,true)}>Discard & switch</button></nav>}
+      {screen==='clear'&&<nav><button className="ps-save" onClick={close}><SymbolArt name="keep"/> Cancel</button><button className="ps-danger" onClick={()=>{engine.current!.clear();changed();close()}}><SymbolArt name="clear"/> Clear paint</button></nav>}
+      {screen==='leave'&&<nav><button className="ps-save" onClick={close}><SymbolArt name="keep"/> Keep painting</button><button onClick={()=>download(snapshot())}>Download</button><button className="ps-danger" disabled={busy} onClick={()=>switchTo(pending.current.page,pending.current.source,true)}><SymbolArt name="trash"/> Discard & switch</button></nav>}
     </dialog>
   </main>
 }
