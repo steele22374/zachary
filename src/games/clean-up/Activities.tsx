@@ -3,6 +3,7 @@ import {note} from '../../shared/audio'
 import {mode,shuffled,type Job,type JobsFor} from './chores'
 import {MatchThree} from './MatchThree'
 import {SearchRoom} from './SearchRoom'
+import {Picture} from './Picture'
 import {Catch} from './Catch'
 
 type Props={job:Job,complete:()=>void}
@@ -35,7 +36,9 @@ function Memory({job,complete}:{job:JobsFor<'memory'>,complete:()=>void}){
   }
   return <>
     <p>{decks[job][0]} Find pairs! {found.length/2} / 6</p>
-    <div className="cu-memory">{deck.map((icon,i)=>{
+    <div className="cu-memory">
+      <Picture job={job}/>
+      {deck.map((icon,i)=>{
       const visible=found.includes(i)||open.includes(i)
       return <button key={i} aria-label={'Card '+(i+1)+(visible?' '+icon:'')} aria-pressed={visible}
         disabled={found.includes(i)} onClick={()=>flip(i)}>

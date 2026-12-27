@@ -14,7 +14,10 @@ const shades=['#a9eaff','#ffc9de','#b2f1bd','#ffe495','#d9c7ff']
 export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>void}){
   const [board,setBoard]=useState(deal)
   const [phase,setPhase]=useState<'ready'|'swap'|'back'|'pop'|'fall'|'shuffle'|'won'>('ready')
-  const [distance,setDistance]=useState<number[]>([])
+  const [motion,setMotion]=useState({distance:[] as number[],shift:[] as number[]})
+  const dropping=motion.distance.some(Boolean)
+  const sliding=motion.shift.some(Boolean)
+  const duration=(dropping?300:0)+(sliding?240:0)
   const [score,setScore]=useState(0)
   const [combo,setCombo]=useState(0)
   const [pair,setPair]=useState<number[]>([])
@@ -63,7 +66,7 @@ export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>vo
       setScore(score+points)
       const next=settle(cleared)
       setBoard(next.tiles)
-      setDistance(next.distance)
+      setMotion({distance:next.distance,shift:next.shift})
       if(cleared.every(n=>n===empty)){
         setPhase('won')
         note(680,1420,.4)
@@ -84,15 +87,15 @@ export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>vo
   })
   useEffect(()=>{
     if(phase==='won')return
-    const timer=setTimeout(advance,{ready:5100,swap:180,back:180,pop:300,fall:360,shuffle:680}[phase])
+    const timer=setTimeout(advance,{ready:5100,swap:180,back:180,pop:300,fall:duration+32,shuffle:680}[phase])
     return ()=>clearTimeout(timer)
-  },[phase,pair])
+  },[phase,pair,duration])
   return <>
     <div className="cu-score">
       <p>⭐ {score} / {goal}</p>
       <button aria-label="Show a swap" disabled={phase!=='ready'} onClick={()=>{setPair([]);setSuggest(hint(board))}}>💡</button>
     </div>
-    <div className={'cu-grid '+phase}>
+    <div className={'cu-grid '+phase} style={{'--travel':duration+'ms'} as CSSProperties}>
       <Picture job={job}/>
       {board.map((tile,i)=>{
         if(tile===empty)return <div key={i}/>
@@ -100,12 +103,13 @@ export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>vo
         const moving=phase==='swap'&&pair.includes(i)
         const style={
           background:shades[tile],
-          '--drop':-100*(distance[i]??0)+'%',
+          '--drop':-100*(motion.distance[i]??0)+'%',
+          '--slide':-100*(motion.shift[i]??0)+'%',
           transform:moving?'translate('+((other%size-i%size)*100)+'%,'+((Math.floor(other/size)-Math.floor(i/size))*100)+'%)':undefined
         } as CSSProperties
         return <button key={i} style={style} aria-pressed={pair.includes(i)}
           aria-label={sets[job][tile]+' '+(i+1)}
-          className={suggest.includes(i)?'hint':phase==='pop'&&cleared[i]===empty?'pop':phase==='fall'&&distance[i]?'falling':''}
+          className={suggest.includes(i)?'hint':phase==='pop'&&cleared[i]===empty?'pop':phase==='fall'&&(motion.distance[i]||motion.shift[i])?(sliding&&dropping?'both-axes':'one-axis'):''}
           onPointerDown={e=>{
             if(!e.isPrimary||phase!=='ready')return
             e.currentTarget.setPointerCapture(e.pointerId)

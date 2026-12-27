@@ -69,7 +69,7 @@
 .cu-score button,.cu-room button,.cu-memory button{background:#fffef5;border:3px solid var(--edge);box-shadow:0 4px var(--edge);border-radius:16px}
 .cu-score button{width:46px;height:44px;font-size:24px}
 .cu-grid{width:var(--play);aspect-ratio:1;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);background:#604364;border:4px solid #604364;border-radius:18px;overflow:hidden;touch-action:none}
-.cu .cu-grid button{border-radius:24%;border:1.5px solid #604364;font-size:calc(var(--play)*.095);line-height:1;position:relative;touch-action:none;box-shadow:inset 0 -4px #46235122,inset 0 3px #ffffff88;transition:transform .16s;-webkit-touch-callout:none}
+.cu .cu-grid button{border-radius:24%;border:1.5px solid #604364;font-size:calc(var(--play)*.095);line-height:1;position:relative;touch-action:none;box-shadow:inset 0 -4px #46235122,inset 0 3px #ffffff88;-webkit-touch-callout:none}
 .cu .cu-grid button:active{transform:none}
 .cu-grid button[aria-pressed=true]{z-index:2;outline:4px solid #ff3476;outline-offset:-5px}
 .cu-grid .hint{outline:4px dashed #6432da;outline-offset:-5px}
@@ -78,20 +78,22 @@
 .cu-grid .pop span{animation:cu-vanish .3s forwards}
 .cu-grid .pop:after{content:'✨';position:absolute;inset:13% 0;animation:cu-pop .24s}
 .cu-grid{position:relative;isolation:isolate}
-.cu-grid .cu-picture{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.cu-grid .cu-picture,.cu-memory .cu-picture{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .cu-grid.shuffle button{animation:cu-twist .66s ease both}
-.cu-grid .pop{animation:cu-twist .32s ease-in both}
+.cu-grid.swap button,.cu-grid.back button{transition:transform .16s}
+.cu-grid .pop{animation:cu-clear .29s ease-in both}
+@keyframes cu-clear{to{scale:.35;opacity:0}}
 .cu article .cu-picture{width:min(35vw,24dvh,175px);border-radius:20px;border:3px solid;overflow:hidden}
 .cu article:has(.cu-picture){gap:.3em;padding:.55em 1em}
 @keyframes cu-twist{50%{transform:scale(.16) rotate(120deg);opacity:.25}}
 
-.cu-memory{width:min(98%,var(--play)*1.18);display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:8px 0}
-.cu-memory button{position:relative;aspect-ratio:.86;color:#fff;font:400 calc(var(--play)*.13) 'Lilita One',sans-serif;background:repeating-linear-gradient(45deg,#8558db 0 10px,#925ee8 10px 20px);transition:transform .25s}
+.cu-memory{width:var(--play);aspect-ratio:1;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);border:4px solid var(--edge);border-radius:20px;overflow:hidden}
+.cu-memory button{position:relative;min-width:0;min-height:0;box-shadow:inset 0 -5px #47337a44;color:#fff;font:400 calc(var(--play)*.13) 'Lilita One',sans-serif;background:repeating-linear-gradient(45deg,#8558db 0 10px,#925ee8 10px 20px);transition:transform .25s}
 .cu-memory button[aria-pressed=true]{transform:rotateY(180deg);background:#ffed99}
 .cu-memory span{display:block}
 .cu-memory button[aria-pressed=true] span{transform:rotateY(180deg)}
-.cu-memory button:disabled{background:#98f5bc;box-shadow:none}
-.cu-memory button:disabled:after{content:'✅';position:absolute;top:-6px;left:-6px;font-size:.44em}
+.cu-memory button:disabled{pointer-events:none;animation:cu-uncover .42s .18s ease-in forwards}
+@keyframes cu-uncover{to{opacity:0;scale:.25}}
 .cu-rain{width:var(--play);height:calc(var(--play)*1.1);position:relative;background:linear-gradient(#84dbff,#edfcff 77%,#92daa0 77%);border:3px solid;border-radius:20px;overflow:hidden;font-size:calc(var(--play)*.13);touch-action:none}
 .cu-rain .cu-resume{position:absolute;inset:0;background:#55427899;font-size:1.5em;z-index:4}
 .cu-cloud,.cu-drop,.cu-rain b,.cu-bin{position:absolute;translate:-50% -50%;line-height:1.2}
@@ -116,5 +118,14 @@
 .cu-task{--play:min(56vw,57dvh);gap:6px;flex:1;min-width:0}.cu-task>b{display:none}.cu-board{padding:6px}.cu-rain{height:57dvh}.cu-task p{padding:3px 9px}.cu-score button{height:36px}.cu-board>h2{font-size:20px}
 }
 @media(max-height:540px) and (orientation:landscape){.cu article .cu-picture{width:21dvh}}
-.cu .cu-grid .falling{animation:cu-fall .35s ease-in both}
-@keyframes cu-fall{0%{transform:translateY(var(--drop))}80%{transform:translateY(0)}90%{transform:translateY(-6%)}100%{transform:translateY(0)}}
+.cu-grid .one-axis,.cu-grid .both-axes{animation:cu-travel var(--travel) cubic-bezier(.38,0,.65,1) both}
+.cu-grid .both-axes{animation-name:cu-down-right}
+@keyframes cu-travel{from{transform:translate(var(--slide),var(--drop))}to{transform:translate(0,0)}}
+@keyframes cu-down-right{
+  from{transform:translate(var(--slide),var(--drop))}
+  55.56%{transform:translate(var(--slide),0)}
+  to{transform:translate(0,0)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .cu-bin:not(.held){transition:left .32s cubic-bezier(.22,.75,.28,1),top .32s cubic-bezier(.3,.2,.3,1)}
+}

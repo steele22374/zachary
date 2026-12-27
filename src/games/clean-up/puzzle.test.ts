@@ -53,20 +53,31 @@ test('clear a full picture with no refills or stranded tiles',()=>{
 })
 test('survivors fall within their own columns in order without refilling',()=>{
   const board=Array<number>(36).fill(empty)
-  board[0]=1
-  board[12]=2
-  board[31]=3
+  board[4]=1
+  board[16]=2
+  board[35]=3
   const {tiles,distance}=settle(board)
   assert.deepEqual(tiles.filter(n=>n!==empty),[1,2,3])
-  assert.equal(tiles[24],1)
-  assert.equal(distance[24],4)
-  assert.equal(tiles[30],2)
-  assert.equal(distance[30],3)
-  assert.equal(distance[31],0)
+  assert.equal(tiles[28],1)
+  assert.equal(distance[28],4)
+  assert.equal(tiles[34],2)
+  assert.equal(distance[34],3)
+  assert.equal(distance[35],0)
   assert.deepEqual(settle(tiles).tiles,tiles)
 })
 test('a fall can create another match before a shuffle is needed',()=>{
   const board=Array<number>(36).fill(empty)
   for(const i of [0,13,32])board[i]=4
-  assert.deepEqual(matches(settle(board).tiles),new Set([30,31,32]))
+  assert.deepEqual(matches(settle(board).tiles),new Set([33,34,35]))
+})
+test('empty columns close to the right after falling, preserving column order and animation origins',()=>{
+  const board=Array<number>(36).fill(empty)
+  for(const i of [0,6,15,21,27,35])board[i]=i
+  const {tiles,distance,shift}=settle(board)
+  assert.deepEqual(tiles.slice(30),[-1,-1,-1,6,27,35])
+  assert.deepEqual(tiles.slice(24,30),[-1,-1,-1,0,21,-1])
+  for(const [i,tile] of tiles.entries()){
+    if(tile!==empty)assert.equal(i-distance[i]*6-shift[i],tile)
+  }
+  assert.deepEqual(settle(tiles).tiles,tiles)
 })

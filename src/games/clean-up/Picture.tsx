@@ -1,6 +1,9 @@
 import type {JobsFor} from './chores'
 
 const themes={
+  bath:['#aae5fa','A sparkling bathtub full of bubbles'],
+  away:['#ffdc9e','Folded clothes in a dresser'],
+  pairs:['#d3c0ff','Matching shoes on a shoe rack'],
   dishes:['#9ce3ef','Washing dishes in a bubbly sink'],
   mirror:['#dbbfff','Polishing a bathroom mirror'],
   rug:['#ffdda3','Vacuuming a striped rug'],
@@ -81,9 +84,66 @@ function Leaves(){
   </>
 }
 
-const scenes={dishes:Dishes,mirror:Mirror,rug:Rug,leaves:Leaves}
+function Bath(){
+  return <>
+    <path d="M0 80H300M0 152H300M74 0V170M150 0V170M226 0V170" stroke="white"/>
+    <path d="M0 230H300V300H0Z" fill="#66c2d2" stroke="none"/>
+    <path d="M55 168V84Q55 51 87 51Q118 51 118 84" fill="none" strokeWidth="19"/>
+    <path d="M55 168V84Q55 51 87 51Q118 51 118 84" fill="none" stroke="#fff" strokeWidth="10"/>
+    <path d="M118 95V160" stroke="#479ace" strokeWidth="10" strokeDasharray="6 13"/>
+    <path d="M71 235L63 262M229 235L237 262" strokeWidth="17"/>
+    <rect x="46" y="250" width="207" height="31" rx="15" fill="#ff9cba"/>
+    <path d="M27 162Q40 251 85 251H215Q260 251 273 162Z" fill="#fff9ef"/>
+    {[[77,140,23],[108,140,33],[144,126,27],[198,146,36],[248,148,23],[185,69,14],[226,96,9]].map(([x,y,r])=>
+      <circle key={x} cx={x} cy={y} r={r} fill="white" stroke="#64bfdf" strokeWidth="4"/>)}
+    <path d="M150 132Q125 87 168 87Q193 87 186 122L226 112Q225 167 156 161Z" fill="#ffde50"/>
+    <path d="M146 108L127 115L148 121Z" fill="#ff963c"/>
+    <circle cx="159" cy="104" r="4" fill="#513047" stroke="none"/>
+    <rect x="16" y="156" width="268" height="24" rx="12" fill="white"/>
+    <rect x="169" y="165" width="66" height="65" rx="9" fill="#ff96bc"/>
+    <path d="M174 215H230" stroke="#fff2ab" strokeWidth="8"/>
+  </>
+}
 
-export function Picture({job}:{job:JobsFor<'match'>}){
+function Clothes(){
+  return <>
+    <rect x="38" y="74" width="224" height="200" rx="14" fill="#b87658"/>
+    <rect x="28" y="63" width="244" height="26" rx="10" fill="#f2ab74"/>
+    {[0,1].map(i=><g key={i} transform={'translate(0 '+i*50+')'}>
+      <rect x="52" y="99" width="196" height="43" rx="9" fill="#fff0ba"/>
+      <circle cx="150" cy="120" r="9" fill="#ff9855"/>
+    </g>)}
+    <path d="M54 201H246L278 237H22Z" fill="#71405e"/>
+    {[0,1,2].map(i=><g key={i} transform={'translate('+ (51+i*68)+' 0)'}>
+      <rect y="203" width="62" height="28" rx="8" fill={['#5adbd2','#fe92ad','#ffcb52'][i]}/>
+      <rect y="188" width="62" height="21" rx="8" fill={['#ffcb52','#5adbd2','#c19aff'][i]}/>
+    </g>)}
+    <rect x="22" y="228" width="256" height="54" rx="11" fill="#ffb47b"/>
+    <rect x="118" y="245" width="64" height="14" rx="7" fill="#ffe669"/>
+    <path d="M86 53L101 21L131 14Q150 42 169 14L199 21L214 53L182 60V77H118V60Z" fill="#ed7b9d"/>
+    <path d="M143 55H157M150 48V62" stroke="white" strokeWidth="8"/>
+  </>
+}
+
+function Shoes(){
+  return <>
+    <rect x="26" y="48" width="248" height="226" rx="14" fill="#be7b57"/>
+    {['#fa7889','#62d2cc'].map((color,row)=><g key={color} transform={'translate(0 '+row*105+')'}>
+      <rect x="39" y="60" width="222" height="93" rx="10" fill="#ffe2bf"/>
+      {[0,1].map(i=><g key={i} transform={i?'translate(300 0) scale(-1 1)':''}>
+        <path d="M52 131V79Q71 92 92 74L111 103Q144 105 141 131Z" fill={color}/>
+        <path d="M88 90L101 86M94 102L108 97" stroke="white" strokeWidth="6"/>
+        <rect x="51" y="124" width="90" height="16" rx="7" fill="white"/>
+        <circle cx="70" cy="106" r="8" fill="#ffeb7c"/>
+      </g>)}
+    </g>)}
+    <rect x="17" y="35" width="266" height="24" rx="10" fill="#fab578"/>
+  </>
+}
+
+export const scenes={bath:Bath,away:Clothes,pairs:Shoes,dishes:Dishes,mirror:Mirror,rug:Rug,leaves:Leaves}
+
+export function Picture({job}:{job:JobsFor<'match'|'memory'>}){
   const [sky,name]=themes[job]
   const Scene=scenes[job]
   return <svg className="cu-picture" role="img" aria-label={name} viewBox="0 0 300 300" stroke="#513047" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">

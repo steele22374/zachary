@@ -115,7 +115,7 @@ export function Catch({job,complete}:{job:Kind,complete:()=>void}){
       </div>
       {groups.map(([label],index)=>{
         const active=bin?.index===index
-        return <button key={label} aria-label={names[job]+' '+label} className="cu-bin"
+        return <button key={label} aria-label={names[job]+' '+label} className={active?'cu-bin held':'cu-bin'}
           style={{left:(active?bin.x:(index+.5)*100/3)+'%',top:(active?bin.y:89)+'%',zIndex:active?2:1}}
           onPointerDown={e=>{
             if(!e.isPrimary||result||paused)return
