@@ -3,19 +3,22 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'reac
 import { chime, note } from '../../shared/audio'
 import { deletePicture, photosFrom, savePicture, type Photo } from './album'
 import { Garden, Interior, Outside, Roof } from './Scene'
-import { rooms, starter, type House } from './house'
+import { Support } from './Worlds'
+import { newHouse, types, rooms, starter, type HomeType, type House } from './house'
 
 function Print({photo}: {photo:Photo}) {
   const {house,room,taken}=photo
+  const theme=house.theme??'Classic'
   const detail=room && house.columns[room[0]][room[1]]
   const columns=house.columns.filter(c=>c.length)
   const height=Math.max(...columns.map(c=>c.length))
   return <span className="dh-print-frame">
-    <span className="dh-shot">
-      <Garden yard={house.yard}/>
+    <span className="dh-shot" data-home={theme}>
+      <Garden theme={theme} yard={house.yard}/>
       {detail ? <span className="dh-sample"><Interior room={detail}/></span> :
-        <span className="dh-shot-house" style={{width:Math.min(94,columns.length*59/(height+.5))+'%'}}>
+        <span className="dh-shot-house" style={{width:Math.min(94,columns.length*(theme==='Classic'?59:48)/(height+.5))+'%'}}>
           {columns.map((col,x)=><span className="dh-column" key={x}>
+            {(theme==='Tree house'||theme==='Moon base')&&<Support theme={theme}/>}
             <Roof house={house}/>
             {col.map((r,y)=><span key={y} className="dh-cell">
               {house.outside?<Outside house={house} entry={x===0 && y===0}/>:<Interior room={r}/>}
@@ -23,13 +26,13 @@ function Print({photo}: {photo:Photo}) {
           </span>)}
         </span>}
     </span>
-    <small>{detail?.name ?? (house.outside?'Outside':'Inside')} · {new Date(taken).toLocaleDateString()}</small>
+    <small>{theme!=='Classic'&&theme+' · '}{detail?.name ?? (house.outside?'Outside':'Inside')} · {new Date(taken).toLocaleDateString()}</small>
   </span>
 }
 
 // Strip hidden interiors and other rooms before sending a picture.
 function sharedView({house,room,taken}:Photo):Photo {
-  if(room) return {taken,room:[0,0],house:{...starter,yard:house.yard,columns:[[house.columns[room[0]][room[1]]],[],[]]}}
+  if(room) return {taken,room:[0,0],house:{...starter,theme:house.theme,yard:house.yard,columns:[[house.columns[room[0]][room[1]]],[],[]]}}
   return {taken,house:house.outside?{...house,columns:house.columns.map(c=>c.map(()=>rooms[rooms.length-1]))}:house}
 }
 
@@ -46,6 +49,7 @@ export function HouseBook({house,room,replace,ref}: {
   const dialog=useRef<HTMLDialogElement>(null)
   const [photos,setPhotos]=useState(loadBook)
   const [page,turn]=useState<number|null>(null)
+  const [choice,choose]=useState<HomeType>('Classic')
   const [mode,setMode]=useState<'book'|'new'|'copy'|'delete'>('book')
   const [notice,notify]=useState('')
   const [error,setError]=useState('')
@@ -59,6 +63,7 @@ export function HouseBook({house,room,replace,ref}: {
 
   function open(next:'book'|'new') {
     setPhotos(loadBook())
+    choose('Classic')
     setMode(next)
     turn(null)
     setError('')
@@ -133,10 +138,15 @@ export function HouseBook({house,room,replace,ref}: {
         </div>
       </> : mode!=='book' ? <>
         {house.columns.some(c=>c.length) && <p>We’ll save your current house in the picture book first.</p>}
+        {mode==='new'&&<div className="dh-choices">{types.map(t=>
+          <button key={t} aria-label={t} aria-pressed={choice===t} onClick={()=>choose(t)}>
+            <Print photo={{house:{...newHouse(t),outside:true},taken:0}}/>
+            <b>{choice===t?'✓ ':''}{t}</b>
+          </button>)}</div>}
         <div className="dh-line">
           <button onClick={()=>dialog.current?.close()}>Cancel</button>
           <button onClick={()=>switchTo(mode==='copy' && selected ? selected.house :
-            {...starter,columns:[[],[rooms.find(r=>r.name==='Empty room')!],[]]})}>
+            newHouse(choice))}>
             {mode==='copy'?'Edit a copy':'Start new house'}
           </button>
         </div>

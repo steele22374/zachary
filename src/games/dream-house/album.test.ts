@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { deletePicture, photosFrom, savePicture } from './album.ts'
-import { starter } from './house.ts'
+import { starter, types } from './house.ts'
 
 test('room photos preserve the full house and starting over archives it once', () => {
   let raw: string | null=null
@@ -34,4 +34,15 @@ test('duplicates anywhere in the book are skipped and a deleted view can be save
   assert.equal(deletePicture(store,photo).length,1)
   assert.equal(photosFrom(store)[0].house.outside,true)
   assert.equal(savePicture(store,photo).added,true)
+})
+
+test('different settings for identical rooms are separate pictures alongside legacy houses',()=>{
+  let data=JSON.stringify([{house:starter,taken:1}])
+  const store={getItem:()=>data,setItem:(_:string,value:string)=>{data=value}}
+  for(const theme of types.slice(1)){
+    const photo={house:{...starter,theme},taken:2}
+    assert.ok(savePicture(store,photo).added)
+    assert.ok(!savePicture(store,photo).added)
+  }
+  assert.deepEqual(photosFrom(store).map(p=>p.house.theme??'Classic'),[...types].reverse())
 })

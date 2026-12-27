@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dropInRoom, key, maxFloors, piece, place, readHouse, rooms, starter } from './house.ts'
+import { dropInRoom, types, newHouse, key, maxFloors, piece, place, readHouse, rooms, starter } from './house.ts'
 
 test('house and furniture survive a save with all three columns filled', () => {
   const home={...starter,outside:true,roofStyle:2,columns:starter.columns.map((_,i)=>rooms.slice(i*maxFloors,(i+1)*maxFloors))}
@@ -39,4 +39,15 @@ test('drops use room coordinates on phones and desktops and stay inside the wall
 test('deleting the final room leaves a loadable lot',()=>{
   const empty={...starter,columns:[[],[],[]]}
   assert.deepEqual(readHouse(JSON.stringify(empty)),empty)
+})
+
+test('all home types load as editable rooms and survive custom exterior changes',()=>{
+  for(const theme of types){
+    const home=newHouse(theme)
+    assert.equal(home.theme??'Classic',theme)
+    assert.equal(home.columns[1][0].items.length>0,theme!=='Classic')
+    const customized={...home,roofStyle:2,yard:1,door:7,outside:true}
+    assert.deepEqual(readHouse(JSON.stringify(customized)),JSON.parse(JSON.stringify(customized)))
+  }
+  assert.throws(()=>readHouse(JSON.stringify({...starter,theme:'unknown'})))
 })

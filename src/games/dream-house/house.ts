@@ -11,7 +11,10 @@ export const groups = {
 export type Kind = typeof groups[keyof typeof groups][number]
 export type Item = { kind: Kind, x: number, y: number, size: number, color: number, flip: boolean }
 export type Room = { name: string, wall: number, floor: number, pattern: number, items: Item[] }
+export const types=['Classic','Tree house','Underground','Moon base','Underwater'] as const
+export type HomeType=typeof types[number]
 export type House = {
+  theme?:HomeType
   columns: Room[][], outside: boolean, siding: number, roof: number,
   door: number, roofStyle: number, windows: number, yard: number
 }
@@ -54,11 +57,27 @@ export const starter: House = {
   columns: [[rooms[0]], [rooms[1]], []], outside:false, siding:0, roof:6, door:4, roofStyle:0, windows:0, yard:0,
 }
 
+const homes:Record<HomeType,[number,number,number,number,string]>={
+  Classic:[0,6,4,0,'Empty room'],
+  'Tree house':[9,3,2,0,'Fairy garden'],
+  Underground:[1,4,9,2,'Crystal cave'],
+  'Moon base':[8,5,6,1,'Moon base'],
+  Underwater:[4,7,6,1,'Underwater']
+}
+
+export function newHouse(theme:HomeType):House{
+  const [siding,roof,door,windows,name]=homes[theme]
+  const first=name==='Crystal cave'
+    ?room(name,10,11,3,piece('Crystal',60,114,108,4),piece('Treasure',151,133,92,2),piece('Dragon',232,110,126,3))
+    :rooms.find(r=>r.name===name)!
+  return {...starter,theme:theme==='Classic'?undefined:theme,siding,roof,door,windows,columns:[[],[first],[]]}
+}
+
 export function readHouse(raw: string | null): House {
   if (!raw) return starter
   const h: House = JSON.parse(raw)
   const valid = (v: number, n: number) => Number.isInteger(v) && v >= 0 && v < n
-  if (!Array.isArray(h.columns) || h.columns.length !== 3 || (h.outside && !h.columns.flat().length) ||
+  if ((h.theme!==undefined&&!types.includes(h.theme)) || !Array.isArray(h.columns) || h.columns.length !== 3 || (h.outside && !h.columns.flat().length) ||
     typeof h.outside !== 'boolean' || ![h.siding,h.roof,h.door].every(c => valid(c,palette.length)) ||
     ![h.roofStyle,h.windows,h.yard].every(c => valid(c,3)) ||
     !h.columns.every(col => Array.isArray(col) && col.length <= maxFloors && col.every(r =>
