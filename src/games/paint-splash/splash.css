@@ -1,0 +1,90 @@
+.ps-cover {background:#ffcc51;overflow:hidden;aspect-ratio:2.12}
+.ps-cover svg {width:100%;display:block}
+.ps {
+  --ink:#352555;
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,27vw,370px);
+  grid-template-rows:auto minmax(0,1fr);gap:15px;padding:14px;
+  height:100dvh;min-height:520px;color:var(--ink);user-select:none;-webkit-user-select:none;
+  background:radial-gradient(#fff8 2px,transparent 3px) 0 0/26px 26px,linear-gradient(130deg,#ccf4ff,#e7ddff 70%,#ffd4eb)
+}
+.ps header,.ps-actions,.ps-options,.ps nav,.ps-top,.ps label {display:flex;align-items:center;justify-content:center;gap:9px}
+.ps header {grid-column:1/-1}
+.ps h1,.ps h2 {font:clamp(24px,4vw,46px)/1 'Lilita One',sans-serif;text-shadow:0 3px white}
+.ps h1 {margin-right:auto;white-space:nowrap}
+.ps h1 em {color:#cc2469;font-style:normal}
+.ps button:not(.circle),.ps label {
+  font-size:16px;font-weight:650;border:2px solid var(--ink);border-radius:15px;
+  background:#fff;box-shadow:0 3px var(--ink);min-height:40px;padding:6px 12px
+}
+.ps button:disabled {opacity:.5}
+.ps button:not(.circle):active {transform:translateY(2px);box-shadow:none}
+.ps button.ps-save {background:#74efcf}
+.ps button.ps-new,.ps button[aria-pressed=true] {background:#ffdb6c}
+.ps header button,.ps header a {flex:none}
+.ps-easel {display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;min-width:0}
+.ps-actions b {font-size:clamp(16px,2.1vw,25px);flex:1;text-align:center}
+.ps-actions button[aria-label] {font-size:24px;padding:2px 10px}
+.ps-stage {display:grid;place-items:center;position:relative;container-type:size}
+.ps-paper {width:min(98cqw,122cqh);aspect-ratio:1.25;position:relative;background:white;outline:3px solid var(--ink);box-shadow:0 7px #38245555,0 12px 24px #3a207327;touch-action:none}
+.ps canvas {position:absolute;inset:0;width:100%;height:100%;touch-action:none;-webkit-touch-callout:none;cursor:crosshair}
+.ps canvas+canvas {pointer-events:none}
+.ps-notice {position:absolute;bottom:8px;border-radius:24px;background:var(--ink);color:white;padding:10px 16px;pointer-events:none}
+.ps aside {align-self:center;display:grid;gap:14px;padding:16px;max-height:100%;overflow:auto;background:#fff9ef;border-radius:24px;border:3px solid;box-shadow:0 5px}
+.ps-tools,.ps-sizes,.ps-palette {display:grid;gap:7px;grid-template-columns:repeat(4,1fr)}
+.ps-tools button:not(.circle),.ps-sizes button:not(.circle) {padding:2px;font-size:14px}
+.ps-tools span {display:block;font-size:24px}
+.ps-sizes {grid-template-columns:repeat(5,1fr)}
+.ps-sizes i {display:block;margin:auto;aspect-ratio:1;border-radius:50%;border:1px solid}
+.ps-palette {grid-template-columns:repeat(6,1fr);gap:10px 6px}
+.ps-palette button:not(.circle) {border-radius:50%;min-height:0;padding:0;width:100%;aspect-ratio:1;box-shadow:inset 0 -5px #0002,0 2px}
+.ps-palette button[aria-pressed=true] {outline:3px solid var(--ink);outline-offset:2px;transform:scale(.9)}
+.ps-palette button[aria-pressed=true]::after {content:'✓';background:white;border-radius:50%;padding:0 3px}
+.ps label {cursor:pointer;padding:3px;background:#f1ebff}
+.ps input {border:0;padding:0;background:none;width:45px;height:28px;cursor:pointer}
+.ps dialog {width:min(850px,96vw);max-height:94dvh;border:3px solid;border-radius:24px;text-align:center;color:var(--ink);background:#fff9ef;overscroll-behavior:contain}
+.ps dialog::backdrop {background:#281548aa}
+.ps dialog h2 {font-size:clamp(23px,4vw,34px)}
+.ps-top {justify-content:space-between;margin-bottom:14px}
+.ps nav {flex-wrap:wrap;margin:12px 0}
+.ps-gallery {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:6px 0}
+.ps-gallery img {width:100%;display:block;margin-bottom:5px}
+.ps-print {width:auto;max-height:55dvh;max-width:100%;object-fit:contain}
+@media(max-width:760px) and (orientation:portrait),(max-aspect-ratio:4/5) {
+  .ps {grid-template-columns:100%;grid-template-rows:auto minmax(265px,1fr) auto;gap:10px;padding:9px;min-height:620px}
+  .ps header {gap:6px}
+  .ps h1 {font-size:22px;white-space:normal}
+  .ps aside {width:min(100%,610px);justify-self:center;grid-template-columns:1.5fr 1fr;gap:9px;padding:9px;border-radius:17px}
+  .ps-palette {grid-column:1/-1;grid-template-columns:repeat(9,1fr);gap:8px 5px;padding:0 3px}
+  .ps-tools {grid-column:1/-1}
+  .ps-tools span {display:inline;font-size:17px;margin-right:2px}
+  .ps-sizes {gap:4px}
+  .ps label {font-size:13px}
+  .ps input {width:26px}
+  .ps-easel {gap:7px}
+}
+@media(max-width:670px) {
+  .ps h1 {display:none}
+  .ps header {justify-content:space-between;gap:3px}
+  .ps header .circle {width:36px;height:36px}
+  .ps button:not(.circle) {padding:5px 6px;font-size:14px;min-height:36px}
+  .ps-gallery {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ps-actions {gap:5px}
+  .ps nav {gap:6px}
+}
+@media(orientation:landscape) and (max-height:580px) {
+  .ps {min-height:340px;gap:9px;padding:7px;grid-template-columns:minmax(0,1fr) 250px}
+  .ps h1 {font-size:24px}
+  .ps aside {padding:7px;gap:8px}
+  .ps-easel {gap:6px}
+  .ps button:not(.circle),.ps label {min-height:32px;font-size:13px;padding:3px 5px}
+  .ps-tools span {font-size:17px}
+  .ps-palette {gap:7px}
+}
+.ps .ps-easel,.ps .ps-stage,.ps .ps-paper {min-height:0}
+.ps aside .ps-palette button:not(.circle) {min-height:0;padding:0}
+@media(max-width:360px) {
+  .ps header button:not(.circle) {font-size:12px;padding:3px}
+  .ps-sizes button:not(.circle) {min-width:0}
+  .ps-sizes i {max-width:100%}
+  .ps label {padding:2px;gap:3px}
+}
