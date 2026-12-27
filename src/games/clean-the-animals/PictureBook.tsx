@@ -7,12 +7,12 @@ import {pets,readPicture,removePicture,savePicture,snapshot,type Book,type Pictu
 function Print({photo}:{photo:Picture}){
   return <figure className="ca-print">
     <Pet {...photo}/>
-    <figcaption>{pets[photo.id][0]}{photo.points!==undefined&&' · '+photo.points+'/100'}</figcaption>
+    <figcaption>{photo.name??pets[photo.id][0]}{photo.points!==undefined&&' · '+photo.points+'/100'}</figcaption>
   </figure>
 }
 
 export function PictureBook({book,persist,current}:{
-  book:Book,persist:(b:Book)=>boolean,current:Pick<Picture,'id'|'look'|'care'>
+  book:Book,persist:(b:Book)=>boolean,current:Pick<Picture,'name'|'id'|'look'|'care'>
 }){
   const album=useRef<HTMLDialogElement>(null)
   const [page,turn]=useState<number>()
@@ -54,7 +54,7 @@ export function PictureBook({book,persist,current}:{
           <p>{photos.length} saved · {new Set(photos.map(p=>p.id)).size} of {pets.length} animals</p>
           <button className="family-open" onClick={()=>share('browse')}>💛 Family pictures</button>
           {!photos.length?<p>Tap 📸 to save a look. Judged looks save automatically!</p>:
-            <div className="ca-grid">{photos.map((p,i)=><button key={i} aria-label={'Open '+pets[p.id][0]+' picture '+(photos.length-i)}
+            <div className="ca-grid">{photos.map((p,i)=><button key={i} aria-label={'Open '+(p.name??pets[p.id][0])+' picture '+(photos.length-i)}
               onClick={()=>turn(i)}><Print photo={p}/></button>)}</div>}
         </>:<>
           <Print photo={photos[page]}/>

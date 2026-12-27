@@ -8,7 +8,24 @@ export const groups = {
   Magic: ['Rainbow','Cloud','Moon','Crystal','Mushroom','Candy','Rocket','Treasure'],
   Friends: ['Kitty','Puppy','Bunny','Bear','Unicorn','Dragon','Whale','Alien'],
 } as const
-export type Kind = typeof groups[keyof typeof groups][number]
+export const special = {
+  Space: ['Control panel','Space suit','Robot','Moon rover','Sleep pod','Pilot seat','Airlock','Radar'],
+  Orbit: ['Star map','Telescope','Jetpack','Satellite','Moon rocks','Holo globe','Oxygen tank','UFO'],
+  Treetop: ['Hammock','Stump table','Leaf chair','Nest bed','Log shelf','Rope ladder','Vine swing','Acorn lamp'],
+  Forest: ['Birdhouse','Owl','Firefly jar','Beehive','Butterfly','Leaf garland','Squirrel','Flower box'],
+  Mining: ['Mine cart','Drill','Pickaxe','Ore crate','Hard hat','Lantern','Rail sign','Lift'],
+  Cavern: ['Geode bed','Stone seat','Rock table','Gem lamp','Fossil','Bat','Lava pool','Glow caps'],
+  Reef: ['Shell bed','Coral chair','Pearl lamp','Kelp couch','Bubble bath','Driftwood desk','Porthole','Dive suit'],
+  Ocean: ['Submarine','Jellyfish','Octopus','Sea horse','Clownfish','Anchor','Coral fan','Starfish']
+} as const
+export const collections = {
+  Classic:[], 'Moon base':['Space','Orbit'], 'Tree house':['Treetop','Forest'],
+  Underground:['Mining','Cavern'], Underwater:['Reef','Ocean']
+} as const satisfies Record<HomeType,readonly (keyof typeof special)[]>
+export const catalog={...groups,...special}
+export type Kind = typeof catalog[keyof typeof catalog][number]
+const validKinds=new Set<Kind>(Object.values(catalog).flat())
+
 export type Item = { kind: Kind, x: number, y: number, size: number, color: number, flip: boolean }
 export type Room = { name: string, wall: number, floor: number, pattern: number, items: Item[] }
 export const types=['Classic','Tree house','Underground','Moon base','Underwater'] as const
@@ -77,29 +94,29 @@ export const plans={
 export const areas:Record<HomeType,Room[]>={
   Classic:[],
   'Tree house':[
-    rooms[13],
-    room('Lookout',2,9,1,piece('Desk',95,125,120,9),piece('Books',236,103,104,1),piece('Kitty',86,73,65,2)),
-    room('Hammock loft',3,9,2,piece('Swing',103,85,142,1),piece('Bear',102,102,65,9),piece('Lamp',231,113,104,2)),
-    room('Orchid nursery',4,9,0,piece('Plant',56,111,103,0),piece('Flowers',150,111,117,6),piece('Mushroom',245,121,94,2)),
-    room('Firefly bunk',11,9,3,piece('Bunk beds',111,107,164,3),piece('Lamp',230,109,99,2))],
+    room('Canopy lounge',3,9,0,piece('Vine swing',77,80,142,3),piece('Leaf chair',211,121,122,4),piece('Leaf garland',195,43,111,2)),
+    room('Lookout',2,9,1,piece('Stump table',95,125,120,9),piece('Birdhouse',236,103,104,1),piece('Owl',86,73,65,2)),
+    room('Hammock loft',3,9,2,piece('Hammock',109,95,163,1),piece('Squirrel',107,94,65,9),piece('Acorn lamp',231,113,104,2)),
+    room('Orchid nursery',4,9,0,piece('Flower box',56,111,103,0),piece('Flowers',150,111,117,6),piece('Butterfly',245,121,94,2)),
+    room('Firefly bunk',11,9,3,piece('Nest bed',111,107,164,3),piece('Firefly jar',230,109,99,2))],
   Underground:[
-    room('Crystal cave',10,11,3,piece('Crystal',60,114,108,4),piece('Treasure',151,133,92,2),piece('Dragon',232,110,126,3)),
-    room('Mushroom grotto',11,4,2,piece('Mushroom',87,99,154,6),piece('Mushroom',205,127,89,0),piece('Bunny',154,139,77,8)),
-    room('Gold vault',9,10,0,...[63,150,237].map(x=>piece('Treasure',x,118,104,2))),
-    room('Hot springs',10,5,5,piece('Crystal',50,94,84,4),piece('Bath',142,111,168,5),piece('Plant',245,125,89,3)),
+    room('Crystal cave',10,11,3,piece('Gem lamp',60,114,108,4),piece('Mine cart',151,133,92,2),piece('Dragon',232,110,126,3)),
+    room('Mushroom grotto',11,4,2,piece('Glow caps',87,99,154,6),piece('Lantern',205,127,89,0),piece('Bat',154,139,77,8)),
+    room('Gold vault',9,10,0,...[63,150,237].map(x=>piece(x===150?'Treasure':'Ore crate',x,118,104,2))),
+    room('Hot springs',10,5,5,piece('Crystal',50,94,84,4),piece('Lava pool',142,111,168,5),piece('Fossil',245,125,89,3)),
     rooms[9]],
   'Moon base':[
-    room('Mission control',11,10,0,piece('TV',150,55,104,4),piece('Desk',150,130,130,8),piece('Alien',58,129,83,3)),
-    room('Rocket hangar',10,11,1,piece('Rocket',149,96,178,0),piece('Blocks',246,140,70,5)),
+    room('Mission control',11,10,0,piece('Star map',150,51,98,4),piece('Control panel',150,126,137,5),piece('Robot',49,123,88,3),piece('Space suit',251,115,98,0)),
+    room('Rocket hangar',10,11,1,piece('Rocket',149,96,178,0),piece('Moon rover',239,133,98,5)),
     room('Space garden',5,11,0,...[63,150,237].map((x,i)=>piece(i===1?'Flowers':'Plant',x,118,100,i+2))),
-    room('Sleep pods',11,5,3,piece('Bunk beds',105,105,159,5),piece('Moon',234,80,91,2)),
-    room('Alien lab',6,11,5,piece('Aquarium',93,109,148,5),piece('Alien',220,114,107,4))],
+    room('Sleep pods',11,5,3,piece('Sleep pod',105,105,159,5),piece('Jetpack',234,80,91,2)),
+    room('Alien lab',6,11,5,piece('Holo globe',93,109,148,5),piece('Alien',220,114,107,4))],
   Underwater:[
-    rooms[12],
-    room('Kelp forest',4,5,5,piece('Plant',70,102,138,3),piece('Plant',223,116,107,4),piece('Treasure',141,142,83,2)),
-    room('Whale nursery',5,6,0,piece('Whale',108,88,161,6),piece('Whale',219,129,96,0)),
-    room('Sunken throne',6,4,5,piece('Crystal',55,123,99,7),piece('Chair',150,109,137,2),piece('Crystal',245,123,99,7)),
-    room('Pearl spa',4,7,5,piece('Bath',150,117,161,7),piece('Flowers',240,106,92,0))]
+    room('Mermaid cove',5,4,5,piece('Shell bed',136,112,165,7),piece('Pearl lamp',237,117,93,0),piece('Octopus',53,122,94,6)),
+    room('Kelp forest',4,5,5,piece('Coral fan',70,102,138,3),piece('Sea horse',223,116,107,4),piece('Treasure',141,142,83,2)),
+    room('Whale nursery',5,6,0,piece('Whale',108,88,161,6),piece('Clownfish',219,129,96,0)),
+    room('Sunken throne',6,4,5,piece('Pearl lamp',55,123,99,7),piece('Coral chair',150,109,137,2),piece('Pearl lamp',245,123,99,7)),
+    room('Pearl spa',4,7,5,piece('Bubble bath',150,117,161,7),piece('Jellyfish',240,106,92,0))]
 }
 
 export function newHouse(theme:HomeType,roofStyle=0):House{
@@ -121,7 +138,7 @@ export function readHouse(raw: string | null): House {
     !h.columns.every(col => Array.isArray(col) && col.length <= maxFloors && col.every(r =>
       typeof r.name === 'string' && valid(r.wall,palette.length) && valid(r.floor,palette.length) &&
       valid(r.pattern,patterns.length) && Array.isArray(r.items) && r.items.every((i: Item) =>
-        Object.values(groups).flat().includes(i.kind) && valid(i.color,palette.length) &&
+        validKinds.has(i.kind) && valid(i.color,palette.length) &&
         [i.x,i.y,i.size].every(Number.isFinite) && typeof i.flip === 'boolean')
     ))) throw Error('Unreadable house')
   return h

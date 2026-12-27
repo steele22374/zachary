@@ -33,8 +33,8 @@ export const spots = [[126,111],[227,111],[101,184],[259,184],[144,275],[217,275
 export type Look = {item:number,color:number}[]
 export const blank = ():Look=>sections.map(()=>({item:-1,color:0}))
 export type Wish = {slot:number,item:number,color:number}
-export type Visit = {id:number,look:Look,wish:Wish,care:number[],points:number}
-export type Book = {cash:number,visits:number,queue:number[],photos:Picture[]}
+export type Visit = {name?:string,id:number,look:Look,wish:Wish,care:number[],points:number}
+export type Book = {names?:Record<number,string>,cash:number,visits:number,queue:number[],photos:Picture[]}
 
 export function queue(last=-1,random=Math.random){
   const ids=pets.map((_,i)=>i)
@@ -60,9 +60,31 @@ export function grade(care:number[],look:Look,wish:Wish){
   const points=clean+brush+style+wishPoints
   return {clean,brush,style,match,favorite,wishPoints,points,stars:Math.ceil(points/20)}
 }
-export type Picture = {id:number,look:Look,care:number[],taken:number,points?:number}
-export function snapshot(p:Pick<Picture,'id'|'look'|'care'>,taken=Date.now(),points?:number):Picture{
-  return {id:p.id,care:p.care,look:p.look.map(({item,color})=>({item,color:item<0?0:color})),taken,points}
+// Supplies are settled with the owner, so even a new salon can take a client.
+export const toolCosts=[4,1,2,3]
+export const accessoryCosts=[2,5,3,4,6]
+export const prices=[40,70,100] as const
+export type Price=typeof prices[number]
+export function supplyCost(care:number[],look:Look){
+  const used=Math.max(...care)
+  return toolCosts.slice(0,used).reduce((a,b)=>a+b,0)+
+    look.reduce((sum,l)=>sum+(accessoryCosts[l.item]??0),0)
+}
+export function checkout(visit:Pick<Visit,'care'|'look'|'points'>,price:Price){
+  const supplies=supplyCost(visit.care,visit.look)
+  const value=visit.points-(price-70)*.8
+  const mood=visit.points<35||value<44?'sad':value<65?'unsure':value<88?'happy':'thrilled'
+  const tip=mood==='thrilled'?15:mood==='happy'?5:0
+  return {supplies,mood,tip,profit:price+tip-supplies} as const
+}
+
+export function petName(name:unknown,id:number):string{
+  return typeof name==='string'&&name.trim()?Array.from(name.trim()).slice(0,16).join(''):pets[id][0]
+}
+
+export type Picture = {name?:string,id:number,look:Look,care:number[],taken:number,points?:number}
+export function snapshot(p:Pick<Picture,'name'|'id'|'look'|'care'>,taken=Date.now(),points?:number):Picture{
+  return {name:petName(p.name,p.id),id:p.id,care:p.care,look:p.look.map(({item,color})=>({item,color:item<0?0:color})),taken,points}
 }
 export function readPicture(raw:string):Picture{
   const [p]:Picture[]=JSON.parse(raw)
@@ -73,7 +95,7 @@ export function readPicture(raw:string):Picture{
   return snapshot(p,p.taken)
 }
 export function savePicture(book:Book,p:Picture):Book{
-  const same=(other:Picture)=>other.id===p.id&&other.care.every((v,i)=>v===p.care[i])&&
+  const same=(other:Picture)=>other.id===p.id&&petName(other.name,other.id)===petName(p.name,p.id)&&other.care.every((v,i)=>v===p.care[i])&&
     other.look.every(({item,color},i)=>item===p.look[i].item&&(item<0||color===p.look[i].color))
   const previous=book.photos.find(same)
   if(previous&&p.points===undefined)return book
@@ -82,9 +104,10 @@ export function savePicture(book:Book,p:Picture):Book{
 export function removePicture(book:Book,photo:Picture){
   return {...book,photos:book.photos.filter(p=>p!==photo)}
 }
-export function finish(book:Book,visit:Visit):Book{
+export function finish(book:Book,visit:Visit,price:Price=70):Book{
+  const {profit}=checkout(visit,price)
   const remaining=book.queue.slice(1)
-  return {...savePicture(book,snapshot(visit,Date.now(),visit.points)),cash:book.cash+visit.points,visits:book.visits+1,
+  return {...savePicture(book,snapshot(visit,Date.now(),visit.points)),cash:book.cash+profit,visits:book.visits+1,
     queue:remaining.length?remaining:queue(visit.id)}
 }
 export function restore(value:string|null):Book{
