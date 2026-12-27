@@ -38,22 +38,37 @@ export function hint(board:Board){
   return []
 }
 
+// Move each survivor down its own column without filling the top.
+export function settle(board:Board){
+  const tiles=board.map(()=>empty)
+  const distance=board.map(()=>0)
+  for(let x=0;x<size;x++){
+    let target=board.length-size+x
+    for(let i=target;i>=0;i-=size){
+      if(board[i]===empty)continue
+      tiles[target]=board[i]
+      distance[target]=(target-i)/size
+      target-=size
+    }
+  }
+  return {tiles,distance}
+}
+
 // Try the existing spaces first. Sparse endgames sometimes have no adjacent line left.
 export function shuffleRemaining(board:Board):Board{
   const tiles=board.filter(n=>n!==empty)
-  const spaces=board.flatMap((n,i)=>n===empty?[]:[i])
-  const rows=Math.ceil(tiles.length/size)
-  const firstRow=Math.floor((size-rows)/2)*size
+  const spaces=settle(board).tiles.flatMap((n,i)=>n===empty?[]:[i])
+  const first=board.length-tiles.length
   for(let attempt=0;attempt<60;attempt++){
     const mixed=shuffled(tiles)
     const next=board.map(()=>empty)
-    mixed.forEach((n,i)=>{next[attempt<16?spaces[i]:firstRow+i]=n})
+    mixed.forEach((n,i)=>{next[attempt<16?spaces[i]:first+i]=n})
     if(!matches(next).size&&hint(next).length)return next
     if(tiles.length<=3)break
   }
   // With only one kind left, form a line for an automatic final clear.
   const sorted=tiles.sort((a,b)=>a-b)
-  return board.map((_,i)=>sorted[i-firstRow]??empty)
+  return board.map((_,i)=>sorted[i-first]??empty)
 }
 
 export function deal():Board{

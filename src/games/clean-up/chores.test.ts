@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,houses,jobs,finish,restart} from './chores.ts'
+import {mode,rooms,fresh,houses,jobs,finish,restart} from './chores.ts'
 
 test('each house pays per chore and one completion bonus, replay keeps the allowance',()=>{
   for(const i of houses.keys()){
@@ -20,4 +20,11 @@ test('house checklists stay independent',()=>{
   const progress=finish(fresh(),1,'dishes')
   assert.equal(finish(progress,0,'wash'),progress)
   assert.deepEqual(finish(progress,0,'dishes').done,[['dishes'],['dishes'],[],[]])
+})
+test('every room uses a different game for each chore',()=>{
+  for(const room of rooms){
+    assert.equal(new Set(room.jobs.map(job=>mode[job])).size,room.jobs.length,room.name)
+  }
+  assert.equal(mode.bath,'memory')
+  assert.equal(mode.away,'memory')
 })

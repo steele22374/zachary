@@ -116,3 +116,5 @@
 .cu-task{--play:min(56vw,57dvh);gap:6px;flex:1;min-width:0}.cu-task>b{display:none}.cu-board{padding:6px}.cu-rain{height:57dvh}.cu-task p{padding:3px 9px}.cu-score button{height:36px}.cu-board>h2{font-size:20px}
 }
 @media(max-height:540px) and (orientation:landscape){.cu article .cu-picture{width:21dvh}}
+.cu .cu-grid .falling{animation:cu-fall .35s ease-in both}
+@keyframes cu-fall{0%{transform:translateY(var(--drop))}80%{transform:translateY(0)}90%{transform:translateY(-6%)}100%{transform:translateY(0)}}
