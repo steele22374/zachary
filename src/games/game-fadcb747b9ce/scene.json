@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "instructions": "🍦 SCOOP & RUN • Drag your running chef to the stand! Scoop flavors into cones, then deliver them to the animals. Earn 15 coins to unlock your truck!",
+  "instructions": "🍦 SCOOP & RUN • Explore the park in a 3D-style view! Drag your chef to the stand, scoop flavors into cones and serve the animals. Earn 15 coins for your truck!",
   "colors": [
-    "#76DDF5",
-    "#A8E799"
+    "#78D9FF",
+    "#79D58B"
   ],
   "seconds": 0,
   "goals": [
@@ -13,46 +13,46 @@
     {
       "icon": "🐻",
       "label": "Bear wants chocolate",
-      "x": 30,
-      "y": 13,
+      "x": 34,
+      "y": 12,
       "event": "bear"
     },
     {
       "icon": "🐰",
       "label": "Bunny wants vanilla",
-      "x": 70,
-      "y": 13,
+      "x": 66,
+      "y": 12,
       "event": "bunny"
     },
     {
       "icon": "🍦",
       "label": "Chocolate cone for Bear",
-      "x": 25,
-      "y": 38,
+      "x": 27,
+      "y": 34,
       "event": "giveChocolate",
       "target": 0
     },
     {
       "icon": "🍦",
       "label": "Vanilla cone for Bunny",
-      "x": 75,
-      "y": 38,
+      "x": 73,
+      "y": 34,
       "event": "giveVanilla",
       "target": 1
     },
     {
       "icon": "🍫",
-      "label": "Scoop chocolate ice cream",
-      "x": 20,
-      "y": 63,
+      "label": "Chocolate ice cream tub",
+      "x": 17,
+      "y": 59,
       "event": "scoopChocolate",
       "target": 2
     },
     {
       "icon": "🥛",
-      "label": "Scoop vanilla ice cream",
-      "x": 80,
-      "y": 63,
+      "label": "Vanilla ice cream tub",
+      "x": 83,
+      "y": 59,
       "event": "scoopVanilla",
       "target": 3
     },
@@ -60,31 +60,52 @@
       "icon": "🏪",
       "label": "Ice cream stand",
       "x": 50,
-      "y": 63,
+      "y": 54,
       "event": "stand"
     },
     {
-      "icon": "🏃",
-      "label": "Run to the ice cream stand",
-      "x": 24,
-      "y": 88,
-      "vx": 12,
+      "icon": "🧑‍🍳",
+      "label": "Run to the stand",
+      "x": 21,
+      "y": 85,
+      "vx": 8,
       "event": "run",
       "target": 6
     },
     {
       "icon": "🚚",
       "label": "Unlock truck for 15 coins",
-      "x": 75,
-      "y": 88,
+      "x": 78,
+      "y": 85,
       "event": "truck"
     },
     {
       "icon": "🌳",
-      "label": "Shady park tree",
+      "label": "Distant park tree",
       "x": 50,
-      "y": 31,
+      "y": 29,
       "event": "tree"
+    },
+    {
+      "icon": "🌲",
+      "label": "Pine on the left hill",
+      "x": 10,
+      "y": 17,
+      "event": "tree"
+    },
+    {
+      "icon": "🌲",
+      "label": "Pine on the right hill",
+      "x": 90,
+      "y": 17,
+      "event": "tree"
+    },
+    {
+      "icon": "🪨",
+      "label": "Garden stepping stone",
+      "x": 50,
+      "y": 77,
+      "event": "path"
     }
   ],
   "rules": [
@@ -169,8 +190,20 @@
     },
     {
       "on": "bear",
+      "minScore": 7,
+      "add": 0,
+      "message": "Bear is enjoying a delicious chocolate cone!"
+    },
+    {
+      "on": "bear",
       "add": 0,
       "message": "Bear says: A chocolate cone, please!"
+    },
+    {
+      "on": "bunny",
+      "minScore": 15,
+      "add": 0,
+      "message": "Bunny hops happily with a vanilla cone!"
     },
     {
       "on": "bunny",
@@ -180,12 +213,17 @@
     {
       "on": "stand",
       "add": 0,
-      "message": "Drag your running chef here to open the stand."
+      "message": "Drag your chef here to open the stand."
     },
     {
       "on": "tree",
       "add": 0,
-      "message": "A lovely shady spot for eating ice cream!"
+      "message": "The trees shade the little hill behind your stand."
+    },
+    {
+      "on": "path",
+      "add": 0,
+      "message": "Follow the stepping stone toward the stand!"
     },
     {
       "on": "truck",
@@ -202,10 +240,10 @@
   "levels": [
     {
       "version": 1,
-      "instructions": "🚚 SCOOP TRUCK • Run to your truck! Fill each cone and deliver it, starting on the left. Bear wants chocolate, Bunny vanilla and Kitty strawberry!",
+      "instructions": "🚚 SCOOP TRUCK • Welcome to Sunset Plaza! Drag your chef to the truck. Scoop and deliver cones from left to right: chocolate, vanilla and strawberry!",
       "colors": [
-        "#FFB9CF",
-        "#FFE8A8"
+        "#FFAFC9",
+        "#FFD78C"
       ],
       "seconds": 0,
       "goals": [
@@ -215,29 +253,29 @@
         {
           "icon": "🐻",
           "label": "Bear wants chocolate",
-          "x": 23,
-          "y": 12,
+          "x": 29,
+          "y": 11,
           "event": "bear"
         },
         {
           "icon": "🐰",
           "label": "Bunny wants vanilla",
           "x": 50,
-          "y": 12,
+          "y": 11,
           "event": "bunny"
         },
         {
           "icon": "🐱",
           "label": "Kitty wants strawberry",
-          "x": 77,
-          "y": 12,
+          "x": 71,
+          "y": 11,
           "event": "kitty"
         },
         {
           "icon": "🍦",
           "label": "Chocolate cone for Bear",
-          "x": 19,
-          "y": 36,
+          "x": 23,
+          "y": 32,
           "event": "giveChocolate",
           "target": 0
         },
@@ -245,23 +283,23 @@
           "icon": "🍦",
           "label": "Vanilla cone for Bunny",
           "x": 50,
-          "y": 36,
+          "y": 32,
           "event": "giveVanilla",
           "target": 1
         },
         {
           "icon": "🍦",
           "label": "Strawberry cone for Kitty",
-          "x": 81,
-          "y": 36,
+          "x": 77,
+          "y": 32,
           "event": "giveBerry",
           "target": 2
         },
         {
           "icon": "🍫",
           "label": "Chocolate ice cream tub",
-          "x": 15,
-          "y": 61,
+          "x": 14,
+          "y": 57,
           "event": "scoopChocolate",
           "target": 3
         },
@@ -269,15 +307,15 @@
           "icon": "🥛",
           "label": "Vanilla ice cream tub",
           "x": 50,
-          "y": 61,
+          "y": 57,
           "event": "scoopVanilla",
           "target": 4
         },
         {
           "icon": "🍓",
           "label": "Strawberry ice cream tub",
-          "x": 85,
-          "y": 61,
+          "x": 86,
+          "y": 57,
           "event": "scoopBerry",
           "target": 5
         },
@@ -285,24 +323,52 @@
           "icon": "🚚",
           "label": "Your ice cream truck",
           "x": 50,
-          "y": 87,
+          "y": 84,
           "event": "truck"
         },
         {
-          "icon": "🏃",
+          "icon": "🧑‍🍳",
           "label": "Run to your truck",
-          "x": 15,
-          "y": 87,
-          "vx": 14,
+          "x": 14,
+          "y": 84,
+          "vx": 9,
           "event": "run",
           "target": 9
         },
         {
           "icon": "🏨",
           "label": "Unlock ice cream restaurant",
-          "x": 85,
-          "y": 87,
+          "x": 86,
+          "y": 84,
           "event": "restaurant"
+        },
+        {
+          "icon": "🌴",
+          "label": "Left plaza palm",
+          "x": 10,
+          "y": 12,
+          "event": "palm"
+        },
+        {
+          "icon": "🌴",
+          "label": "Right plaza palm",
+          "x": 90,
+          "y": 12,
+          "event": "palm"
+        },
+        {
+          "icon": "🌷",
+          "label": "Pink plaza flowers",
+          "x": 32,
+          "y": 69,
+          "event": "flowers"
+        },
+        {
+          "icon": "🌷",
+          "label": "Sunny plaza flowers",
+          "x": 68,
+          "y": 69,
+          "event": "flowers"
         }
       ],
       "rules": [
@@ -437,7 +503,17 @@
         {
           "on": "truck",
           "add": 0,
-          "message": "Bring your running chef here to start serving."
+          "message": "Bring your chef here to start serving."
+        },
+        {
+          "on": "palm",
+          "add": 0,
+          "message": "The palm trees sway above Sunset Plaza!"
+        },
+        {
+          "on": "flowers",
+          "add": 0,
+          "message": "Flowers line the path to your ice cream truck."
         },
         {
           "on": "restaurant",
@@ -454,10 +530,10 @@
     },
     {
       "version": 1,
-      "instructions": "🏨 SCOOP PALACE • Run to your restaurant! Scoop and deliver four cones from left to right. Panda wants your new blueberry flavor. Earn 60 coins!",
+      "instructions": "🏨 SCOOP PALACE • Your restaurant overlooks a candy-colored courtyard! Drag your chef to work. Serve four cones from left to right and earn 60 coins!",
       "colors": [
-        "#B6B5FF",
-        "#FFD6E5"
+        "#A9ACFF",
+        "#FFCCE2"
       ],
       "seconds": 0,
       "goals": [
@@ -467,36 +543,36 @@
         {
           "icon": "🐻",
           "label": "Bear wants chocolate",
-          "x": 17,
-          "y": 12,
+          "x": 20,
+          "y": 11,
           "event": "bear"
         },
         {
           "icon": "🐰",
           "label": "Bunny wants vanilla",
-          "x": 39,
-          "y": 12,
+          "x": 40,
+          "y": 11,
           "event": "bunny"
         },
         {
           "icon": "🐱",
           "label": "Kitty wants strawberry",
-          "x": 61,
-          "y": 12,
+          "x": 60,
+          "y": 11,
           "event": "kitty"
         },
         {
           "icon": "🐼",
           "label": "Panda wants blueberry",
-          "x": 83,
-          "y": 12,
+          "x": 80,
+          "y": 11,
           "event": "panda"
         },
         {
           "icon": "🍦",
           "label": "Bear's chocolate cone",
-          "x": 14,
-          "y": 36,
+          "x": 15,
+          "y": 33,
           "event": "giveChocolate",
           "target": 0
         },
@@ -504,7 +580,7 @@
           "icon": "🍦",
           "label": "Bunny's vanilla cone",
           "x": 38,
-          "y": 36,
+          "y": 33,
           "event": "giveVanilla",
           "target": 1
         },
@@ -512,47 +588,47 @@
           "icon": "🍦",
           "label": "Kitty's strawberry cone",
           "x": 62,
-          "y": 36,
+          "y": 33,
           "event": "giveBerry",
           "target": 2
         },
         {
           "icon": "🍦",
           "label": "Panda's blueberry cone",
-          "x": 86,
-          "y": 36,
+          "x": 85,
+          "y": 33,
           "event": "giveBlue",
           "target": 3
         },
         {
           "icon": "🍫",
           "label": "Chocolate ice cream tub",
-          "x": 11,
-          "y": 61,
+          "x": 10,
+          "y": 58,
           "event": "scoopChocolate",
           "target": 4
         },
         {
           "icon": "🥛",
           "label": "Vanilla ice cream tub",
-          "x": 37,
-          "y": 61,
+          "x": 36,
+          "y": 58,
           "event": "scoopVanilla",
           "target": 5
         },
         {
           "icon": "🍓",
           "label": "Strawberry ice cream tub",
-          "x": 63,
-          "y": 61,
+          "x": 64,
+          "y": 58,
           "event": "scoopBerry",
           "target": 6
         },
         {
           "icon": "🫐",
           "label": "Blueberry ice cream tub",
-          "x": 89,
-          "y": 61,
+          "x": 90,
+          "y": 58,
           "event": "scoopBlue",
           "target": 7
         },
@@ -560,24 +636,38 @@
           "icon": "🏨",
           "label": "Your ice cream restaurant",
           "x": 50,
-          "y": 87,
+          "y": 86,
           "event": "palace"
         },
         {
-          "icon": "🏃",
+          "icon": "🧑‍🍳",
           "label": "Run to your restaurant",
-          "x": 15,
-          "y": 87,
-          "vx": 16,
+          "x": 11,
+          "y": 86,
+          "vx": 10,
           "event": "run",
           "target": 12
         },
         {
           "icon": "🏆",
           "label": "Scoop superstar trophy",
-          "x": 85,
-          "y": 87,
+          "x": 89,
+          "y": 86,
           "event": "trophy"
+        },
+        {
+          "icon": "🪴",
+          "label": "Left courtyard planter",
+          "x": 29,
+          "y": 81,
+          "event": "garden"
+        },
+        {
+          "icon": "🪴",
+          "label": "Right courtyard planter",
+          "x": 71,
+          "y": 81,
+          "event": "garden"
         }
       ],
       "rules": [
@@ -745,7 +835,12 @@
         {
           "on": "palace",
           "add": 0,
-          "message": "Drag your running chef here to open the restaurant."
+          "message": "Drag your chef here to open the restaurant."
+        },
+        {
+          "on": "garden",
+          "add": 0,
+          "message": "The courtyard garden welcomes your ice cream fans!"
         },
         {
           "on": "trophy",
