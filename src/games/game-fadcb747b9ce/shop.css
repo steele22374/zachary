@@ -1,0 +1,86 @@
+.ic,.ic-cover{--ink:#472438;color:var(--ink);background:linear-gradient(#8ae0deaa,#fff8de66),repeating-linear-gradient(90deg,#a6eee2 0 65px,#c3f5eb 65px 130px)}
+.ic-cover{position:relative;height:100%;width:100%;overflow:hidden}
+.ic-cover .ic-guest{width:48%;height:80%;position:absolute;bottom:-4%;left:5%;transform:rotate(-9deg)}
+.ic-cover .ic-turn{position:absolute;inset:2% 4% 2% 41%;transform:rotate(11deg)}
+.ic{min-height:100dvh;display:flex;align-items:center;flex-direction:column;position:relative;isolation:isolate;padding:10px 14px 22px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ic:before,.ic-cover:before{content:'';position:absolute;top:0;left:0;width:100%;height:80px;background:repeating-linear-gradient(90deg,#ff647f 0 65px,#fff3d4 65px 130px);mask:radial-gradient(33px 19px at 50% calc(100% - 19px),black 98%,transparent) bottom/65px 39px repeat-x,linear-gradient(black 0 0) top/100% calc(100% - 18px) no-repeat;z-index:-1}
+.ic-cover:before{height:25%;z-index:0}
+.ic header{display:flex;width:min(100%,1080px);align-items:center;gap:10px}
+.ic h1,.ic h2,.ic h3,.ic-serve{font:400 25px/1 'Lilita One',sans-serif;margin:0}
+.ic h1{font-size:clamp(26px,5vw,42px);margin-right:auto;color:#fff6d8;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 5px var(--ink)}
+.ic strong{background:#ffe274;padding:.25em .6em;border:3px solid;border-radius:24px;box-shadow:0 3px;font-size:21px;animation:ic-pop .42s}
+.ic-shop{width:min(100%,1050px);margin:auto;display:grid;grid-template-columns:44% 56%;grid-template-rows:auto 1fr;row-gap:12px;padding-top:18px}
+.ic-customer{grid-column:1/-1;display:flex;justify-content:center;align-items:flex-end;gap:16px;animation:ic-enter .45s}
+.ic-customer .ic-guest{width:clamp(100px,16dvh,155px);height:auto}
+.ic-eyes{transform-origin:center;transform-box:fill-box;animation:ic-blink 5s infinite}
+.ic .mood2 .ic-guest,.ic .mood1 .ic-guest{animation:ic-hop .4s 3}
+.ic .mood0 .ic-guest{transform:rotate(-8deg)}
+.ic-bubble,.ic-tools{background:#fffaf1;border:3px solid var(--ink);border-radius:26px;box-shadow:0 5px var(--ink)}
+.ic-bubble{position:relative;padding:12px 20px;min-width:min(50vw,500px)}
+.ic-bubble:before{content:'';position:absolute;left:-13px;top:40%;width:20px;height:20px;background:#fffaf1;transform:rotate(45deg);border-left:3px solid;border-bottom:3px solid}
+.ic-bubble h2{display:flex;align-items:center;gap:.4em;color:#b72756;font-size:clamp(18px,2.7vw,26px)}
+.ic-bubble h2 span{color:var(--ink);font:600 .82em/1.05 'Fredoka Variable',sans-serif}
+.ic-bubble em{font-style:normal;margin-left:auto;color:#177155}
+.ic-ticket{display:flex;align-items:center;justify-content:space-evenly;margin-top:9px;gap:6px}
+.ic-ticket span,.ic-picks button{display:flex;flex-direction:column;align-items:center;position:relative;font-size:clamp(11px,1.25vw,15px);font-weight:600;gap:4px;min-width:0}
+.ic-ticket b,.ic-picks b{display:grid;place-items:center;line-height:1;border-radius:50%;width:1.65em;height:1.65em;font-size:clamp(22px,3.1dvh,32px);background:#fff1dc;box-shadow:inset -3px -5px #6926391c,inset 3px 3px #ffffff40}
+.ic-ticket i{height:42px;border-left:2px dashed #c9a89d}
+.ic-ticket .got:after,.ic-picks i{content:'✓';position:absolute;right:-3px;top:-3px;background:#128258;border-radius:50%;font:700 14px/20px sans-serif;color:white;width:20px;text-align:center}
+.ic-display{position:relative;min-height:360px;background:linear-gradient(transparent 0 82%,#ffd197 82% 84%,#f1a269 84% 100%);border-radius:28px 0 0 28px}
+.ic-display:before{content:'✦';position:absolute;top:18%;left:13%;font-size:44px;color:white;text-shadow:245px 76px #fff5a7,22px 113px #fff9b0}
+.ic-plate{position:absolute;bottom:8%;left:14%;width:72%;height:16%;background:radial-gradient(ellipse at center,#96604488,transparent 41%),#fffbec;border:5px solid #fff;border-radius:50%;box-shadow:0 10px #f07894,0 16px 12px #71443c66}
+.ic-display .ic-turn{position:absolute;inset:0 0 10%}
+.ic-turn canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab;filter:drop-shadow(4px 6px 4px #66334926)}
+.ic-turn canvas:active{cursor:grabbing}
+.ic-turn button,.ic-tools button{border:2px solid var(--ink);border-radius:16px;background:#fff;box-shadow:0 3px var(--ink);font-weight:650;transition:transform .12s}
+.ic-turn button{position:absolute;bottom:10%;right:5%;padding:9px 11px;background:#ffe473;transform:rotate(-5deg)}
+.ic-drag{position:absolute;width:100%;text-align:center;bottom:1%;font-size:16px;pointer-events:none;font-weight:650}
+.ic-tools{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:20px;background:#fff6ea;z-index:1}
+.ic-tools h3{font-size:21px;margin-top:6px}
+.ic-tools small{font:600 16px 'Fredoka Variable',sans-serif;color:#8f5370}
+.ic-base{display:grid;grid-template-columns:1fr 1fr 48px 48px;gap:8px}
+.ic-base button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;font-size:21px}
+.ic-base .ic-vessel{width:34px}
+.ic-base button:nth-child(3){font-size:30px}
+.ic-picks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.ic-picks button{padding:6px 1px;justify-content:flex-start;overflow-wrap:anywhere;line-height:1;font-size:clamp(11px,1.08vw,14px)}
+.ic-picks b{font-size:clamp(22px,3.8dvh,32px)}
+
+.ic-tools button[aria-pressed=true]{background:#a3f4d5;outline:2px solid #1b9871;outline-offset:-4px}
+.ic-tools button:disabled{opacity:.55}
+.ic-tools button:active:enabled,.ic-turn button:active{transform:translateY(3px);box-shadow:none}
+.ic-tools .ic-serve{background:#ff6585;color:#401935;font-weight:400;min-height:50px;margin-top:8px;font-size:24px}
+.ic-tools .ic-serve:enabled{background:#7cefbd}
+.ic-receipt{text-align:center;animation:ic-pop .35s}
+.ic-receipt .ic-love{display:block;font-size:74px}
+.ic-receipt>div{display:flex;justify-content:space-between;padding:4px 12%;font-size:22px}
+.ic-receipt>div:last-of-type{border-top:2px dashed #bc9781;padding-top:10px;font-weight:700}
+@keyframes ic-enter{from{transform:translateX(-35px);opacity:.2}}
+@keyframes ic-hop{50%{transform:translateY(-12px) rotate(5deg)}}
+@keyframes ic-pop{from{transform:scale(.85)}70%{transform:scale(1.04)}}
+@keyframes ic-blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.05)}}
+@media(max-width:760px) and (orientation:portrait){
+.ic{padding:7px 6px 13px}.ic:before{height:65px}.ic header{gap:5px}.ic h1{font-size:clamp(20px,6vw,32px);-webkit-text-stroke:3px var(--ink);text-shadow:0 3px var(--ink)}.ic strong{font-size:16px;padding:.2em .4em}.ic .circle{width:36px;height:36px}
+.ic-shop{display:flex;flex-direction:column;gap:3px;padding-top:15px}
+.ic-customer{gap:10px;align-items:center}.ic-customer .ic-guest{width:18%}
+.ic-bubble{padding:7px 5px;border-radius:15px;width:77%;box-shadow:0 3px}.ic-bubble h2{font-size:16px}.ic-bubble:before{width:11px;height:11px;left:-8px}
+.ic-ticket{gap:3px;margin-top:7px}.ic-ticket span{font-size:0;gap:0}.ic-ticket b{font-size:clamp(17px,5vw,26px)}.ic-ticket i{height:24px}.ic-ticket .got:after{font-size:10px;line-height:14px;width:14px}
+.ic-display{min-height:180px;height:clamp(180px,calc(100dvh - 473px),48dvh);border-radius:18px 18px 0 0}.ic-display:before{font-size:24px}.ic-display .ic-turn{inset:0 0 12%}.ic-plate{width:58%;left:21%;bottom:10%}.ic-drag{font-size:13px}.ic-turn button{font-size:16px;right:2%;bottom:18%}
+.ic-tools{gap:5px;padding:8px;border-radius:19px}.ic-base{grid-template-columns:1fr 1fr 41px 41px;gap:6px}.ic-base button{min-height:38px;font-size:16px}.ic-base .ic-vessel{width:26px}
+.ic-tools h3{font-size:16px}.ic-tools small{font-size:13px}.ic-picks{gap:4px}.ic-picks button{font-size:clamp(9px,2.45vw,11px);border-radius:12px;padding:3px 0;gap:2px}.ic-picks b{font-size:21px}.ic-tools .ic-serve{font-size:20px;min-height:42px}
+.ic-receipt .ic-love{font-size:42px}.ic-receipt>div{font-size:18px}
+}
+@media(orientation:landscape) and (max-height:640px){
+.ic{padding:5px 7px 10px}.ic:before{height:45px}.ic header{gap:6px}.ic .circle{width:35px;height:35px}.ic h1{font-size:25px}.ic strong{font-size:16px}
+.ic-shop{grid-template-columns:40% 60%;grid-template-rows:auto 1fr;gap:3px;padding-top:8px}
+.ic-customer{grid-column:1;align-items:center;gap:10px}.ic-customer .ic-guest{width:20%}.ic-bubble{min-width:0;width:75%;padding:5px;border-radius:14px}.ic-bubble h2{font-size:14px}.ic-bubble:before{width:10px;height:10px;left:-7px}
+.ic-ticket{gap:2px}.ic-ticket span{font-size:0;gap:0}.ic-ticket b{font-size:16px}.ic-ticket .got:after{width:13px;font-size:10px;line-height:13px}.ic-ticket i{height:24px}
+.ic-display{min-height:165px}.ic-drag{font-size:12px}.ic-turn button{font-size:13px;padding:7px;bottom:12%}
+.ic-tools{grid-column:2;grid-row:1/3;gap:5px;padding:8px}.ic-base button{min-height:36px;font-size:16px}.ic-tools h3{font-size:16px;margin-top:3px}.ic-picks b{font-size:19px}.ic-picks button{font-size:10px;padding:3px 0}.ic-tools .ic-serve{min-height:36px;margin-top:6px;font-size:18px}.ic-receipt .ic-love{font-size:38px}
+}
+@media(prefers-reduced-motion:reduce){.ic *{animation:none!important;transition:none!important}}
+.ic-display .ic-turn canvas{animation:ic-enter .28s ease-out}
+.ic-ticket .got b{outline:2px solid #15986a}
+.ic-picks button:hover:enabled{background-color:#ffedb2}
+.ic-receipt .ic-serve{margin-top:8px}
+@media(max-width:400px) and (orientation:portrait){.ic-picks button{font-size:9px}.ic-picks{gap:3px}.ic-tools{padding-inline:5px}}
