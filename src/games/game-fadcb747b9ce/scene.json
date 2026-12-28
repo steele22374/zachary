@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "instructions": "🍦 SCOOP SHOP • Drag chocolate to Bear and vanilla to Bunny. Earn 15 coins, then tap the truck to upgrade and unlock strawberry!",
+  "instructions": "🍦 SCOOP & RUN • Drag your running chef to the stand! Scoop flavors into cones, then deliver them to the animals. Earn 15 coins to unlock your truck!",
   "colors": [
-    "#72D9ED",
-    "#FFE2A8"
+    "#76DDF5",
+    "#A8E799"
   ],
   "seconds": 0,
   "goals": [
@@ -13,105 +13,199 @@
     {
       "icon": "🐻",
       "label": "Bear wants chocolate",
-      "x": 25,
-      "y": 33,
+      "x": 30,
+      "y": 13,
       "event": "bear"
     },
     {
       "icon": "🐰",
       "label": "Bunny wants vanilla",
-      "x": 75,
-      "y": 33,
+      "x": 70,
+      "y": 13,
       "event": "bunny"
     },
     {
-      "icon": "🍫",
-      "label": "Chocolate ice cream",
+      "icon": "🍦",
+      "label": "Chocolate cone for Bear",
       "x": 25,
-      "y": 75,
-      "event": "chocolate",
+      "y": 38,
+      "event": "giveChocolate",
       "target": 0
     },
     {
       "icon": "🍦",
-      "label": "Vanilla ice cream",
+      "label": "Vanilla cone for Bunny",
       "x": 75,
-      "y": 75,
-      "event": "vanilla",
+      "y": 38,
+      "event": "giveVanilla",
       "target": 1
     },
     {
-      "icon": "🚚",
-      "label": "Buy ice cream truck: 15 coins",
-      "x": 50,
-      "y": 53,
-      "event": "truck"
+      "icon": "🍫",
+      "label": "Scoop chocolate ice cream",
+      "x": 20,
+      "y": 63,
+      "event": "scoopChocolate",
+      "target": 2
+    },
+    {
+      "icon": "🥛",
+      "label": "Scoop vanilla ice cream",
+      "x": 80,
+      "y": 63,
+      "event": "scoopVanilla",
+      "target": 3
     },
     {
       "icon": "🏪",
-      "label": "Your little ice cream stand",
+      "label": "Ice cream stand",
       "x": 50,
-      "y": 12,
+      "y": 63,
       "event": "stand"
+    },
+    {
+      "icon": "🏃",
+      "label": "Run to the ice cream stand",
+      "x": 24,
+      "y": 88,
+      "vx": 12,
+      "event": "run",
+      "target": 6
+    },
+    {
+      "icon": "🚚",
+      "label": "Unlock truck for 15 coins",
+      "x": 75,
+      "y": 88,
+      "event": "truck"
+    },
+    {
+      "icon": "🌳",
+      "label": "Shady park tree",
+      "x": 50,
+      "y": 31,
+      "event": "tree"
     }
   ],
   "rules": [
     {
+      "on": "run",
+      "minScore": 1,
+      "add": 0,
+      "message": "You're at the stand! Let's make some ice cream."
+    },
+    {
+      "on": "run",
+      "add": 1,
+      "message": "You ran to work! Drag chocolate into the left cone. +1"
+    },
+    {
+      "on": "scoopChocolate",
+      "minScore": 2,
+      "add": 0,
+      "message": "Chocolate is ready! Give the left cone to Bear."
+    },
+    {
+      "on": "scoopChocolate",
+      "minScore": 1,
+      "add": 1,
+      "message": "Scoop! Now drag the chocolate cone to Bear."
+    },
+    {
+      "on": "scoopChocolate",
+      "add": 0,
+      "message": "Run to your stand first!"
+    },
+    {
+      "on": "giveChocolate",
+      "minScore": 7,
+      "add": 0,
+      "message": "Bear is happy! Make Bunny's vanilla cone next."
+    },
+    {
+      "on": "giveChocolate",
+      "minScore": 2,
+      "add": 5,
+      "message": "Bear loves it! +5 coins. Scoop vanilla into the right cone."
+    },
+    {
+      "on": "giveChocolate",
+      "add": 0,
+      "message": "Fill this cone with chocolate first!"
+    },
+    {
+      "on": "scoopVanilla",
+      "minScore": 8,
+      "add": 0,
+      "message": "Vanilla is ready for Bunny!"
+    },
+    {
+      "on": "scoopVanilla",
+      "minScore": 7,
+      "add": 1,
+      "message": "A creamy vanilla scoop! Give the right cone to Bunny."
+    },
+    {
+      "on": "scoopVanilla",
+      "add": 0,
+      "message": "Finish Bear's chocolate order first."
+    },
+    {
+      "on": "giveVanilla",
+      "minScore": 15,
+      "add": 0,
+      "message": "Both animals are happy! Tap the truck."
+    },
+    {
+      "on": "giveVanilla",
+      "minScore": 8,
+      "add": 7,
+      "message": "Bunny loves it! +7 coins. Tap the truck to upgrade!"
+    },
+    {
+      "on": "giveVanilla",
+      "add": 0,
+      "message": "Scoop vanilla into this cone before serving."
+    },
+    {
       "on": "bear",
       "add": 0,
-      "message": "Bear would love chocolate! Drag the chocolate here."
+      "message": "Bear says: A chocolate cone, please!"
     },
     {
       "on": "bunny",
       "add": 0,
-      "message": "Bunny wants a vanilla cone!"
+      "message": "Bunny says: Vanilla is my favorite!"
     },
     {
-      "on": "chocolate",
-      "minScore": 15,
+      "on": "stand",
       "add": 0,
-      "message": "You have enough coins! Tap the truck to upgrade."
+      "message": "Drag your running chef here to open the stand."
     },
     {
-      "on": "chocolate",
-      "add": 3,
-      "message": "Chocolate delight! Bear pays 3 coins."
-    },
-    {
-      "on": "vanilla",
-      "minScore": 15,
+      "on": "tree",
       "add": 0,
-      "message": "Time to upgrade! Tap the truck."
-    },
-    {
-      "on": "vanilla",
-      "add": 3,
-      "message": "Yummy vanilla! Bunny pays 3 coins."
+      "message": "A lovely shady spot for eating ice cream!"
     },
     {
       "on": "truck",
       "minScore": 15,
       "add": 5,
-      "message": "Truck purchased! Strawberry ice cream unlocked!"
+      "message": "Truck unlocked! Strawberry ice cream is on the menu!"
     },
     {
       "on": "truck",
       "add": 0,
-      "message": "The truck costs 15 coins. Keep serving ice cream!"
-    },
-    {
-      "on": "stand",
-      "add": 0,
-      "message": "Your first stand! Each happy customer pays 3 coins."
+      "message": "Serve both animals to earn 15 coins."
     }
   ],
   "levels": [
     {
       "version": 1,
-      "instructions": "🚚 SCOOP TRUCK • Bear wants chocolate, Bunny wants vanilla, and Kitty wants strawberry. Earn 30 coins and tap the restaurant!",
+      "instructions": "🚚 SCOOP TRUCK • Run to your truck! Fill each cone and deliver it, starting on the left. Bear wants chocolate, Bunny vanilla and Kitty strawberry!",
       "colors": [
-        "#FF9EBB",
-        "#FFF0B8"
+        "#FFB9CF",
+        "#FFE8A8"
       ],
       "seconds": 0,
       "goals": [
@@ -121,136 +215,249 @@
         {
           "icon": "🐻",
           "label": "Bear wants chocolate",
-          "x": 18,
-          "y": 34,
+          "x": 23,
+          "y": 12,
           "event": "bear"
         },
         {
           "icon": "🐰",
           "label": "Bunny wants vanilla",
           "x": 50,
-          "y": 34,
+          "y": 12,
           "event": "bunny"
         },
         {
           "icon": "🐱",
           "label": "Kitty wants strawberry",
-          "x": 82,
-          "y": 34,
+          "x": 77,
+          "y": 12,
           "event": "kitty"
         },
         {
-          "icon": "🍫",
-          "label": "Chocolate ice cream",
-          "x": 18,
-          "y": 79,
-          "event": "chocolate",
+          "icon": "🍦",
+          "label": "Chocolate cone for Bear",
+          "x": 19,
+          "y": 36,
+          "event": "giveChocolate",
           "target": 0
         },
         {
           "icon": "🍦",
-          "label": "Vanilla ice cream",
+          "label": "Vanilla cone for Bunny",
           "x": 50,
-          "y": 79,
-          "event": "vanilla",
+          "y": 36,
+          "event": "giveVanilla",
           "target": 1
         },
         {
-          "icon": "🍓",
-          "label": "Strawberry ice cream",
-          "x": 82,
-          "y": 79,
-          "event": "strawberry",
+          "icon": "🍦",
+          "label": "Strawberry cone for Kitty",
+          "x": 81,
+          "y": 36,
+          "event": "giveBerry",
           "target": 2
         },
         {
+          "icon": "🍫",
+          "label": "Chocolate ice cream tub",
+          "x": 15,
+          "y": 61,
+          "event": "scoopChocolate",
+          "target": 3
+        },
+        {
+          "icon": "🥛",
+          "label": "Vanilla ice cream tub",
+          "x": 50,
+          "y": 61,
+          "event": "scoopVanilla",
+          "target": 4
+        },
+        {
+          "icon": "🍓",
+          "label": "Strawberry ice cream tub",
+          "x": 85,
+          "y": 61,
+          "event": "scoopBerry",
+          "target": 5
+        },
+        {
           "icon": "🚚",
-          "label": "Your shiny ice cream truck",
-          "x": 33,
-          "y": 12,
+          "label": "Your ice cream truck",
+          "x": 50,
+          "y": 87,
           "event": "truck"
         },
         {
+          "icon": "🏃",
+          "label": "Run to your truck",
+          "x": 15,
+          "y": 87,
+          "vx": 14,
+          "event": "run",
+          "target": 9
+        },
+        {
           "icon": "🏨",
-          "label": "Buy restaurant: 30 coins",
-          "x": 67,
-          "y": 12,
+          "label": "Unlock ice cream restaurant",
+          "x": 85,
+          "y": 87,
           "event": "restaurant"
         }
       ],
       "rules": [
         {
+          "on": "run",
+          "minScore": 3,
+          "add": 0,
+          "message": "The truck is open! Start scooping."
+        },
+        {
+          "on": "run",
+          "add": 3,
+          "message": "Ready for work! Scoop chocolate into the left cone. +3"
+        },
+        {
+          "on": "scoopChocolate",
+          "minScore": 6,
+          "add": 0,
+          "message": "Chocolate is already scooped!"
+        },
+        {
+          "on": "scoopChocolate",
+          "minScore": 3,
+          "add": 3,
+          "message": "Chocolate scoop! Deliver the left cone to Bear."
+        },
+        {
+          "on": "scoopChocolate",
+          "add": 0,
+          "message": "Run to the truck first!"
+        },
+        {
+          "on": "giveChocolate",
+          "minScore": 12,
+          "add": 0,
+          "message": "Bear has a cone! Bunny is next."
+        },
+        {
+          "on": "giveChocolate",
+          "minScore": 6,
+          "add": 6,
+          "message": "Happy Bear! +6 coins. Scoop vanilla into the middle cone."
+        },
+        {
+          "on": "giveChocolate",
+          "add": 0,
+          "message": "This cone needs chocolate first."
+        },
+        {
+          "on": "scoopVanilla",
+          "minScore": 15,
+          "add": 0,
+          "message": "The vanilla cone is ready!"
+        },
+        {
+          "on": "scoopVanilla",
+          "minScore": 12,
+          "add": 3,
+          "message": "Vanilla scoop! Give the middle cone to Bunny."
+        },
+        {
+          "on": "scoopVanilla",
+          "add": 0,
+          "message": "Finish Bear's order first."
+        },
+        {
+          "on": "giveVanilla",
+          "minScore": 21,
+          "add": 0,
+          "message": "Bunny is happy! Kitty is next."
+        },
+        {
+          "on": "giveVanilla",
+          "minScore": 15,
+          "add": 6,
+          "message": "Yummy! +6 coins. Scoop strawberry into the right cone."
+        },
+        {
+          "on": "giveVanilla",
+          "add": 0,
+          "message": "Fill this cone with vanilla first."
+        },
+        {
+          "on": "scoopBerry",
+          "minScore": 24,
+          "add": 0,
+          "message": "The strawberry cone is ready!"
+        },
+        {
+          "on": "scoopBerry",
+          "minScore": 21,
+          "add": 3,
+          "message": "Pink strawberry scoop! Deliver the right cone to Kitty."
+        },
+        {
+          "on": "scoopBerry",
+          "add": 0,
+          "message": "Serve Bear and Bunny first."
+        },
+        {
+          "on": "giveBerry",
+          "minScore": 30,
+          "add": 0,
+          "message": "Everyone has ice cream! Tap the restaurant."
+        },
+        {
+          "on": "giveBerry",
+          "minScore": 24,
+          "add": 6,
+          "message": "Kitty purrs! +6 coins. Tap the restaurant to upgrade!"
+        },
+        {
+          "on": "giveBerry",
+          "add": 0,
+          "message": "This cone needs strawberry ice cream."
+        },
+        {
           "on": "bear",
           "add": 0,
-          "message": "Chocolate for Bear, please!"
+          "message": "One chocolate cone, please!"
         },
         {
           "on": "bunny",
           "add": 0,
-          "message": "Bunny loves vanilla!"
+          "message": "I would love vanilla!"
         },
         {
           "on": "kitty",
           "add": 0,
-          "message": "Kitty would like strawberry ice cream!"
-        },
-        {
-          "on": "chocolate",
-          "minScore": 30,
-          "add": 0,
-          "message": "Your restaurant is ready! Tap the building."
-        },
-        {
-          "on": "chocolate",
-          "add": 5,
-          "message": "A chocolate scoop for Bear! +5 coins."
-        },
-        {
-          "on": "vanilla",
-          "minScore": 30,
-          "add": 0,
-          "message": "You saved enough! Tap the restaurant."
-        },
-        {
-          "on": "vanilla",
-          "add": 5,
-          "message": "A perfect vanilla swirl! +5 coins."
-        },
-        {
-          "on": "strawberry",
-          "minScore": 30,
-          "add": 0,
-          "message": "Time for a bigger shop! Tap the restaurant."
-        },
-        {
-          "on": "strawberry",
-          "add": 5,
-          "message": "Berry delicious! Kitty pays 5 coins."
+          "message": "Strawberry, pretty please!"
         },
         {
           "on": "truck",
           "add": 0,
-          "message": "Your truck serves three flavors for 5 coins each!"
+          "message": "Bring your running chef here to start serving."
         },
         {
           "on": "restaurant",
           "minScore": 30,
           "add": 10,
-          "message": "Restaurant purchased! Blueberry ice cream unlocked!"
+          "message": "Restaurant unlocked! Discover blueberry ice cream!"
         },
         {
           "on": "restaurant",
           "add": 0,
-          "message": "Save 30 coins to open your very own restaurant!"
+          "message": "Earn 30 coins by filling and delivering all three cones."
         }
       ]
     },
     {
       "version": 1,
-      "instructions": "🏨 SCOOP PALACE • Serve four flavors! Bear loves chocolate, Bunny vanilla, Kitty strawberry and Panda blueberry. Earn 60 coins to become a scoop superstar!",
+      "instructions": "🏨 SCOOP PALACE • Run to your restaurant! Scoop and deliver four cones from left to right. Panda wants your new blueberry flavor. Earn 60 coins!",
       "colors": [
-        "#B3A2F6",
-        "#FFD5E3"
+        "#B6B5FF",
+        "#FFD6E5"
       ],
       "seconds": 0,
       "goals": [
@@ -260,164 +467,290 @@
         {
           "icon": "🐻",
           "label": "Bear wants chocolate",
-          "x": 14,
-          "y": 35,
+          "x": 17,
+          "y": 12,
           "event": "bear"
         },
         {
           "icon": "🐰",
           "label": "Bunny wants vanilla",
-          "x": 38,
-          "y": 35,
+          "x": 39,
+          "y": 12,
           "event": "bunny"
         },
         {
           "icon": "🐱",
           "label": "Kitty wants strawberry",
-          "x": 62,
-          "y": 35,
+          "x": 61,
+          "y": 12,
           "event": "kitty"
         },
         {
           "icon": "🐼",
           "label": "Panda wants blueberry",
-          "x": 86,
-          "y": 35,
+          "x": 83,
+          "y": 12,
           "event": "panda"
         },
         {
-          "icon": "🍫",
-          "label": "Chocolate ice cream",
+          "icon": "🍦",
+          "label": "Bear's chocolate cone",
           "x": 14,
-          "y": 78,
-          "event": "chocolate",
+          "y": 36,
+          "event": "giveChocolate",
           "target": 0
         },
         {
           "icon": "🍦",
-          "label": "Vanilla ice cream",
+          "label": "Bunny's vanilla cone",
           "x": 38,
-          "y": 78,
-          "event": "vanilla",
+          "y": 36,
+          "event": "giveVanilla",
           "target": 1
         },
         {
-          "icon": "🍓",
-          "label": "Strawberry ice cream",
+          "icon": "🍦",
+          "label": "Kitty's strawberry cone",
           "x": 62,
-          "y": 78,
-          "event": "strawberry",
+          "y": 36,
+          "event": "giveBerry",
           "target": 2
         },
         {
-          "icon": "🫐",
-          "label": "Blueberry ice cream",
+          "icon": "🍦",
+          "label": "Panda's blueberry cone",
           "x": 86,
-          "y": 78,
-          "event": "blueberry",
+          "y": 36,
+          "event": "giveBlue",
           "target": 3
+        },
+        {
+          "icon": "🍫",
+          "label": "Chocolate ice cream tub",
+          "x": 11,
+          "y": 61,
+          "event": "scoopChocolate",
+          "target": 4
+        },
+        {
+          "icon": "🥛",
+          "label": "Vanilla ice cream tub",
+          "x": 37,
+          "y": 61,
+          "event": "scoopVanilla",
+          "target": 5
+        },
+        {
+          "icon": "🍓",
+          "label": "Strawberry ice cream tub",
+          "x": 63,
+          "y": 61,
+          "event": "scoopBerry",
+          "target": 6
+        },
+        {
+          "icon": "🫐",
+          "label": "Blueberry ice cream tub",
+          "x": 89,
+          "y": 61,
+          "event": "scoopBlue",
+          "target": 7
         },
         {
           "icon": "🏨",
           "label": "Your ice cream restaurant",
           "x": 50,
-          "y": 12,
+          "y": 87,
           "event": "palace"
+        },
+        {
+          "icon": "🏃",
+          "label": "Run to your restaurant",
+          "x": 15,
+          "y": 87,
+          "vx": 16,
+          "event": "run",
+          "target": 12
         },
         {
           "icon": "🏆",
           "label": "Scoop superstar trophy",
-          "x": 78,
-          "y": 12,
+          "x": 85,
+          "y": 87,
           "event": "trophy"
-        },
-        {
-          "icon": "🍨",
-          "label": "Your four-flavor menu",
-          "x": 22,
-          "y": 12,
-          "event": "menu"
         }
       ],
       "rules": [
         {
+          "on": "run",
+          "minScore": 4,
+          "add": 0,
+          "message": "Your restaurant is open! Let's serve the animals."
+        },
+        {
+          "on": "run",
+          "add": 4,
+          "message": "Great running! +4 coins. Scoop chocolate for Bear."
+        },
+        {
+          "on": "scoopChocolate",
+          "minScore": 8,
+          "add": 0,
+          "message": "The chocolate cone is filled!"
+        },
+        {
+          "on": "scoopChocolate",
+          "minScore": 4,
+          "add": 4,
+          "message": "Chocolate scoop! Give the first cone to Bear."
+        },
+        {
+          "on": "scoopChocolate",
+          "add": 0,
+          "message": "Run to your restaurant first."
+        },
+        {
+          "on": "giveChocolate",
+          "minScore": 18,
+          "add": 0,
+          "message": "Bear is enjoying chocolate ice cream!"
+        },
+        {
+          "on": "giveChocolate",
+          "minScore": 8,
+          "add": 10,
+          "message": "Bear cheers! +10 coins. Scoop vanilla for Bunny."
+        },
+        {
+          "on": "giveChocolate",
+          "add": 0,
+          "message": "Add a chocolate scoop first."
+        },
+        {
+          "on": "scoopVanilla",
+          "minScore": 22,
+          "add": 0,
+          "message": "Vanilla is ready!"
+        },
+        {
+          "on": "scoopVanilla",
+          "minScore": 18,
+          "add": 4,
+          "message": "Vanilla scoop! Deliver the second cone to Bunny."
+        },
+        {
+          "on": "scoopVanilla",
+          "add": 0,
+          "message": "Serve Bear first."
+        },
+        {
+          "on": "giveVanilla",
+          "minScore": 32,
+          "add": 0,
+          "message": "Bunny is enjoying vanilla ice cream!"
+        },
+        {
+          "on": "giveVanilla",
+          "minScore": 22,
+          "add": 10,
+          "message": "Bunny hops for joy! +10 coins. Scoop strawberry next."
+        },
+        {
+          "on": "giveVanilla",
+          "add": 0,
+          "message": "Add a vanilla scoop first."
+        },
+        {
+          "on": "scoopBerry",
+          "minScore": 36,
+          "add": 0,
+          "message": "The strawberry cone is filled!"
+        },
+        {
+          "on": "scoopBerry",
+          "minScore": 32,
+          "add": 4,
+          "message": "Strawberry scoop! Give the third cone to Kitty."
+        },
+        {
+          "on": "scoopBerry",
+          "add": 0,
+          "message": "Finish Bear and Bunny's orders first."
+        },
+        {
+          "on": "giveBerry",
+          "minScore": 46,
+          "add": 0,
+          "message": "Kitty is enjoying strawberry ice cream!"
+        },
+        {
+          "on": "giveBerry",
+          "minScore": 36,
+          "add": 10,
+          "message": "Kitty purrs! +10 coins. Scoop blueberry for Panda."
+        },
+        {
+          "on": "giveBerry",
+          "add": 0,
+          "message": "Add a strawberry scoop first."
+        },
+        {
+          "on": "scoopBlue",
+          "minScore": 50,
+          "add": 0,
+          "message": "The blueberry cone is ready for Panda!"
+        },
+        {
+          "on": "scoopBlue",
+          "minScore": 46,
+          "add": 4,
+          "message": "Blueberry scoop! Deliver the last cone to Panda."
+        },
+        {
+          "on": "scoopBlue",
+          "add": 0,
+          "message": "Serve the first three animals before Panda."
+        },
+        {
+          "on": "giveBlue",
+          "minScore": 50,
+          "add": 10,
+          "message": "Panda cheers! 60 coins! You're a scoop superstar! 🏆"
+        },
+        {
+          "on": "giveBlue",
+          "add": 0,
+          "message": "Add a blueberry scoop first."
+        },
+        {
           "on": "bear",
           "add": 0,
-          "message": "Bear is ready for some chocolate!"
+          "message": "Chocolate is my favorite!"
         },
         {
           "on": "bunny",
           "add": 0,
-          "message": "Vanilla for Bunny, please!"
+          "message": "I love vanilla!"
         },
         {
           "on": "kitty",
           "add": 0,
-          "message": "Kitty wants a strawberry scoop!"
+          "message": "Strawberry for me, please!"
         },
         {
           "on": "panda",
           "add": 0,
-          "message": "Panda loves the new blueberry flavor!"
-        },
-        {
-          "on": "chocolate",
-          "minScore": 54,
-          "add": 6,
-          "message": "You did it! Your restaurant is a sweet success!"
-        },
-        {
-          "on": "chocolate",
-          "add": 6,
-          "message": "Chocolate heaven! Bear pays 6 coins."
-        },
-        {
-          "on": "vanilla",
-          "minScore": 54,
-          "add": 6,
-          "message": "Amazing! You are a scoop superstar!"
-        },
-        {
-          "on": "vanilla",
-          "add": 6,
-          "message": "Vanilla perfection! Bunny pays 6 coins."
-        },
-        {
-          "on": "strawberry",
-          "minScore": 54,
-          "add": 6,
-          "message": "Sweet victory! Your restaurant is a hit!"
-        },
-        {
-          "on": "strawberry",
-          "add": 6,
-          "message": "A fruity favorite! Kitty pays 6 coins."
-        },
-        {
-          "on": "blueberry",
-          "minScore": 54,
-          "add": 6,
-          "message": "Blueberry brilliance! You are a scoop superstar!"
-        },
-        {
-          "on": "blueberry",
-          "add": 6,
-          "message": "Panda loves blueberry! +6 coins."
+          "message": "I can't wait to try blueberry!"
         },
         {
           "on": "palace",
           "add": 0,
-          "message": "From a tiny stand to your very own restaurant!"
+          "message": "Drag your running chef here to open the restaurant."
         },
         {
           "on": "trophy",
           "add": 0,
-          "message": "Earn 60 coins to become a scoop superstar!"
-        },
-        {
-          "on": "menu",
-          "add": 0,
-          "message": "Chocolate, vanilla, strawberry and blueberry. All 6 coins!"
+          "message": "Serve all four animals to earn your superstar trophy!"
         }
       ]
     }
