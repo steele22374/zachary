@@ -3,13 +3,13 @@ import {Icon} from '../../shared/Icons'
 import {SoundButton} from '../../shared/SoundButton'
 import type {GameControls} from '../../shared/types'
 import {note,chime,rumble} from '../../shared/audio'
-import {Ball,Keeper,Pitch} from './Pitch'
-import {board,kicks,scored,type Attempt} from './match'
+import {Aim,Flight} from './ShotView'
+import {Ball,Keeper,Pitch,Striker} from './Pitch'
+import {board,kicks,scored,type Attempt,initial,windup,duration,outcome,computerShot,type Shot} from './match'
 import './soccer.css'
 
 const lanes=['Left','Center','Right']
-const flight=1250
-type Phase='aim'|'ready'|'flying'|'result'
+type Phase='aim'|'ready'|'windup'|'flying'|'result'
 
 export function Cover(){
   return <div className="bs-cover"><Pitch/><div><Keeper/></div><div><Ball/></div></div>
@@ -27,7 +27,8 @@ export function Game(controls:GameControls){
       <div className="bs-field">
         <Pitch/>
         <div className="bs-cat"><Keeper/></div>
-        <div className="bs-ball"><Ball/></div>
+        <div className="bs-player"><Striker/></div>
+        <Flight shot={initial} active={false} finished={false} saved={false}/>
         <strong className="bs-banner">★ By Becca ★</strong>
       </div>
       <section className="bs-panel">
@@ -45,9 +46,11 @@ export function Game(controls:GameControls){
 function Match({duo,exit}:{duo:boolean,exit:()=>void}){
   const [previous,setPrevious]=useState<Attempt[]>([])
   const [phase,setPhase]=useState<Phase>('aim')
-  const [target,setTarget]=useState(0)
+  const [shot,setShot]=useState(initial)
   const [dive,setDive]=useState<number|null>(null)
-  const history=phase==='result'?[...previous,{target,dive}]:previous
+  const attempt=outcome(shot,dive)
+  const {target,miss}=attempt
+  const history=phase==='result'?[...previous,attempt]:previous
   const {halves,scores,kicker,over}=board(history)
   const finished=phase==='result'
   const flying=phase==='flying'
@@ -58,41 +61,52 @@ function Match({duo,exit}:{duo:boolean,exit:()=>void}){
   const goal=finished && scored(history[history.length-1])
   const result=scores[0]===scores[1]?'Draw!':scores[0]>scores[1]?(duo?'P1 wins!':'You win!'):names[1]+' wins!'
 
-  function shoot(zone:number){
-    note(170,45,.18)
-    setTarget(zone)
-    setPhase('flying')
+  function shoot(selection:Shot){
+    setShot(selection)
+    note(140,320,.16)
+    setPhase('windup')
   }
   useEffect(()=>{
-    if(!flying || humanKeep) return
-    const timer=setTimeout(()=>setDive(Math.floor(Math.random()*3)),540)
+    if(phase!=='windup')return
+    const timer=setTimeout(()=>{
+      note(190,40,.2)
+      rumble(.12,800)
+      setPhase('flying')
+    },windup)
     return ()=>clearTimeout(timer)
-  },[flying,humanKeep])
+  },[phase])
+  useEffect(()=>{
+    if(!flying || humanKeep) return
+    // A slower, straighter ball gives the computer more time to read it.
+    const read=.8-.005*shot.power-.12*Math.abs(shot.spin)
+    const guess=Math.random()<read?target%3:(target+1+Math.floor(Math.random()*2))%3
+    const timer=setTimeout(()=>setDive(guess),duration(shot)*.48)
+    return ()=>clearTimeout(timer)
+  },[flying,humanKeep,shot,target])
 
-  // The flight clock stays fixed when the keeper commits to a lane.
   useEffect(()=>{
     if(!flying) return
-    const timer=setTimeout(()=>setPhase('result'),flight)
+    const timer=setTimeout(()=>setPhase('result'),duration(shot))
     return ()=>clearTimeout(timer)
-  },[flying])
+  },[flying,shot])
   useEffect(()=>{
     if(!finished) return
-    const attempt={target,dive}
-    if(scored(attempt)){rumble(.45,1600);chime(2)}
+    if(goal){rumble(.45,1600);chime(2)}
+    else if(miss) note(500,120,.35)
     else {note(240,75,.2);note(390,640,.13,.13)}
-  },[finished,target,dive])
+  },[finished,goal,miss])
 
   function next(){
     setPrevious(over?[]:history)
     setDive(null)
+    setShot(initial)
     setPhase(!over && !duo && kicker===1?'ready':'aim')
   }
   const lane=target%3
   const keeperX=dive===null?0:dive-1
-  const active=flying||finished
-  const message=over?result:halftime?'Switch sides!':finished?(goal?'Goal!':'Saved!'):
-    phase==='ready'?'You’re in goal!':flying?(humanKeep?(dive===null?'Dive now!':'Here it comes!'):'Watch the goalie!'):
-    (duo?names[side]+' · ':'')+'Tap the net to shoot'
+  const message=over?result:halftime?'Switch sides!':finished?(miss?'Over the bar!':goal?'Goal!':'Saved!'):
+    phase==='ready'?'You’re in goal!':phase==='windup'?'Here we go!':flying?(humanKeep?(dive===null?'Dive now!':'Here it comes!'):'Watch the goalie!'):
+    (duo?names[side]+' · ':'')+(miss?'Aim lower!':'Drag on the net to aim')
   return <div className="bs-layout">
     <div className="bs-field">
       <Pitch/>
@@ -105,14 +119,10 @@ function Match({duo,exit}:{duo:boolean,exit:()=>void}){
       <div className="bs-cat" style={{left:50+keeperX*21+'%',top:dive===null?'48%':(dive===lane && target<3?'37%':'50%'),transform:'rotate('+keeperX*58+'deg)'}}>
         <Keeper blue={side===1}/>
       </div>
-      {phase==='aim' && <div className="bs-aim">
-        {Array.from({length:6},(_,i)=><button key={i} aria-label={'Shoot '+(i<3?'high ':'low ')+lanes[i%3]} onClick={()=>shoot(i)}><span/></button>)}
-      </div>}
-      <div key={previous.length} className="bs-ball" style={active?{
-        left:50+(lane-1)*25+'%',top:target<3?'33%':'53%',
-        transform:'rotate('+(lane===0?-540:540)+'deg) scale(.56)',transitionDuration:flight+'ms'
-      }:undefined}><Ball/></div>
-      {finished && <strong className="bs-banner">{goal?'★ GOAL! ★':'🧤 SAVED!'}</strong>}
+      <div className={'bs-player '+(phase==='windup'||flying?'bs-kick':'')}><Striker pink={side===1}/></div>
+      {phase==='aim' && <Aim shot={shot} change={setShot}/>}
+      <Flight key={previous.length} shot={shot} active={flying} finished={finished} saved={!goal&&!miss}/>
+      {finished && <strong className="bs-banner">{miss?'↑ TOO HIGH!':goal?'★ GOAL! ★':'🧤 SAVED!'}</strong>}
     </div>
     <section className="bs-panel">
       <small>{over?'Full time':halftime?'Half time':'Kick '+(halves[side].length+(finished?0:1))+' / 5'} · ⚽ {names[side]}　🧤 {names[1-side]}</small>
@@ -122,13 +132,26 @@ function Match({duo,exit}:{duo:boolean,exit:()=>void}){
         <button onClick={next}>{over?'Play again':halftime?(duo?'P2 kicks':'Be goalie'):'Next kick'} ➜</button>
       </div>:phase==='ready'?<>
         <div>Watch the ball, then tap a direction to dive.</div>
-        <button onClick={()=>shoot(Math.floor(Math.random()*6))}>🧤 Ready!</button>
-      </>:humanKeep?<>
-        <div>{names[1-side]} · Block the shot while it flies</div>
+        <button onClick={()=>shoot(computerShot())}>🧤 Ready!</button>
+      </>:<>
+        {(duo||side===0) && <fieldset disabled={phase!=='aim'} className="bs-controls">
+          <label>⚡ {shot.power}%
+            <input type="range" aria-label="Kick power" min="25" max="100" value={shot.power}
+              onChange={e=>setShot({...shot,power:Number(e.target.value)})}/>
+          </label>
+          <div className="bs-row">
+            {['↶','↑','↷'].map((icon,i)=><button key={icon} aria-label={['Curl left','Straight','Curl right'][i]}
+              aria-pressed={shot.spin===i-1} onClick={()=>setShot({...shot,spin:i-1})}>{icon}</button>)}
+            <button onClick={()=>shoot(shot)}>⚽ Kick!</button>
+          </div>
+        </fieldset>}
+        {humanKeep && <>
+        <div>🧤 {names[1-side]} · Dive when the ball flies</div>
         <div className="bs-row">{lanes.map((name,i)=><button key={name} disabled={!flying||dive!==null} aria-pressed={dive===i} onClick={()=>setDive(i)}>
           {['↙','↑','↘'][i]} {name}
         </button>)}</div>
-      </>:<div>Pick a target to beat the keeper!</div>}
+        </>}
+      </>}
     </section>
   </div>
 }
