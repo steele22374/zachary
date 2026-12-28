@@ -4,12 +4,12 @@ import {note} from '../../shared/audio'
 import {adjacent,settle,clearTiles,shuffleRemaining,empty,deal,goal,hint,matches,size,swap} from './puzzle'
 
 export const sets={
-  dishes:['🥄','🍽️','🍎','🧽','🥣'],
-  mirror:['🫧','💎','🪞','🌟','💖'],
-  rug:['🍿','🍪','🍬','🥨','🍓'],
-  leaves:['🍁','🌿','🌼','🍄','🦋']
+  dishes:['🥄','🍽️','🧽','🥣'],
+  mirror:['🫧','🪞','🌟','💖'],
+  rug:['🍿','🍪','🍬','🥨'],
+  leaves:['🍁','🌿','🌼','🍄']
 }
-const shades=['#a9eaff','#ffc9de','#b2f1bd','#ffe495','#d9c7ff']
+const shades=['#a9eaff','#ffc9de','#b2f1bd','#ffe495']
 
 export function MatchThree({job,complete}:{job:keyof typeof sets,complete:()=>void}){
   const [board,setBoard]=useState(deal)

@@ -30,6 +30,7 @@ test('sparse boards reshuffle the same pieces into playable positions',()=>{
 test('clear a full picture with no refills or stranded tiles',()=>{
   for(let n=0;n<100;n++){
     let board=deal(),score=0
+    assert.deepEqual([0,1,2,3].map(kind=>board.filter(n=>n===kind).length),[9,9,9,9])
     assert.equal(matches(board).size,0)
     assert.ok(hint(board).length)
     for(let turn=0;score<goal&&turn<12;turn++){

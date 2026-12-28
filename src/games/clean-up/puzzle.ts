@@ -79,11 +79,12 @@ export function shuffleRemaining(board:Board):Board{
 }
 
 export function deal():Board{
-  const bag=[0,1,2,3,4].flatMap((n)=>Array(n<2?9:6).fill(n) as number[])
+  // Alternating pairs of rows give nine of each of the four tiles.
+  const bag=Array.from({length:size*size},(_,i)=>i%2+2*(Math.floor(i/size)%2))
   const result=shuffleRemaining(bag)
   if(!matches(result).size&&hint(result).length)return result
   // A playable opening even for a constant random source.
-  return bag.map((_,i)=>(i%size+Math.floor(i/size)*2)%5).map((n,i)=>i===2||i===7?0:n)
+  return swap(bag,0,1)
 }
 
 export function clearTiles(board:Board){

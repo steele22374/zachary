@@ -1,5 +1,5 @@
 export type Point={x:number,y:number}
-export const duration=(caught:number)=>Math.max(1650,2750-210*caught)
+export const duration=(caught:number)=>Math.max(2600,3600-200*caught)
 export function position(x:number,y:number):Point {
   return {x:Math.min(86,Math.max(14,x)),y:Math.min(74,Math.max(18,y))}
 }
