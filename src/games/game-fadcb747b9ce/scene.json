@@ -1,0 +1,425 @@
+{
+  "version": 1,
+  "instructions": "🍦 SCOOP SHOP • Drag chocolate to Bear and vanilla to Bunny. Earn 15 coins, then tap the truck to upgrade and unlock strawberry!",
+  "colors": [
+    "#72D9ED",
+    "#FFE2A8"
+  ],
+  "seconds": 0,
+  "goals": [
+    20
+  ],
+  "sprites": [
+    {
+      "icon": "🐻",
+      "label": "Bear wants chocolate",
+      "x": 25,
+      "y": 33,
+      "event": "bear"
+    },
+    {
+      "icon": "🐰",
+      "label": "Bunny wants vanilla",
+      "x": 75,
+      "y": 33,
+      "event": "bunny"
+    },
+    {
+      "icon": "🍫",
+      "label": "Chocolate ice cream",
+      "x": 25,
+      "y": 75,
+      "event": "chocolate",
+      "target": 0
+    },
+    {
+      "icon": "🍦",
+      "label": "Vanilla ice cream",
+      "x": 75,
+      "y": 75,
+      "event": "vanilla",
+      "target": 1
+    },
+    {
+      "icon": "🚚",
+      "label": "Buy ice cream truck: 15 coins",
+      "x": 50,
+      "y": 53,
+      "event": "truck"
+    },
+    {
+      "icon": "🏪",
+      "label": "Your little ice cream stand",
+      "x": 50,
+      "y": 12,
+      "event": "stand"
+    }
+  ],
+  "rules": [
+    {
+      "on": "bear",
+      "add": 0,
+      "message": "Bear would love chocolate! Drag the chocolate here."
+    },
+    {
+      "on": "bunny",
+      "add": 0,
+      "message": "Bunny wants a vanilla cone!"
+    },
+    {
+      "on": "chocolate",
+      "minScore": 15,
+      "add": 0,
+      "message": "You have enough coins! Tap the truck to upgrade."
+    },
+    {
+      "on": "chocolate",
+      "add": 3,
+      "message": "Chocolate delight! Bear pays 3 coins."
+    },
+    {
+      "on": "vanilla",
+      "minScore": 15,
+      "add": 0,
+      "message": "Time to upgrade! Tap the truck."
+    },
+    {
+      "on": "vanilla",
+      "add": 3,
+      "message": "Yummy vanilla! Bunny pays 3 coins."
+    },
+    {
+      "on": "truck",
+      "minScore": 15,
+      "add": 5,
+      "message": "Truck purchased! Strawberry ice cream unlocked!"
+    },
+    {
+      "on": "truck",
+      "add": 0,
+      "message": "The truck costs 15 coins. Keep serving ice cream!"
+    },
+    {
+      "on": "stand",
+      "add": 0,
+      "message": "Your first stand! Each happy customer pays 3 coins."
+    }
+  ],
+  "levels": [
+    {
+      "version": 1,
+      "instructions": "🚚 SCOOP TRUCK • Bear wants chocolate, Bunny wants vanilla, and Kitty wants strawberry. Earn 30 coins and tap the restaurant!",
+      "colors": [
+        "#FF9EBB",
+        "#FFF0B8"
+      ],
+      "seconds": 0,
+      "goals": [
+        40
+      ],
+      "sprites": [
+        {
+          "icon": "🐻",
+          "label": "Bear wants chocolate",
+          "x": 18,
+          "y": 34,
+          "event": "bear"
+        },
+        {
+          "icon": "🐰",
+          "label": "Bunny wants vanilla",
+          "x": 50,
+          "y": 34,
+          "event": "bunny"
+        },
+        {
+          "icon": "🐱",
+          "label": "Kitty wants strawberry",
+          "x": 82,
+          "y": 34,
+          "event": "kitty"
+        },
+        {
+          "icon": "🍫",
+          "label": "Chocolate ice cream",
+          "x": 18,
+          "y": 79,
+          "event": "chocolate",
+          "target": 0
+        },
+        {
+          "icon": "🍦",
+          "label": "Vanilla ice cream",
+          "x": 50,
+          "y": 79,
+          "event": "vanilla",
+          "target": 1
+        },
+        {
+          "icon": "🍓",
+          "label": "Strawberry ice cream",
+          "x": 82,
+          "y": 79,
+          "event": "strawberry",
+          "target": 2
+        },
+        {
+          "icon": "🚚",
+          "label": "Your shiny ice cream truck",
+          "x": 33,
+          "y": 12,
+          "event": "truck"
+        },
+        {
+          "icon": "🏨",
+          "label": "Buy restaurant: 30 coins",
+          "x": 67,
+          "y": 12,
+          "event": "restaurant"
+        }
+      ],
+      "rules": [
+        {
+          "on": "bear",
+          "add": 0,
+          "message": "Chocolate for Bear, please!"
+        },
+        {
+          "on": "bunny",
+          "add": 0,
+          "message": "Bunny loves vanilla!"
+        },
+        {
+          "on": "kitty",
+          "add": 0,
+          "message": "Kitty would like strawberry ice cream!"
+        },
+        {
+          "on": "chocolate",
+          "minScore": 30,
+          "add": 0,
+          "message": "Your restaurant is ready! Tap the building."
+        },
+        {
+          "on": "chocolate",
+          "add": 5,
+          "message": "A chocolate scoop for Bear! +5 coins."
+        },
+        {
+          "on": "vanilla",
+          "minScore": 30,
+          "add": 0,
+          "message": "You saved enough! Tap the restaurant."
+        },
+        {
+          "on": "vanilla",
+          "add": 5,
+          "message": "A perfect vanilla swirl! +5 coins."
+        },
+        {
+          "on": "strawberry",
+          "minScore": 30,
+          "add": 0,
+          "message": "Time for a bigger shop! Tap the restaurant."
+        },
+        {
+          "on": "strawberry",
+          "add": 5,
+          "message": "Berry delicious! Kitty pays 5 coins."
+        },
+        {
+          "on": "truck",
+          "add": 0,
+          "message": "Your truck serves three flavors for 5 coins each!"
+        },
+        {
+          "on": "restaurant",
+          "minScore": 30,
+          "add": 10,
+          "message": "Restaurant purchased! Blueberry ice cream unlocked!"
+        },
+        {
+          "on": "restaurant",
+          "add": 0,
+          "message": "Save 30 coins to open your very own restaurant!"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "instructions": "🏨 SCOOP PALACE • Serve four flavors! Bear loves chocolate, Bunny vanilla, Kitty strawberry and Panda blueberry. Earn 60 coins to become a scoop superstar!",
+      "colors": [
+        "#B3A2F6",
+        "#FFD5E3"
+      ],
+      "seconds": 0,
+      "goals": [
+        60
+      ],
+      "sprites": [
+        {
+          "icon": "🐻",
+          "label": "Bear wants chocolate",
+          "x": 14,
+          "y": 35,
+          "event": "bear"
+        },
+        {
+          "icon": "🐰",
+          "label": "Bunny wants vanilla",
+          "x": 38,
+          "y": 35,
+          "event": "bunny"
+        },
+        {
+          "icon": "🐱",
+          "label": "Kitty wants strawberry",
+          "x": 62,
+          "y": 35,
+          "event": "kitty"
+        },
+        {
+          "icon": "🐼",
+          "label": "Panda wants blueberry",
+          "x": 86,
+          "y": 35,
+          "event": "panda"
+        },
+        {
+          "icon": "🍫",
+          "label": "Chocolate ice cream",
+          "x": 14,
+          "y": 78,
+          "event": "chocolate",
+          "target": 0
+        },
+        {
+          "icon": "🍦",
+          "label": "Vanilla ice cream",
+          "x": 38,
+          "y": 78,
+          "event": "vanilla",
+          "target": 1
+        },
+        {
+          "icon": "🍓",
+          "label": "Strawberry ice cream",
+          "x": 62,
+          "y": 78,
+          "event": "strawberry",
+          "target": 2
+        },
+        {
+          "icon": "🫐",
+          "label": "Blueberry ice cream",
+          "x": 86,
+          "y": 78,
+          "event": "blueberry",
+          "target": 3
+        },
+        {
+          "icon": "🏨",
+          "label": "Your ice cream restaurant",
+          "x": 50,
+          "y": 12,
+          "event": "palace"
+        },
+        {
+          "icon": "🏆",
+          "label": "Scoop superstar trophy",
+          "x": 78,
+          "y": 12,
+          "event": "trophy"
+        },
+        {
+          "icon": "🍨",
+          "label": "Your four-flavor menu",
+          "x": 22,
+          "y": 12,
+          "event": "menu"
+        }
+      ],
+      "rules": [
+        {
+          "on": "bear",
+          "add": 0,
+          "message": "Bear is ready for some chocolate!"
+        },
+        {
+          "on": "bunny",
+          "add": 0,
+          "message": "Vanilla for Bunny, please!"
+        },
+        {
+          "on": "kitty",
+          "add": 0,
+          "message": "Kitty wants a strawberry scoop!"
+        },
+        {
+          "on": "panda",
+          "add": 0,
+          "message": "Panda loves the new blueberry flavor!"
+        },
+        {
+          "on": "chocolate",
+          "minScore": 54,
+          "add": 6,
+          "message": "You did it! Your restaurant is a sweet success!"
+        },
+        {
+          "on": "chocolate",
+          "add": 6,
+          "message": "Chocolate heaven! Bear pays 6 coins."
+        },
+        {
+          "on": "vanilla",
+          "minScore": 54,
+          "add": 6,
+          "message": "Amazing! You are a scoop superstar!"
+        },
+        {
+          "on": "vanilla",
+          "add": 6,
+          "message": "Vanilla perfection! Bunny pays 6 coins."
+        },
+        {
+          "on": "strawberry",
+          "minScore": 54,
+          "add": 6,
+          "message": "Sweet victory! Your restaurant is a hit!"
+        },
+        {
+          "on": "strawberry",
+          "add": 6,
+          "message": "A fruity favorite! Kitty pays 6 coins."
+        },
+        {
+          "on": "blueberry",
+          "minScore": 54,
+          "add": 6,
+          "message": "Blueberry brilliance! You are a scoop superstar!"
+        },
+        {
+          "on": "blueberry",
+          "add": 6,
+          "message": "Panda loves blueberry! +6 coins."
+        },
+        {
+          "on": "palace",
+          "add": 0,
+          "message": "From a tiny stand to your very own restaurant!"
+        },
+        {
+          "on": "trophy",
+          "add": 0,
+          "message": "Earn 60 coins to become a scoop superstar!"
+        },
+        {
+          "on": "menu",
+          "add": 0,
+          "message": "Chocolate, vanilla, strawberry and blueberry. All 6 coins!"
+        }
+      ]
+    }
+  ]
+}
