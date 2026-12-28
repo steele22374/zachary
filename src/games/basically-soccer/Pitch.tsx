@@ -1,7 +1,7 @@
 import {useId} from 'react'
 
-export function Ball(){
-  return <svg viewBox="-51 -51 102 102" aria-hidden="true" fill="#192244" stroke="#192244" strokeWidth="3" strokeLinejoin="round">
+export function Ball({nested=false}:{nested?:boolean}){
+  return <svg style={nested?{width:102,height:102}:undefined} viewBox="-51 -51 102 102" aria-hidden="true" fill="#192244" stroke="#192244" strokeWidth="3" strokeLinejoin="round">
     <circle r="48" fill="white"/>
     <path fill="#c4d9f8" stroke="none" d="M-43 16Q18 51 36-27A46 46 0 0 1-43 16"/>
     {[0,72,144,216,288].map(a=><g key={a} transform={'rotate('+a+')'}>
@@ -62,6 +62,33 @@ export function Pitch(){
     <rect x="90" y="120" width="540" height="210" fill="#172656" opacity=".72"/>
     <rect x="90" y="120" width="540" height="210" fill={'url(#'+id+'net)'}/>
     <path d="M84 330V114H636V330" stroke="#fff" strokeWidth="13" strokeLinejoin="round" fill="none"/>
-    <ellipse cx="360" cy="470" rx="54" ry="12" fill="#087e72" opacity=".6"/>
+  </svg>
+}
+
+// Rear view of the shooter, with a planted foot and a swinging right boot.
+export function Striker({pink=false}:{pink?:boolean}){
+  const jersey=pink?'#ff5081':'#27ddff'
+  return <svg viewBox="0 0 180 230" stroke="#1c2047" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" fill="#fff7eb" aria-hidden="true">
+    <ellipse cx="78" cy="216" rx="58" ry="9" stroke="none" fill="#063d6044"/>
+    <path d="M66 165L55 208" strokeWidth="26"/>
+    <path d="M66 165L55 208" stroke="white" strokeWidth="16"/>
+    <path d="M43 202L65 205L67 218H33Q29 209 43 202Z" fill="#ffcb33"/>
+    <g className="bs-leg">
+      <path d="M96 162L111 205" strokeWidth="27"/>
+      <path d="M96 162L111 205" stroke="white" strokeWidth="17"/>
+      <path d="M98 200H119Q141 198 139 215H99Z" fill="#ffcb33"/>
+    </g>
+    <path d="M57 142H103L116 175L86 180L80 168L75 180L44 174Z" fill="#383271"/>
+    <g className="bs-torso">
+      <path d="M57 112L21 134M102 114L140 98" strokeWidth="25"/>
+      <path d="M57 112L21 134M102 114L140 98" stroke="#fff7eb" strokeWidth="15"/>
+      <path d="M62 93L29 114L43 134L55 126L50 156H110L105 122L119 126L127 98L97 91Z" fill={jersey}/>
+      <path d="M71 119H89L76 143" fill="none" strokeWidth="9"/>
+      <path d="M64 62Q15 4 44 4Q62 1 78 57M84 54Q98-9 117 7Q131 19 99 65Z"/>
+      <path d="M46 16L60 45M110 18L99 46" stroke="#ff9cae" strokeWidth="8"/>
+      <rect x="32" y="40" width="99" height="69" rx="34"/>
+      <path d="M34 66Q83 79 129 62V78Q79 93 32 81Z" fill={jersey}/>
+      <path d="M43 75L11 61L21 82L6 98L43 87Z" fill="#ffe452"/>
+    </g>
   </svg>
 }
