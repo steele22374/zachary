@@ -1,3 +1,4 @@
+import { realCleanup } from '../games/real-cleanup-game'
 import { cleanUp } from '../games/clean-up'
 import { paintSplash } from '../games/paint-splash'
 import { shoppingList } from '../games/shopping-list'
@@ -19,4 +20,4 @@ import { restaurant } from '../games/restaurant'
 import { zoo } from '../games/feed-the-animals'
 import { easterEggs } from '../games/easter-eggs'
 
-export const games = [gameOne, restaurant, zoo, easterEggs, frosty, dreamHouse, creation0c9a88a9d35b, ballet, creation5368b5eea0a9, creationb6f294e44d21, chipDash, signs, creation26355c2200bc, makeAndBake, sodaNinja, cleanAnimals, dontFall, shoppingList, paintSplash, cleanUp]
+export const games = [gameOne, restaurant, zoo, easterEggs, frosty, dreamHouse, creation0c9a88a9d35b, ballet, creation5368b5eea0a9, creationb6f294e44d21, chipDash, signs, creation26355c2200bc, makeAndBake, sodaNinja, cleanAnimals, dontFall, shoppingList, paintSplash, cleanUp, realCleanup]

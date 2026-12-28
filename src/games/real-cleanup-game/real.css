@@ -1,0 +1,36 @@
+.rc-cover{background:linear-gradient(150deg,#8beae4,#8ee0ff);width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
+.rc-cover svg{width:100%;height:100%}
+.rc{--edge:#52334b;color:var(--edge);background:radial-gradient(circle,#fff5 2px,transparent 3px) 0 0/25px 25px,linear-gradient(#a2e7ff,#fff1cb);min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:12px 8px;gap:10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rc header{display:flex;gap:8px;width:min(100%,920px);align-items:center}
+.rc h1{font:400 clamp(20px,5.8vw,38px)/1 'Lilita One',sans-serif;text-align:center;margin:auto;color:#fff;-webkit-text-stroke:4px var(--edge);paint-order:stroke fill;text-shadow:0 4px var(--edge)}
+.rc .circle{flex-shrink:0}
+.rc-layout{width:min(100%,84dvh,820px);margin:auto;display:grid;gap:14px;text-align:center}
+.rc nav{display:flex;justify-content:center;gap:clamp(5px,1vw,14px)}
+.rc nav button,.rc-again{border:3px solid var(--edge);border-radius:18px;box-shadow:0 4px var(--edge);font-size:clamp(13px,2.7vw,19px);font-weight:650;position:relative}
+.rc nav button{flex:1;padding:5px 0;min-width:0}
+.rc nav span{display:block;line-height:1.2;font-size:clamp(25px,4.4dvh,42px)}
+.rc nav button[aria-pressed=true]{box-shadow:inset 0 0 0 4px white,0 4px var(--edge);transform:translateY(-3px)}
+.rc nav b{position:absolute;right:2%;top:2%;font-size:20px}
+.rc-scene{position:relative;border-radius:26px;overflow:hidden;border:4px solid var(--edge);box-shadow:0 6px var(--edge);background:#fff}
+.rc .rc-room{width:100%;height:auto;display:block;touch-action:none;cursor:grab;overflow:hidden}
+.rc-room:active{cursor:grabbing}
+.rc-room text,.rc-cover text{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;pointer-events:none}
+.rc-lift{filter:drop-shadow(0 10px 5px #70372d44)}
+.rc-again{background:white;font-size:27px;width:52px;height:52px;right:12px;bottom:14px;position:absolute}
+.rc-tip{display:flex;justify-content:center;gap:1em;font-size:clamp(15px,3.6vw,21px);font-weight:600}
+.rc-demo{animation:rc-rub 3.4s ease-in-out infinite}
+.rc-bubble{animation:rc-foam .55s infinite alternate}
+.rc-place{transform-origin:center;transform-box:fill-box;animation:rc-place .34s ease-out}
+.rc-glow{animation:rc-glow .55s infinite alternate}
+@keyframes rc-rub{0%,60%,100%{transform:translateX(0)}70%,90%{transform:translateX(-44px)}80%{transform:translateX(10px)}}
+@keyframes rc-foam{to{transform:translateY(-27px);opacity:.35}}
+@keyframes rc-place{from{opacity:0;transform:scale(.5)}65%{transform:scale(1.25)}}
+@keyframes rc-glow{to{fill:#fffbc9;stroke:#ffcf33}}
+@media(max-width:430px){.rc header{gap:5px}.rc h1{-webkit-text-stroke:3px var(--edge)}.rc nav button{border-width:2px}.rc .circle{width:39px;height:39px}}
+@media(max-height:650px) and (orientation:landscape){
+  .rc{padding:6px;gap:5px}.rc h1{font-size:25px}.rc .circle{width:36px;height:36px;font-size:20px}
+  .rc-layout{grid-template-columns:100px 1fr;width:min(96vw,calc(109dvh + 50px));gap:9px}
+  .rc nav{flex-direction:column;gap:7px}.rc nav button{font-size:13px;padding:1px}.rc nav span{font-size:22px}
+  .rc-tip{display:none}
+}
+@media(prefers-reduced-motion:reduce){.rc *{animation:none!important}}
