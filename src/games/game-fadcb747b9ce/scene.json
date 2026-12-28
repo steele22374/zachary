@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "instructions": "🍦 SCOOP & RUN • Explore the park in a 3D-style view! Drag your chef to the stand, scoop flavors into cones and serve the animals. Earn 15 coins for your truck!",
+  "instructions": "🧱 SCOOP CITY TYCOON • Zone 1: Block Park! Drag your chef to 🟩, then 🟩 to 🟦 and 🟦 to the shop. Make cones from left to right. Earn 15 coins to unlock your truck!",
   "colors": [
-    "#78D9FF",
-    "#79D58B"
+    "#38BDF8",
+    "#65D94B"
   ],
   "seconds": 0,
   "goals": [
@@ -13,237 +13,293 @@
     {
       "icon": "🐻",
       "label": "Bear wants chocolate",
-      "x": 34,
-      "y": 12,
+      "x": 30,
+      "y": 11,
       "event": "bear"
     },
     {
       "icon": "🐰",
       "label": "Bunny wants vanilla",
-      "x": 66,
-      "y": 12,
+      "x": 70,
+      "y": 11,
       "event": "bunny"
     },
     {
       "icon": "🍦",
       "label": "Chocolate cone for Bear",
-      "x": 27,
-      "y": 34,
+      "x": 30,
+      "y": 33,
       "event": "giveChocolate",
       "target": 0
     },
     {
       "icon": "🍦",
       "label": "Vanilla cone for Bunny",
-      "x": 73,
-      "y": 34,
+      "x": 70,
+      "y": 33,
       "event": "giveVanilla",
       "target": 1
     },
     {
       "icon": "🍫",
-      "label": "Chocolate ice cream tub",
-      "x": 17,
-      "y": 59,
+      "label": "Chocolate scoop station",
+      "x": 30,
+      "y": 56,
       "event": "scoopChocolate",
       "target": 2
     },
     {
       "icon": "🥛",
-      "label": "Vanilla ice cream tub",
-      "x": 83,
-      "y": 59,
+      "label": "Vanilla scoop station",
+      "x": 70,
+      "y": 56,
       "event": "scoopVanilla",
       "target": 3
     },
     {
       "icon": "🏪",
-      "label": "Ice cream stand",
-      "x": 50,
-      "y": 54,
+      "label": "Your starter shop",
+      "x": 70,
+      "y": 85,
       "event": "stand"
     },
     {
       "icon": "🧑‍🍳",
-      "label": "Run to the stand",
-      "x": 21,
+      "label": "Chef avatar",
+      "x": 10,
       "y": 85,
-      "vx": 8,
-      "event": "run",
+      "event": "spawn",
+      "target": 8
+    },
+    {
+      "icon": "🟩",
+      "label": "Green checkpoint",
+      "x": 30,
+      "y": 85,
+      "event": "green",
+      "target": 9
+    },
+    {
+      "icon": "🟦",
+      "label": "Blue checkpoint",
+      "x": 50,
+      "y": 85,
+      "event": "blue",
       "target": 6
     },
     {
       "icon": "🚚",
       "label": "Unlock truck for 15 coins",
-      "x": 78,
+      "x": 90,
       "y": 85,
       "event": "truck"
     },
     {
-      "icon": "🌳",
-      "label": "Distant park tree",
-      "x": 50,
-      "y": 29,
-      "event": "tree"
-    },
-    {
       "icon": "🌲",
-      "label": "Pine on the left hill",
+      "label": "Block Park pine",
       "x": 10,
-      "y": 17,
+      "y": 11,
       "event": "tree"
     },
     {
       "icon": "🌲",
-      "label": "Pine on the right hill",
+      "label": "Block Park pine",
       "x": 90,
-      "y": 17,
+      "y": 11,
       "event": "tree"
     },
     {
-      "icon": "🪨",
-      "label": "Garden stepping stone",
+      "icon": "🧱",
+      "label": "Brick building plot",
       "x": 50,
-      "y": 77,
-      "event": "path"
+      "y": 33,
+      "event": "brick"
+    },
+    {
+      "icon": "💎",
+      "label": "Tycoon rank guide",
+      "x": 50,
+      "y": 56,
+      "event": "rank"
+    },
+    {
+      "icon": "🟨",
+      "label": "Yellow building block",
+      "x": 10,
+      "y": 56,
+      "event": "brick"
+    },
+    {
+      "icon": "🟨",
+      "label": "Yellow building block",
+      "x": 90,
+      "y": 56,
+      "event": "brick"
     }
   ],
   "rules": [
     {
-      "on": "run",
+      "on": "spawn",
       "minScore": 1,
       "add": 0,
-      "message": "You're at the stand! Let's make some ice cream."
+      "message": "Checkpoint saved! Follow the colored blocks."
     },
     {
-      "on": "run",
+      "on": "spawn",
       "add": 1,
-      "message": "You ran to work! Drag chocolate into the left cone. +1"
+      "message": "Spawn complete! +1 coin. Drag green to blue."
     },
     {
-      "on": "scoopChocolate",
+      "on": "green",
       "minScore": 2,
       "add": 0,
-      "message": "Chocolate is ready! Give the left cone to Bear."
+      "message": "Green checkpoint cleared!"
+    },
+    {
+      "on": "green",
+      "minScore": 1,
+      "add": 1,
+      "message": "Nice jump! +1 coin. Drag blue to the shop."
+    },
+    {
+      "on": "green",
+      "add": 0,
+      "message": "Drag your chef onto the green block first."
+    },
+    {
+      "on": "blue",
+      "minScore": 3,
+      "add": 0,
+      "message": "Your shop is open!"
+    },
+    {
+      "on": "blue",
+      "minScore": 2,
+      "add": 1,
+      "message": "SHOP BUILT! +1 coin. Drag chocolate to the left cone."
+    },
+    {
+      "on": "blue",
+      "add": 0,
+      "message": "Complete the green checkpoint first."
     },
     {
       "on": "scoopChocolate",
-      "minScore": 1,
+      "minScore": 4,
+      "add": 0,
+      "message": "Chocolate is ready! Deliver the left cone."
+    },
+    {
+      "on": "scoopChocolate",
+      "minScore": 3,
       "add": 1,
-      "message": "Scoop! Now drag the chocolate cone to Bear."
+      "message": "Chocolate equipped! +1. Drag the left cone to Bear."
     },
     {
       "on": "scoopChocolate",
       "add": 0,
-      "message": "Run to your stand first!"
+      "message": "Finish the block course to open your shop."
     },
     {
       "on": "giveChocolate",
-      "minScore": 7,
+      "minScore": 9,
       "add": 0,
-      "message": "Bear is happy! Make Bunny's vanilla cone next."
+      "message": "Bear is happy! Make Bunny's vanilla cone."
     },
     {
       "on": "giveChocolate",
-      "minScore": 2,
+      "minScore": 4,
       "add": 5,
-      "message": "Bear loves it! +5 coins. Scoop vanilla into the right cone."
+      "message": "SALE! +5 coins. Drag milk to the right cone."
     },
     {
       "on": "giveChocolate",
       "add": 0,
-      "message": "Fill this cone with chocolate first!"
+      "message": "Fill this cone with chocolate first."
     },
     {
       "on": "scoopVanilla",
-      "minScore": 8,
+      "minScore": 10,
       "add": 0,
-      "message": "Vanilla is ready for Bunny!"
+      "message": "Vanilla equipped! Deliver the right cone."
     },
     {
       "on": "scoopVanilla",
-      "minScore": 7,
+      "minScore": 9,
       "add": 1,
-      "message": "A creamy vanilla scoop! Give the right cone to Bunny."
+      "message": "Vanilla scoop! +1. Drag the right cone to Bunny."
     },
     {
       "on": "scoopVanilla",
       "add": 0,
-      "message": "Finish Bear's chocolate order first."
+      "message": "Complete Bear's order first."
     },
     {
       "on": "giveVanilla",
       "minScore": 15,
       "add": 0,
-      "message": "Both animals are happy! Tap the truck."
+      "message": "Upgrade ready! Tap the truck."
     },
     {
       "on": "giveVanilla",
-      "minScore": 8,
-      "add": 7,
-      "message": "Bunny loves it! +7 coins. Tap the truck to upgrade!"
+      "minScore": 10,
+      "add": 5,
+      "message": "SALE! +5 coins. Tap the truck to unlock Zone 2!"
     },
     {
       "on": "giveVanilla",
       "add": 0,
-      "message": "Scoop vanilla into this cone before serving."
+      "message": "Add vanilla to this cone first."
     },
     {
-      "on": "bear",
-      "minScore": 7,
-      "add": 0,
-      "message": "Bear is enjoying a delicious chocolate cone!"
-    },
-    {
-      "on": "bear",
-      "add": 0,
-      "message": "Bear says: A chocolate cone, please!"
-    },
-    {
-      "on": "bunny",
+      "on": "truck",
       "minScore": 15,
-      "add": 0,
-      "message": "Bunny hops happily with a vanilla cone!"
+      "add": 5,
+      "message": "🚚 TRUCK UNLOCKED! +5 bonus. Next stop: Sunset City!"
     },
     {
-      "on": "bunny",
+      "on": "truck",
       "add": 0,
-      "message": "Bunny says: Vanilla is my favorite!"
+      "message": "Upgrade locked. Earn 15 coins by serving both customers."
     },
     {
       "on": "stand",
       "add": 0,
-      "message": "Drag your chef here to open the stand."
+      "message": "Follow the green and blue blocks to open your shop."
+    },
+    {
+      "on": "bear",
+      "add": 0,
+      "message": "Bear: Chocolate, please!"
+    },
+    {
+      "on": "bunny",
+      "add": 0,
+      "message": "Bunny: Vanilla is my favorite!"
     },
     {
       "on": "tree",
       "add": 0,
-      "message": "The trees shade the little hill behind your stand."
+      "message": "Welcome to Block Park, your first tycoon plot!"
     },
     {
-      "on": "path",
+      "on": "brick",
       "add": 0,
-      "message": "Follow the stepping stone toward the stand!"
+      "message": "Building blocks for your growing ice cream empire!"
     },
     {
-      "on": "truck",
-      "minScore": 15,
-      "add": 5,
-      "message": "Truck unlocked! Strawberry ice cream is on the menu!"
-    },
-    {
-      "on": "truck",
+      "on": "rank",
       "add": 0,
-      "message": "Serve both animals to earn 15 coins."
+      "message": "Rank: Rookie Chef. Unlock the truck to rank up!"
     }
   ],
   "levels": [
     {
       "version": 1,
-      "instructions": "🚚 SCOOP TRUCK • Welcome to Sunset Plaza! Drag your chef to the truck. Scoop and deliver cones from left to right: chocolate, vanilla and strawberry!",
+      "instructions": "🚚 SCOOP CITY TYCOON • Zone 2: Sunset City! Beat the zigzag block course: chef → 🟩 → 🟦 → truck. Serve three customers left to right. Unlock your restaurant at 30 coins!",
       "colors": [
-        "#FFAFC9",
-        "#FFD78C"
+        "#FF8C55",
+        "#FFCE54"
       ],
       "seconds": 0,
       "goals": [
@@ -253,7 +309,7 @@
         {
           "icon": "🐻",
           "label": "Bear wants chocolate",
-          "x": 29,
+          "x": 25,
           "y": 11,
           "event": "bear"
         },
@@ -267,14 +323,14 @@
         {
           "icon": "🐱",
           "label": "Kitty wants strawberry",
-          "x": 71,
+          "x": 75,
           "y": 11,
           "event": "kitty"
         },
         {
           "icon": "🍦",
           "label": "Chocolate cone for Bear",
-          "x": 23,
+          "x": 25,
           "y": 32,
           "event": "giveChocolate",
           "target": 0
@@ -290,127 +346,176 @@
         {
           "icon": "🍦",
           "label": "Strawberry cone for Kitty",
-          "x": 77,
+          "x": 75,
           "y": 32,
           "event": "giveBerry",
           "target": 2
         },
         {
           "icon": "🍫",
-          "label": "Chocolate ice cream tub",
-          "x": 14,
-          "y": 57,
+          "label": "Chocolate scoop station",
+          "x": 25,
+          "y": 54,
           "event": "scoopChocolate",
           "target": 3
         },
         {
           "icon": "🥛",
-          "label": "Vanilla ice cream tub",
+          "label": "Vanilla scoop station",
           "x": 50,
-          "y": 57,
+          "y": 54,
           "event": "scoopVanilla",
           "target": 4
         },
         {
           "icon": "🍓",
-          "label": "Strawberry ice cream tub",
-          "x": 86,
-          "y": 57,
+          "label": "Strawberry scoop station",
+          "x": 75,
+          "y": 54,
           "event": "scoopBerry",
           "target": 5
         },
         {
           "icon": "🚚",
-          "label": "Your ice cream truck",
-          "x": 50,
-          "y": 84,
+          "label": "Your upgraded truck",
+          "x": 70,
+          "y": 76,
           "event": "truck"
         },
         {
           "icon": "🧑‍🍳",
-          "label": "Run to your truck",
-          "x": 14,
-          "y": 84,
-          "vx": 9,
-          "event": "run",
+          "label": "Chef avatar",
+          "x": 10,
+          "y": 89,
+          "event": "spawn",
+          "target": 11
+        },
+        {
+          "icon": "🟩",
+          "label": "Green jump block",
+          "x": 30,
+          "y": 76,
+          "event": "green",
+          "target": 12
+        },
+        {
+          "icon": "🟦",
+          "label": "Blue jump block",
+          "x": 50,
+          "y": 89,
+          "event": "blue",
           "target": 9
         },
         {
           "icon": "🏨",
-          "label": "Unlock ice cream restaurant",
-          "x": 86,
-          "y": 84,
+          "label": "Unlock restaurant for 30 coins",
+          "x": 90,
+          "y": 89,
           "event": "restaurant"
         },
         {
           "icon": "🌴",
-          "label": "Left plaza palm",
-          "x": 10,
-          "y": 12,
+          "label": "Sunset City palm",
+          "x": 9,
+          "y": 23,
           "event": "palm"
         },
         {
           "icon": "🌴",
-          "label": "Right plaza palm",
-          "x": 90,
-          "y": 12,
+          "label": "Sunset City palm",
+          "x": 91,
+          "y": 23,
           "event": "palm"
         },
         {
-          "icon": "🌷",
-          "label": "Pink plaza flowers",
-          "x": 32,
-          "y": 69,
-          "event": "flowers"
+          "icon": "🧱",
+          "label": "City building bricks",
+          "x": 9,
+          "y": 43,
+          "event": "brick"
         },
         {
-          "icon": "🌷",
-          "label": "Sunny plaza flowers",
-          "x": 68,
-          "y": 69,
-          "event": "flowers"
+          "icon": "💎",
+          "label": "Tycoon rank guide",
+          "x": 91,
+          "y": 43,
+          "event": "rank"
         }
       ],
       "rules": [
         {
-          "on": "run",
-          "minScore": 3,
+          "on": "spawn",
+          "minScore": 1,
           "add": 0,
-          "message": "The truck is open! Start scooping."
+          "message": "Spawn saved! Continue across the blocks."
         },
         {
-          "on": "run",
-          "add": 3,
-          "message": "Ready for work! Scoop chocolate into the left cone. +3"
+          "on": "spawn",
+          "add": 1,
+          "message": "Jump one! +1 coin. Drag green down to blue."
+        },
+        {
+          "on": "green",
+          "minScore": 2,
+          "add": 0,
+          "message": "Green checkpoint cleared!"
+        },
+        {
+          "on": "green",
+          "minScore": 1,
+          "add": 1,
+          "message": "Jump two! +1 coin. Drag blue up to your truck."
+        },
+        {
+          "on": "green",
+          "add": 0,
+          "message": "Start by dragging your chef to green."
+        },
+        {
+          "on": "blue",
+          "minScore": 3,
+          "add": 0,
+          "message": "Your truck is ready for customers!"
+        },
+        {
+          "on": "blue",
+          "minScore": 2,
+          "add": 1,
+          "message": "TRUCK OPEN! +1 coin. Scoop chocolate into the left cone."
+        },
+        {
+          "on": "blue",
+          "add": 0,
+          "message": "Clear the green block first."
         },
         {
           "on": "scoopChocolate",
           "minScore": 6,
           "add": 0,
-          "message": "Chocolate is already scooped!"
+          "message": "Chocolate equipped!"
         },
         {
           "on": "scoopChocolate",
           "minScore": 3,
           "add": 3,
-          "message": "Chocolate scoop! Deliver the left cone to Bear."
+          "message": "+3 coins! Drag the left cone to Bear."
         },
         {
           "on": "scoopChocolate",
           "add": 0,
-          "message": "Run to the truck first!"
+          "message": "Finish the zigzag course first."
         },
         {
           "on": "giveChocolate",
           "minScore": 12,
           "add": 0,
-          "message": "Bear has a cone! Bunny is next."
+          "message": "Bear is happy! Bunny is next."
         },
         {
           "on": "giveChocolate",
           "minScore": 6,
           "add": 6,
-          "message": "Happy Bear! +6 coins. Scoop vanilla into the middle cone."
+          "message": "SALE! +6 coins. Add vanilla to the middle cone."
         },
         {
           "on": "giveChocolate",
@@ -421,13 +526,13 @@
           "on": "scoopVanilla",
           "minScore": 15,
           "add": 0,
-          "message": "The vanilla cone is ready!"
+          "message": "Vanilla equipped!"
         },
         {
           "on": "scoopVanilla",
           "minScore": 12,
           "add": 3,
-          "message": "Vanilla scoop! Give the middle cone to Bunny."
+          "message": "+3 coins! Deliver the middle cone to Bunny."
         },
         {
           "on": "scoopVanilla",
@@ -444,24 +549,24 @@
           "on": "giveVanilla",
           "minScore": 15,
           "add": 6,
-          "message": "Yummy! +6 coins. Scoop strawberry into the right cone."
+          "message": "SALE! +6 coins. Add strawberry to the right cone."
         },
         {
           "on": "giveVanilla",
           "add": 0,
-          "message": "Fill this cone with vanilla first."
+          "message": "Add vanilla before serving."
         },
         {
           "on": "scoopBerry",
           "minScore": 24,
           "add": 0,
-          "message": "The strawberry cone is ready!"
+          "message": "Strawberry equipped!"
         },
         {
           "on": "scoopBerry",
           "minScore": 21,
           "add": 3,
-          "message": "Pink strawberry scoop! Deliver the right cone to Kitty."
+          "message": "+3 coins! Deliver the right cone to Kitty."
         },
         {
           "on": "scoopBerry",
@@ -472,68 +577,73 @@
           "on": "giveBerry",
           "minScore": 30,
           "add": 0,
-          "message": "Everyone has ice cream! Tap the restaurant."
+          "message": "Upgrade ready! Tap the restaurant."
         },
         {
           "on": "giveBerry",
           "minScore": 24,
           "add": 6,
-          "message": "Kitty purrs! +6 coins. Tap the restaurant to upgrade!"
+          "message": "SALE! +6 coins. Tap the restaurant to build it!"
         },
         {
           "on": "giveBerry",
           "add": 0,
-          "message": "This cone needs strawberry ice cream."
-        },
-        {
-          "on": "bear",
-          "add": 0,
-          "message": "One chocolate cone, please!"
-        },
-        {
-          "on": "bunny",
-          "add": 0,
-          "message": "I would love vanilla!"
-        },
-        {
-          "on": "kitty",
-          "add": 0,
-          "message": "Strawberry, pretty please!"
-        },
-        {
-          "on": "truck",
-          "add": 0,
-          "message": "Bring your chef here to start serving."
-        },
-        {
-          "on": "palm",
-          "add": 0,
-          "message": "The palm trees sway above Sunset Plaza!"
-        },
-        {
-          "on": "flowers",
-          "add": 0,
-          "message": "Flowers line the path to your ice cream truck."
+          "message": "Add strawberry before serving."
         },
         {
           "on": "restaurant",
           "minScore": 30,
           "add": 10,
-          "message": "Restaurant unlocked! Discover blueberry ice cream!"
+          "message": "🏨 RESTAURANT BUILT! +10 bonus. Sky Plaza unlocked!"
         },
         {
           "on": "restaurant",
           "add": 0,
-          "message": "Earn 30 coins by filling and delivering all three cones."
+          "message": "Reach 30 coins by serving all three customers."
+        },
+        {
+          "on": "truck",
+          "add": 0,
+          "message": "Complete the colored block course to open your truck."
+        },
+        {
+          "on": "bear",
+          "add": 0,
+          "message": "Bear: One chocolate cone, please!"
+        },
+        {
+          "on": "bunny",
+          "add": 0,
+          "message": "Bunny: Vanilla for me!"
+        },
+        {
+          "on": "kitty",
+          "add": 0,
+          "message": "Kitty: Strawberry, pretty please!"
+        },
+        {
+          "on": "palm",
+          "add": 0,
+          "message": "Sunset City has the tallest palms in Scoop City!"
+        },
+        {
+          "on": "brick",
+          "add": 0,
+          "message": "Your next building will be a giant restaurant!"
+        },
+        {
+          "on": "rank",
+          "add": 0,
+          "message": "Rank: Truck Tycoon. Build a restaurant to rank up!"
         }
       ]
     },
     {
       "version": 1,
-      "instructions": "🏨 SCOOP PALACE • Your restaurant overlooks a candy-colored courtyard! Drag your chef to work. Serve four cones from left to right and earn 60 coins!",
+      "instructions": "🏆 SCOOP CITY TYCOON • Zone 3: Sky Plaza! Complete the floating blocks: chef → 🟩 → 🟦 → restaurant. Serve four customers left to right, then tap the trophy!",
       "colors": [
-        "#A9ACFF",
-        "#FFCCE2"
+        "#8055F5",
+        "#45DFFF"
       ],
       "seconds": 0,
       "goals": [
@@ -543,190 +653,225 @@
         {
           "icon": "🐻",
           "label": "Bear wants chocolate",
-          "x": 20,
+          "x": 17,
           "y": 11,
           "event": "bear"
         },
         {
           "icon": "🐰",
           "label": "Bunny wants vanilla",
-          "x": 40,
+          "x": 39,
           "y": 11,
           "event": "bunny"
         },
         {
           "icon": "🐱",
           "label": "Kitty wants strawberry",
-          "x": 60,
+          "x": 61,
           "y": 11,
           "event": "kitty"
         },
         {
           "icon": "🐼",
           "label": "Panda wants blueberry",
-          "x": 80,
+          "x": 83,
           "y": 11,
           "event": "panda"
         },
         {
           "icon": "🍦",
-          "label": "Bear's chocolate cone",
-          "x": 15,
-          "y": 33,
+          "label": "Chocolate cone for Bear",
+          "x": 17,
+          "y": 32,
           "event": "giveChocolate",
           "target": 0
         },
         {
           "icon": "🍦",
-          "label": "Bunny's vanilla cone",
-          "x": 38,
-          "y": 33,
+          "label": "Vanilla cone for Bunny",
+          "x": 39,
+          "y": 32,
           "event": "giveVanilla",
           "target": 1
         },
         {
           "icon": "🍦",
-          "label": "Kitty's strawberry cone",
-          "x": 62,
-          "y": 33,
+          "label": "Strawberry cone for Kitty",
+          "x": 61,
+          "y": 32,
           "event": "giveBerry",
           "target": 2
         },
         {
           "icon": "🍦",
-          "label": "Panda's blueberry cone",
-          "x": 85,
-          "y": 33,
+          "label": "Blueberry cone for Panda",
+          "x": 83,
+          "y": 32,
           "event": "giveBlue",
           "target": 3
         },
         {
           "icon": "🍫",
-          "label": "Chocolate ice cream tub",
-          "x": 10,
-          "y": 58,
+          "label": "Chocolate scoop station",
+          "x": 17,
+          "y": 54,
           "event": "scoopChocolate",
           "target": 4
         },
         {
           "icon": "🥛",
-          "label": "Vanilla ice cream tub",
-          "x": 36,
-          "y": 58,
+          "label": "Vanilla scoop station",
+          "x": 39,
+          "y": 54,
           "event": "scoopVanilla",
           "target": 5
         },
         {
           "icon": "🍓",
-          "label": "Strawberry ice cream tub",
-          "x": 64,
-          "y": 58,
+          "label": "Strawberry scoop station",
+          "x": 61,
+          "y": 54,
           "event": "scoopBerry",
           "target": 6
         },
         {
           "icon": "🫐",
-          "label": "Blueberry ice cream tub",
-          "x": 90,
-          "y": 58,
+          "label": "Blueberry scoop station",
+          "x": 83,
+          "y": 54,
           "event": "scoopBlue",
           "target": 7
         },
         {
           "icon": "🏨",
-          "label": "Your ice cream restaurant",
-          "x": 50,
-          "y": 86,
+          "label": "Your sky restaurant",
+          "x": 70,
+          "y": 75,
           "event": "palace"
         },
         {
           "icon": "🧑‍🍳",
-          "label": "Run to your restaurant",
-          "x": 11,
-          "y": 86,
-          "vx": 10,
-          "event": "run",
+          "label": "Master chef avatar",
+          "x": 10,
+          "y": 89,
+          "event": "spawn",
+          "target": 14
+        },
+        {
+          "icon": "🟩",
+          "label": "Floating green checkpoint",
+          "x": 30,
+          "y": 75,
+          "event": "green",
+          "target": 15
+        },
+        {
+          "icon": "🟦",
+          "label": "Floating blue checkpoint",
+          "x": 50,
+          "y": 89,
+          "event": "blue",
           "target": 12
         },
         {
           "icon": "🏆",
-          "label": "Scoop superstar trophy",
-          "x": 89,
-          "y": 86,
+          "label": "Claim your tycoon trophy",
+          "x": 90,
+          "y": 89,
           "event": "trophy"
-        },
-        {
-          "icon": "🪴",
-          "label": "Left courtyard planter",
-          "x": 29,
-          "y": 81,
-          "event": "garden"
-        },
-        {
-          "icon": "🪴",
-          "label": "Right courtyard planter",
-          "x": 71,
-          "y": 81,
-          "event": "garden"
         }
       ],
       "rules": [
         {
-          "on": "run",
-          "minScore": 4,
+          "on": "spawn",
+          "minScore": 1,
           "add": 0,
-          "message": "Your restaurant is open! Let's serve the animals."
+          "message": "Sky checkpoint saved!"
         },
         {
-          "on": "run",
-          "add": 4,
-          "message": "Great running! +4 coins. Scoop chocolate for Bear."
+          "on": "spawn",
+          "add": 1,
+          "message": "Sky jump! +1 coin. Drag green to blue."
+        },
+        {
+          "on": "green",
+          "minScore": 2,
+          "add": 0,
+          "message": "Green block cleared!"
+        },
+        {
+          "on": "green",
+          "minScore": 1,
+          "add": 1,
+          "message": "Super jump! +1 coin. Drag blue to the restaurant."
+        },
+        {
+          "on": "green",
+          "add": 0,
+          "message": "Start by dragging your chef onto green."
+        },
+        {
+          "on": "blue",
+          "minScore": 4,
+          "add": 0,
+          "message": "Your sky restaurant is open!"
+        },
+        {
+          "on": "blue",
+          "minScore": 2,
+          "add": 2,
+          "message": "SKY PLAZA OPEN! +2 coins. Make Bear's chocolate cone."
+        },
+        {
+          "on": "blue",
+          "add": 0,
+          "message": "Complete the green checkpoint first."
         },
         {
           "on": "scoopChocolate",
           "minScore": 8,
           "add": 0,
-          "message": "The chocolate cone is filled!"
+          "message": "Chocolate equipped!"
         },
         {
           "on": "scoopChocolate",
           "minScore": 4,
           "add": 4,
-          "message": "Chocolate scoop! Give the first cone to Bear."
+          "message": "+4 coins! Deliver the first cone to Bear."
         },
         {
           "on": "scoopChocolate",
           "add": 0,
-          "message": "Run to your restaurant first."
+          "message": "Complete the floating block course first."
         },
         {
           "on": "giveChocolate",
-          "minScore": 18,
+          "minScore": 17,
           "add": 0,
-          "message": "Bear is enjoying chocolate ice cream!"
+          "message": "Bear is enjoying a chocolate cone!"
         },
         {
           "on": "giveChocolate",
           "minScore": 8,
-          "add": 10,
-          "message": "Bear cheers! +10 coins. Scoop vanilla for Bunny."
+          "add": 9,
+          "message": "MEGA SALE! +9 coins. Scoop vanilla for Bunny."
         },
         {
           "on": "giveChocolate",
           "add": 0,
-          "message": "Add a chocolate scoop first."
+          "message": "Add chocolate first."
         },
         {
           "on": "scoopVanilla",
-          "minScore": 22,
+          "minScore": 21,
           "add": 0,
-          "message": "Vanilla is ready!"
+          "message": "Vanilla equipped!"
         },
         {
           "on": "scoopVanilla",
-          "minScore": 18,
+          "minScore": 17,
           "add": 4,
-          "message": "Vanilla scoop! Deliver the second cone to Bunny."
+          "message": "+4 coins! Deliver the second cone to Bunny."
         },
         {
           "on": "scoopVanilla",
@@ -735,32 +880,32 @@
         },
         {
           "on": "giveVanilla",
-          "minScore": 32,
+          "minScore": 30,
           "add": 0,
           "message": "Bunny is enjoying vanilla ice cream!"
         },
         {
           "on": "giveVanilla",
-          "minScore": 22,
-          "add": 10,
-          "message": "Bunny hops for joy! +10 coins. Scoop strawberry next."
+          "minScore": 21,
+          "add": 9,
+          "message": "MEGA SALE! +9 coins. Scoop strawberry for Kitty."
         },
         {
           "on": "giveVanilla",
           "add": 0,
-          "message": "Add a vanilla scoop first."
+          "message": "Add vanilla first."
         },
         {
           "on": "scoopBerry",
-          "minScore": 36,
+          "minScore": 34,
           "add": 0,
-          "message": "The strawberry cone is filled!"
+          "message": "Strawberry equipped!"
         },
         {
           "on": "scoopBerry",
-          "minScore": 32,
+          "minScore": 30,
           "add": 4,
-          "message": "Strawberry scoop! Give the third cone to Kitty."
+          "message": "+4 coins! Deliver the third cone to Kitty."
         },
         {
           "on": "scoopBerry",
@@ -769,83 +914,90 @@
         },
         {
           "on": "giveBerry",
-          "minScore": 46,
+          "minScore": 43,
           "add": 0,
           "message": "Kitty is enjoying strawberry ice cream!"
         },
         {
           "on": "giveBerry",
-          "minScore": 36,
-          "add": 10,
-          "message": "Kitty purrs! +10 coins. Scoop blueberry for Panda."
+          "minScore": 34,
+          "add": 9,
+          "message": "MEGA SALE! +9 coins. Scoop blueberry for Panda."
         },
         {
           "on": "giveBerry",
           "add": 0,
-          "message": "Add a strawberry scoop first."
+          "message": "Add strawberry first."
         },
         {
           "on": "scoopBlue",
-          "minScore": 50,
+          "minScore": 47,
           "add": 0,
-          "message": "The blueberry cone is ready for Panda!"
+          "message": "Blueberry equipped!"
         },
         {
           "on": "scoopBlue",
-          "minScore": 46,
+          "minScore": 43,
           "add": 4,
-          "message": "Blueberry scoop! Deliver the last cone to Panda."
+          "message": "+4 coins! Deliver the last cone to Panda."
         },
         {
           "on": "scoopBlue",
           "add": 0,
-          "message": "Serve the first three animals before Panda."
+          "message": "Serve the first three customers before Panda."
         },
         {
           "on": "giveBlue",
-          "minScore": 50,
-          "add": 10,
-          "message": "Panda cheers! 60 coins! You're a scoop superstar! 🏆"
+          "minScore": 56,
+          "add": 0,
+          "message": "All orders complete! Claim your trophy."
+        },
+        {
+          "on": "giveBlue",
+          "minScore": 47,
+          "add": 9,
+          "message": "MEGA SALE! +9 coins. Tap the golden trophy!"
         },
         {
           "on": "giveBlue",
           "add": 0,
-          "message": "Add a blueberry scoop first."
+          "message": "Add blueberry first."
         },
         {
-          "on": "bear",
-          "add": 0,
-          "message": "Chocolate is my favorite!"
-        },
-        {
-          "on": "bunny",
-          "add": 0,
-          "message": "I love vanilla!"
-        },
-        {
-          "on": "kitty",
-          "add": 0,
-          "message": "Strawberry for me, please!"
-        },
-        {
-          "on": "panda",
-          "add": 0,
-          "message": "I can't wait to try blueberry!"
-        },
-        {
-          "on": "palace",
-          "add": 0,
-          "message": "Drag your chef here to open the restaurant."
-        },
-        {
-          "on": "garden",
-          "add": 0,
-          "message": "The courtyard garden welcomes your ice cream fans!"
+          "on": "trophy",
+          "minScore": 56,
+          "add": 4,
+          "message": "🏆 MAX RANK! 60 coins! You're the Scoop City Tycoon!"
         },
         {
           "on": "trophy",
           "add": 0,
-          "message": "Serve all four animals to earn your superstar trophy!"
+          "message": "Serve all four customers to unlock your golden trophy."
+        },
+        {
+          "on": "bear",
+          "add": 0,
+          "message": "Bear: Chocolate is my favorite!"
+        },
+        {
+          "on": "bunny",
+          "add": 0,
+          "message": "Bunny: Vanilla, please!"
+        },
+        {
+          "on": "kitty",
+          "add": 0,
+          "message": "Kitty: Strawberry for me!"
+        },
+        {
+          "on": "panda",
+          "add": 0,
+          "message": "Panda: I would love a blueberry cone!"
+        },
+        {
+          "on": "palace",
+          "add": 0,
+          "message": "Rank: Sky Chef. Complete every order to reach max rank!"
         }
       ]
     }
