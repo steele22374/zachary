@@ -11,7 +11,7 @@ test('dragging must line up horizontally and vertically with the drop',()=>{
   assert.deepEqual(position(-20,110),{x:14,y:74})
 })
 test('drops speed up as more items are caught',()=>{
-  assert.ok(duration(0)<3000)
+  assert.ok(duration(0)===3600)
   for(let i=1;i<6;i++)assert.ok(duration(i)<duration(i-1))
-  assert.ok(duration(5)>=1600)
+  assert.ok(duration(5)>=2600)
 })
