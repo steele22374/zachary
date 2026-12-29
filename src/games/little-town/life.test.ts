@@ -113,3 +113,38 @@ test('pets wait with their owners on sidewalks, including at crossroads',()=>{
     life.dispose()
   }
 })
+
+test('directions use connected paths, allow redirection and show home arrivals',()=>{
+  const w=seed(),life=createLife(new Scene())
+  const home=key(8,10),cafe=key(14,10),island=key(17,10)
+  w.tiles={[home]:makeTile('House'),[cafe]:makeTile('Cafe'),[island]:makeTile('Park'),[key(17,11)]:makeTile('Road')}
+  for(let x=8;x<=14;x++)w.tiles[key(x,11)]=makeTile('Road')
+  const p=newPerson(0,home)
+  w.people={p0:p}
+  life.sync(w)
+  const t=(seconds:number)=>life.update(seconds,seconds*24/daySeconds)
+  t(0)
+  const resident=()=>life.people.get('p0')!
+  assert.equal(resident().userData.inside,home)
+  assert.equal(life.send('p0',island),false)
+  assert.ok(life.send('p0',cafe))
+  t(2)
+  assert.equal(resident().userData.inside,null)
+  assert.ok(resident().position.x>9&&resident().position.x<14)
+  assert.ok(life.send('p0',home))
+  t(6)
+  assert.equal(resident().userData.inside,home)
+  assert.ok(life.send('p0',cafe))
+  t(12)
+  assert.equal(resident().userData.activity,'At Cafe')
+  assert.equal(resident().userData.inside,cafe)
+  assert.equal(resident().visible,false)
+  p.hairStyle=2
+  life.sync(w)
+  t(13)
+  assert.equal(resident().userData.activity,'At Cafe')
+  t(60)
+  t(70)
+  assert.equal(resident().userData.inside,home)
+  life.dispose()
+})

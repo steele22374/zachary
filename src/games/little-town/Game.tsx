@@ -8,7 +8,7 @@ import {propIcon,styleIcon,petIcon,lookIcon,createRenderer,thumbnail,type Render
 import './town.css'
 
 const nav=['Build','Streets','Parks','People','Sky'] as const
-type Panel=typeof nav[number]|'Look'|'Lot'|'Paint'|'Room'|'Dress'|'Follow'|'Move'
+type Panel=typeof nav[number]|'Look'|'Lot'|'Paint'|'Room'|'Dress'|'Follow'|'Direct'|'Move'
 const styles=['Gable','Flat','Storybook','Modern'],trims=['Plain','Flowers','Fence','Lanterns','Vines','Balloons']
 const wear={
  hairStyle:['Crop','Bob','Buns','Spikes','Curls','Ponytail'],hatStyle:['None','Cap','Beret','Crown','Bunny','Beanie'],
@@ -72,7 +72,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  const [world,setWorld]=useState(seed),[log,setLog]=useState<Log[]>([])
  const [status,setStatus]=useState('Connecting…'),[notice,tell]=useState(''),[activity,say]=useState('')
  const [panel,panelTo]=useState<Panel>('Look'),[lot,setLot]=useState(-1),[who,setWho]=useState('p0')
- const [modal,dialog]=useState<''|'town'|'map'|'remove'|'name'|'help'>(''),[name,rename]=useState('')
+ const [modal,dialog]=useState<''|'town'|'map'|'remove'|'household'|'moveIn'|'name'|'help'>(''),[name,rename]=useState('')
  const [part,paintPart]=useState<keyof typeof surfaces>('wall'),[wearing,dressPart]=useState<keyof typeof outfits>('shirt')
  const [kind,brush]=useState<Kind>('House'),[item,furnish]=useState<typeof furniture[number]|null>(null)
  const [slot,setSlot]=useState(-1),[wall,setWall]=useState<'inside'|'floor'|'item'|'add'>('add')
@@ -85,7 +85,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  const room=town&&roomAt(town,floor)
  const placed=room?.items[slot]
  const self=session.current?.actor,locked=town?.locked&&town.owner!==self
- const personal=panel==='Dress'||panel==='Follow'
+ const personal=panel==='Dress'||panel==='Follow'||panel==='Direct'
  const build=panel==='Build'||panel==='Parks'||panel==='Streets'
  const timer=useRef(0)
  function message(text:string){tell(text);clearTimeout(timer.current);timer.current=window.setTimeout(()=>tell(''),2900)}
@@ -129,7 +129,12 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    if(Object.keys(changes).length)change(changes)
    else message('Draw across open land or water')
  }
- function pick(n:number,id?:string){
+ function direct(id:string,n:number){
+   if(!engine.current?.send(id,n)){message('Connect this spot with a road or path');return false}
+   message(world.people[id].name+' → '+(world.tiles[n].name||world.tiles[n].kind))
+   return true
+ }
+ function pick(n:number,id?:string,double=false){
    if(panel==='Room'){
      if(!town||n<0)return
      setSlot(n)
@@ -141,7 +146,16 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
      return
    }
    if(panel==='Streets'){road([n]);return}
-   if(id&&!build&&panel!=='Move'){meet(id);return}
+   if(id&&!build&&panel!=='Move'){
+     setWho(id)
+     if(double){dressPart('shirt');open('Dress')}
+     else open('Direct')
+     return
+   }
+   if(person&&(panel==='Direct'||panel==='Follow')&&world.tiles[n]){
+     if(direct(who,n)){open('Follow');engine.current?.follow(who)}
+     return
+   }
    if(n<0)return
    if(build||panel==='Move'){
      if(world.tiles[n]){message('Pick an empty square');return}
@@ -167,7 +181,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  useEffect(()=>{
    let r:Renderer
    try{
-     r=createRenderer(canvas.current!,{pick:(n,id)=>callbacks.current.pick(n,id),stroke:p=>callbacks.current.road(p),activity:say,cursor:i=>session.current?.cursor(i)})
+     r=createRenderer(canvas.current!,{pick:(n,id,double)=>callbacks.current.pick(n,id,double),stroke:p=>callbacks.current.road(p),activity:say,cursor:i=>session.current?.cursor(i)})
    }catch(err){console.error(err);fail(true);return}
    engine.current=r
    function signOut(){choose('guest')}
@@ -187,6 +201,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    r.preview(null);r.drawRoad(panel==='Streets')
    r.view(room?'room':panel==='Dress'?'closet':'town',room?lot:-1,panel==='Dress'?who:undefined,room?floor:1)
    r.follow(panel==='Follow'?who:null)
+   r.highlight(panel==='Direct'?who:null)
    const inspect=panel==='Lot'||panel==='Paint'
    r.select(room?slot<0?null:slot:inspect?lot:null)
    if(inspect)r.focus(lot)
@@ -202,6 +217,14 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  const clock=['Live','Morning','Noon','Sunset','Night']
  const times=[null,8,11,18,23]
  const homes=Object.entries(world.tiles).filter(([,t])=>houses(t))
+ const here=engine.current?.location(who)
+ const household=Object.values(world.people).filter(p=>p.home===lot)
+ const residences=homes.filter(([,t])=>['House','Cottage','Treehouse','Apartments'].includes(t.kind))
+ function freeHome(skip=-1){
+   const options=residences.filter(([n])=>+n!==skip)
+   const count=(n:string)=>Object.values(world.people).filter(p=>p.home===+n).length
+   return Number(options.sort(([a],[b])=>count(a)-count(b))[0]?.[0]??0)
+ }
  function wardrobe(){
    if(wearing in wear){
      const k=wearing as keyof typeof wear
@@ -219,7 +242,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    if(panel==='People')return <><b>Meet your neighbors · {Object.keys(world.people).length}</b><Row>
     {Object.keys(world.people).length<60&&<Button icon="Plus" label="New friend" act={()=>{
       let i=0;while(world.people['p'+i])i++
-      const p=newPerson(i,+homes[0]?.[0]||0)
+      const p=newPerson(i,freeHome())
       if(change({[p.id]:p})){setWho(p.id);open('Dress')}
     }}/>}
     {Object.values(world.people).map(p=><button className="lt-friend" key={p.id} onClick={()=>meet(p.id)}><span style={{background:p.skin,borderColor:p.hair,boxShadow:'0 6px '+p.shirt}}/>{p.name}</button>)}
@@ -229,10 +252,15 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
     <Row>{['Spring','Summer','Autumn','Winter'].map((k,i)=><button key={k} data-on={season===i} onClick={()=>seasonTo(i)}>{k}</button>)}
     {(['sun','rain','snow'] as const).map(k=><button key={k} data-on={sky===k} onClick={()=>skyTo(k)}>{k}</button>)}</Row>
    </>
-   if(panel==='Follow'&&person)return <><b>{person.name} · {person.job} · {activity||person.hobby}</b><Row>
+   if((panel==='Follow'||panel==='Direct')&&person)return <><b>{person.name} · {panel==='Direct'?'Tap a place to go':activity||person.hobby}</b><Row>
+    {here!=null&&world.tiles[here]&&(!world.tiles[here].locked||world.tiles[here].owner===self)&&<Button icon="Room" label="Inside" act={()=>{setLot(here);open('Room')}}/>}
     <Button icon="Dress" act={()=>{dressPart('shirt');open('Dress')}}/><Button icon="Pet" label="Pets" act={()=>{dressPart('pet');open('Dress')}}/><Button icon="Name" act={nameIt}/>
-    <Button icon="Follow" act={()=>engine.current?.follow(who)}/><Button icon="People" act={()=>open('People')}/>
-    <Button icon="Home" act={()=>{open('Look');engine.current?.focus(person.home)}}/>
+    <Button icon="Follow" act={()=>{open('Follow');engine.current?.follow(who)}}/><Button icon="People" act={()=>open('People')}/>
+    <Button icon="Home" act={()=>{
+      const home=world.tiles[person.home]
+      if(!home||!houses(home)){dressPart('home');open('Dress');message('Choose a home');return}
+      setLot(person.home);open('Lot')
+    }}/>
    </Row></>
    if(panel==='Dress'&&person)return <>
     <Row><Button icon="Name" label={person.name} act={nameIt}/>{(Object.keys(outfits) as (keyof typeof outfits)[]).map(k=><button data-on={wearing===k} key={k} onClick={()=>dressPart(k)}><Icon name={lookSymbols[k]}/>{outfits[k]}</button>)}</Row>
@@ -255,6 +283,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    </>
    if(panel==='Room'&&town)return <>
     <Row>
+     {(household.length>0||residences.some(([n])=>+n===lot))&&<Button icon="People" label={'Family · '+household.length} act={()=>dialog('household')}/>}
      <button data-on={wall==='add'} onClick={()=>setWall('add')}><Icon name="Furniture"/>Furniture</button>
      <button data-on={wall==='inside'} onClick={()=>setWall('inside')}><Icon name="Walls"/>Walls</button>
      <button data-on={wall==='floor'} onClick={()=>setWall('floor')}><Icon name="Floor"/>Floor</button>
@@ -314,6 +343,26 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    </footer>}
    {modal&&<div className="lt-mask" onClick={()=>dialog('')}><section role="dialog" aria-modal="true" aria-label="Town options" onClick={e=>e.stopPropagation()}>
      <Button icon="Close" small act={()=>dialog('')}/>
+     {modal==='household'&&<>
+       <h2>Who lives here?</h2>
+       <p>{household.length?'Meet everyone on the first floor.':'Nobody lives here yet.'}</p>
+       <button className="lt-choice" onClick={()=>dialog('moveIn')}><Icon name="Plus"/>Move in</button>
+       {household.map(p=>{
+         const home=engine.current?.atHome(p.id,lot)
+         return <button key={p.id} className="lt-choice" onClick={()=>{
+           dialog('')
+           if(home){setWho(p.id);dressPart('shirt');open('Dress')}
+           else if(direct(p.id,lot))switchFloor(1)
+         }}><Icon name={home?'Dress':'Home'}/>{p.name} · {home?'At home — Dress':'Call home'}</button>
+       })}
+     </>}
+     {modal==='moveIn'&&town&&<>
+       <h2>Move into {town.name||town.kind}</h2>
+       {Object.values(world.people).filter(p=>p.home!==lot).map(p=>
+         <button key={p.id} className="lt-choice" onClick={()=>{
+           if(change({[p.id]:{...p,home:lot}})){dialog('');switchFloor(1);message(p.name+' moved in!')}
+         }}><Icon name="Home"/>{p.name}</button>)}
+     </>}
      {modal==='map'&&<>
        <h2>Let's go!</h2>
        {([['Town center',16,15],['Open meadows',13,5],['Mountain train & airport',17,1],['Beach & sailboats',15,28],['River crossing',5,16],['Funfair',18,17]] as const).map(([label,x,z])=>
@@ -331,7 +380,9 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
      {modal==='name'&&<form onSubmit={e=>{e.preventDefault();if(!name.trim())return;if(personal)dress({name:name.trim()});else edit({name:name.trim()});dialog('')}}>
        <h2>Choose a name</h2><input aria-label="Name" autoFocus maxLength={24} value={name} onChange={e=>rename(e.target.value)}/><button className="lt-choice">Save</button>
      </form>}
-     {modal==='remove'&&<><h2>Remove {town?.name||town?.kind}?</h2><p>You can undo this change.</p><button className="lt-choice" onClick={()=>{if(change({[lot]:null}))done();dialog('')}}>Remove</button></>}
+     {modal==='remove'&&<><h2>Remove {town?.name||town?.kind}?</h2><p>You can undo this change.</p><button className="lt-choice" onClick={()=>{const updates:Record<string,Person|null>={[lot]:null}
+       for(const p of household)updates[p.id]={...p,home:freeHome(lot)}
+       if(change(updates))done();dialog('')}}>Remove</button></>}
      {modal==='help'&&<>
        <h2>Welcome to Little Town</h2>
        <p>Drag to explore. Pinch to zoom or twist with two fingers to turn.</p>
@@ -339,7 +390,8 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
        <p><Icon name="Streets"/> Drag a street across empty squares. Cross the river to make a bridge.</p>
        <p><Icon name="Paint"/> Tap a building to paint it, furnish it or lock it. Tap Done to go back.</p>
        <p><Icon name="Levels"/> Inside a building, tap +2 or +3 for another floor. Tap +B for a basement.</p>
-       <p><Icon name="People"/> Tap a neighbor to follow them. Choose Dress to change clothes and pick a pet.</p>
+       <p><Icon name="People"/> Double tap a neighbor to dress them. Tap once, then tap a place to send them there.</p>
+       <p><Icon name="Home"/> Choose Home, then Inside. Tap Family to call someone home.</p>
        <p><Icon name="Sky"/> Choose Live for a 12-minute day. Weather and lighting are yours to change.</p>
        <p>Use the town name at the top to switch towns and see who built what.</p>
      </>}
