@@ -289,6 +289,10 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   }
   function location(id:string):number|null{return life.people.get(id)?.userData.inside??null}
   function atHome(id:string,n:number){return location(id)===n}
+  let hero:string|null=null,walkTo=-1,cheerUntil=0
+  function control(id:string|null){hero=id;life.control(id)}
+  function walk(n:number){walkTo=n}
+  function cheer(){cheerUntil=performance.now()+1250}
   function household(now:number){
     if(level!==1)return
     const residents=Object.values(world.people).filter(p=>atHome(p.id,room))
@@ -303,6 +307,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
       })
       residents.forEach((p,i)=>{
         const guest=personModel(p),n=squares[i%25]
+        guest.userData.resident=p.id
         guest.position.set(n%5-2,0,Math.floor(n/5)-2)
         guest.scale.setScalar(2.08)
         if(items[n]||i>=25)guest.position.set((i%9-4)*.55,0,2.5+Math.floor(i/9)*.35)
@@ -317,9 +322,26 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     indoors.children.forEach((guest,i)=>{
       guest.rotation.y=angle+.22*Math.sin(now*.001+i)
       guest.position.y=.012+.013*Math.sin(now*.004+i)
+      if(hero===guest.userData.resident){
+        if(walkTo>=0){
+          const dx=walkTo%5-2-guest.position.x,dz=Math.floor(walkTo/5)-2-guest.position.z
+          const d=Math.hypot(dx,dz)
+          if(d>.025){
+            guest.position.x+=dx*Math.min(1,.12/d)
+            guest.position.z+=dz*Math.min(1,.12/d)
+            guest.rotation.y=Math.atan2(dx,dz)
+            guest.position.y+=.07*Math.abs(Math.sin(now*.017))
+          }
+        }
+        if(now<cheerUntil){
+          guest.position.y+=.38*Math.abs(Math.sin((cheerUntil-now)*.01))
+          guest.rotation.y+=(cheerUntil-now)*Math.PI*2/1250
+        }
+      }
     })
   }
   function clearStage(){
+    walkTo=-1
     clearResidents()
     if(!staged)return
     if(mode==='closet')release(staged)
@@ -757,7 +779,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     release(scene);release(stage)
     renderer.dispose()
   }
-  return {highlight,location,send:life.send,atHome,sync,focus,select,follow,zoom,rotate,view,preview,drawRoad,climate,cursor,dispose}
+  return {control,leave:life.leave,walk,cheer,highlight,location,send:life.send,atHome,sync,focus,select,follow,zoom,rotate,view,preview,drawRoad,climate,cursor,dispose}
 }
 
 // The catalogue is photographed with the actual pieces. Its single small
