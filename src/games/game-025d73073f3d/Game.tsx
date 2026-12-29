@@ -95,7 +95,85 @@ function MapArt({p,rider=0}:{p:number,rider?:number}){
 }
 export function Cover(){return <div className='ww-cover'><div><MapArt p={0}/></div><strong>Water World</strong></div>}
 
-type Screen='pick'|'riders'|'park'|'wheel'|'slide'|'booth'|'pop'|'pairs'|'won'|'bag'
+type Screen='pick'|'riders'|'park'|'wheel'|'slide'|'booth'|'pop'|'pairs'|'won'|'bag'|'river'|'fountain'|'bonus'
+function Star({x,y,s=1}:{x:number,y:number,s?:number}){
+ return <g transform={`translate(${x} ${y}) scale(${s})`} stroke={ink} strokeWidth='3' strokeLinejoin='round'><path d='M0 -34L11 -12L35 -9L18 8L22 32L0 20L-22 32L-18 8L-35 -9L-11 -12Z' fill='#ffda46'/><path d='M-14 -6L-6 -8L0 -21' fill='none' stroke='white' strokeWidth='4' strokeLinecap='round'/><g transform='scale(.48)'><Face/></g></g>
+}
+function PoolScene({p,rider,river,lane=1,drop=0,target=1,lit=-1}:{p:number,rider:number,river:boolean,lane?:number,drop?:number,target?:number,lit?:number}){
+ const t=parks[p]
+ return <svg className='ww-poolArt' width='450' height='300' viewBox='0 0 450 300' aria-hidden='true'>
+ <rect width='450' height='300' fill={t.sky}/><circle cx='353' cy='45' r='28' fill='#ffeb86'/><Cloud x={30} y={50} s={.65}/><Cloud x={359} y={71} s={.58}/>
+ <path d='M0 105Q55 13 140 96Q249 4 330 88Q408 31 450 99V140H0Z' fill={t.hill}/><path d='M0 93Q128 72 225 102Q370 65 450 97V151H0Z' fill={t.land}/>
+ <Tree x={25} y={116} s={.62} p={p}/><Tree x={425} y={112} s={.57} p={p}/>
+ <path d='M0 120Q110 98 225 119Q330 96 450 120V300H0Z' fill={t.sea} stroke='white' strokeWidth='6'/>
+ {range(25).map(i=><path key={i} d={`M${i*73%450} ${134+(i*37+drop*90)%163}q8 6 20 0`} fill='none' stroke='white' strokeWidth='3' strokeLinecap='round' opacity='.58'/>)}
+ {river?<><path d='M0 300L152 81H298L450 300Z' fill={t.deep} opacity='.45'/>{[-1,1].map(d=><g key={d}><path d={`M${225+d*75} 81L${225+d*225} 300`} stroke='white' strokeWidth='8'/><path d={`M${225+d*75} 81L${225+d*225} 300`} stroke={t.accent} strokeWidth='7' strokeDasharray='17 17' strokeDashoffset={-drop*68}/><path d={`M${225+d*25} 90L${225+d*75} 300`} stroke='white' strokeWidth='3' strokeDasharray='9 13' opacity='.65'/></g>)}
+ <g transform={`translate(${225+(target-1)*(52+drop*68)} ${90+drop*147})`}><ellipse cy='18' rx='29' ry='7' fill={t.deep}/><g className='ww-bob'><Star x={0} y={0} s={.55+drop*.45}/></g></g>
+ <g style={{transform:`translate(${225+(lane-1)*120}px, 212px)`,transition:'transform .13s ease-out'}}><ellipse cy='49' rx='61' ry='14' fill={t.deep}/>{[-1,1].map(d=><path key={d} d={`M${d*35} 52q${d*48} -43 ${d*25} 0q${d*42} -14 ${d*18} 9`} fill='white'/>)}<Rider id={rider} s={.91} tilt={lane*6-6}/></g></>:<>{range(3).map(i=>{const on=lit===i;const c=['#ff7693','#ffcf43','#a892ff'][i];return <g key={i} transform={`translate(${85+i*140} ${i===1?193:214})`}>
+ <ellipse cy='22' rx='68' ry='20' fill={t.deep}/><ellipse cy='15' rx='62' ry='18' fill='#e8ffff' stroke={ink} strokeWidth='3'/>
+ <g className={on?'ww-jet':''} opacity={on?1:.45}><path d={on?'M-16 -26Q-61 -161 -15 -114Q0 -199 16 -116Q62 -158 16 -26Z':'M-16 -26Q-24 -82 -8 -66Q0 -105 9 -67Q32 -83 16 -26Z'} fill={on?'#e3ffff':'#a3faff'} stroke='#37bdec' strokeWidth='4'/>{on&&range(7).map(j=><circle key={j} cx={Math.sin(j*5)*46} cy={-93-j*10} r={4+j%3} fill='white'/>)}</g>
+ <g transform={`translate(0 ${on?-22:0})`}><rect x='-45' y='-45' width='90' height='67' rx='30' fill={c} stroke={ink} strokeWidth='4'/><ellipse cy='-44' rx='20' ry='7' fill={t.deep} stroke={ink} strokeWidth='3'/><Face y={-15}/><path d='M-34 -20Q-32 -32 -21 -33' stroke='white' strokeWidth='5' fill='none' strokeLinecap='round'/>{on&&<Star x={0} y={-94} s={.72}/>}</g>
+ <circle cy='47' r='19' fill={on?'#fff3a1':'white'} stroke={ink} strokeWidth='3'/><text y='54' textAnchor='middle' fill={ink} fontSize='22' fontWeight='800'>{i+1}</text></g>})}</>}
+ </svg>
+}
+function RiverGame({p,rider,ping,finish}:{p:number,rider:number,ping:(n:number)=>void,finish:()=>void}){
+ const [lane,setLane]=useState(1)
+ const [target,setTarget]=useState(0)
+ const [drop,setDrop]=useState(0)
+ const [score,setScore]=useState(0)
+ const [running,setRunning]=useState(false)
+ const [message,setMessage]=useState('Steer under the smiling stars!')
+ const laneRef=useRef(1)
+ const sound=useRef(ping);sound.current=ping
+ const done=useRef(finish);done.current=finish
+ useEffect(()=>{
+  if(!running)return
+  let frame=0,elapsed=0,last=performance.now(),count=0,goal=0
+  const tick=(now:number)=>{
+   elapsed+=Math.min(70,now-last);last=now
+   const progress=Math.min(1,elapsed/(3000-count*130));setDrop(progress)
+   if(progress>=1){
+    if(laneRef.current===goal){count++;setScore(count);sound.current(5+count*2);setMessage('Nice catch!');if(count===6){done.current();return}}
+    else{setMessage('Almost! Try the next star.');sound.current(-4)}
+    goal=(goal+1+Math.floor(Math.random()*2))%3;setTarget(goal);elapsed=0;setDrop(0)
+   }
+   frame=requestAnimationFrame(tick)
+  }
+  frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame)
+ },[running])
+ function steer(i:number){laneRef.current=i;setLane(i);ping(i+1)}
+ return <><h2>Star River</h2><p>{message} • {score} / 6</p><div className='ww-pool'><PoolScene p={p} rider={rider} river lane={lane} target={target} drop={drop}/>{running&&<div className='ww-lanes'>{range(3).map(i=><button key={i} aria-label={['Left lane','Middle lane','Right lane'][i]} onClick={()=>steer(i)}/>)}</div>}</div>
+ {running?<div className='ww-pads'>{['← Left','Middle','Right →'].map((label,i)=><button key={label} className={'ww-btn '+(lane===i?'ww-yellow':'')} aria-pressed={lane===i} onClick={()=>steer(i)}>{label}</button>)}</div>:<button className='ww-btn ww-yellow' onClick={()=>{setRunning(true);setMessage('Tap a lane to steer!');ping(7)}}>Start floating!</button>}</>
+}
+function FountainGame({p,rider,ping,finish}:{p:number,rider:number,ping:(n:number)=>void,finish:()=>void}){
+ const [sequence,setSequence]=useState<number[]>([])
+ const [watch,setWatch]=useState(false)
+ const [lit,setLit]=useState(-1)
+ const [step,setStep]=useState(0)
+ const [hint,setHint]=useState('Watch the fountains, then copy them!')
+ const sound=useRef(ping);sound.current=ping
+ const flash=useRef<ReturnType<typeof setTimeout>|null>(null)
+ useEffect(()=>()=>{if(flash.current!==null)clearTimeout(flash.current)},[])
+ useEffect(()=>{
+  if(!watch)return
+  const timers:ReturnType<typeof setTimeout>[]=[]
+  sequence.forEach((n,i)=>{
+   timers.push(setTimeout(()=>{setLit(n);sound.current([0,5,9][n])},600+i*900))
+   timers.push(setTimeout(()=>setLit(-1),1200+i*900))
+  })
+  timers.push(setTimeout(()=>{setWatch(false);setHint('Your turn! Tap in the same order.')},500+sequence.length*900))
+  return()=>timers.forEach(clearTimeout)
+ },[watch,sequence])
+ function show(seq:number[],text:string){if(flash.current!==null)clearTimeout(flash.current);setLit(-1);setStep(0);setSequence(seq);setWatch(true);setHint(text)}
+ function tap(i:number){
+  if(watch||!sequence.length)return
+  if(i!==sequence[step]){ping(-5);show(sequence,'Let’s watch that one again!');return}
+  ping([0,5,9][i]);setLit(i);if(flash.current!==null)clearTimeout(flash.current);flash.current=setTimeout(()=>setLit(-1),320)
+  if(step+1===sequence.length){if(sequence.length===5){finish();return}show([...sequence,Math.floor(Math.random()*3)],'Great! Watch for one more splash.')}else setStep(step+1)
+ }
+ return <><h2>Fountain Friends</h2><p>{hint}</p><div className='ww-pool'><PoolScene p={p} rider={rider} river={false} lit={lit}/><div className='ww-lanes'>{range(3).map(i=><button key={i} aria-label={`Fountain ${i+1}`} disabled={watch||!sequence.length} onClick={()=>tap(i)}/>)}</div></div>
+ {sequence.length?<><div className='ww-notes'>Round {sequence.length-1} / 4 {sequence.map((n,i)=><span key={i} style={{background:i<step?['#ff7693','#ffcf43','#a892ff'][n]:'#fff'}}>{i<step?n+1:'?'}</span>)}</div><button className='ww-btn ww-yellow' disabled={watch} onClick={()=>show(sequence,'Watch closely!')}>Watch again</button></>:<button className='ww-btn ww-yellow' onClick={()=>show([Math.floor(Math.random()*3),Math.floor(Math.random()*3)],'Watch closely!')}>Start the show!</button>}</>
+}
 function Ride({p,slide,back,rider,change}:{p:number,slide:boolean,back:()=>void,rider:number,change:()=>void}){
  const [time,setTime]=useState(0)
  const [look,setLook]=useState(0)
@@ -123,6 +201,8 @@ export function Game(props:GameControls){
  const [riderNext,setRiderNext]=useState<'park'|'slide'|'wheel'>('park')
  const [riderBack,setRiderBack]=useState<'pick'|'park'>('pick')
  const [money,setMoney]=useState(40)
+ const [lastBonus,setLastBonus]=useState<'river'|'fountain'>('river')
+ function bonus(game:'river'|'fountain'){setLastBonus(game);setMoney(m=>m+5);setScreen('bonus');ping(17)}
  const [toys,setToys]=useState<number[]>([])
  const [hits,setHits]=useState<number[]>([])
  const [open,setOpen]=useState<number[]>([])
@@ -145,16 +225,19 @@ export function Game(props:GameControls){
  const riding=screen==='slide'||screen==='wheel'
  const prize=toys[toys.length-1]??0
  return <main className='ww-root' style={{background:`linear-gradient(${t.sky} 0%,${t.sky} 50%,${t.sea} 62%,${t.deep})`}}>
- <header className='ww-header'><a href='#hub' aria-label='Home' className='circle'><svg viewBox='0 0 32 32' width='30' height='30'><path d='M3 15L16 4L29 15M7 13V28H13V19H19V28H25V13' fill='none' stroke='currentColor' strokeWidth='3.5' strokeLinecap='round' strokeLinejoin='round'/></svg></a><div className='ww-wallet'><span>$</span>${money}</div>{!riding&&screen!=='pop'&&screen!=='pairs'&&screen!=='bag'&&<button className='ww-wallet' onClick={()=>{setOrigin(screen);go('bag')}} aria-label={`My plushies, ${toys.length}`}><svg width='36' height='36' viewBox='-55 -54 110 132'><Toy id={2}/></svg>{toys.length}</button>}<div className='ww-space'/><SoundButton {...props}/></header>
+ <header className='ww-header'><a href='#hub' aria-label='Home' className='circle'><svg viewBox='0 0 32 32' width='30' height='30'><path d='M3 15L16 4L29 15M7 13V28H13V19H19V28H25V13' fill='none' stroke='currentColor' strokeWidth='3.5' strokeLinecap='round' strokeLinejoin='round'/></svg></a><div className='ww-wallet'><span>$</span>${money}</div>{!riding&&screen!=='pop'&&screen!=='pairs'&&screen!=='river'&&screen!=='fountain'&&screen!=='bag'&&<button className='ww-wallet' onClick={()=>{setOrigin(screen);go('bag')}} aria-label={`My plushies, ${toys.length}`}><svg width='36' height='36' viewBox='-55 -54 110 132'><Toy id={2}/></svg>{toys.length}</button>}<div className='ww-space'/><SoundButton {...props}/></header>
  {riding?<Ride p={p} rider={rider} slide={screen==='slide'} back={()=>go('park')} change={()=>chooseRider(screen==='slide'?'slide':'wheel')}/>:<>
  <div className={'ww-world '+(map?'':'ww-blur')}>
  <div className='ww-top'><h1>{screen==='pick'?'Water World':t.name}</h1><div className='ww-sub'>{screen==='pick'?'Pick a park to explore!':'Tap a ride or visit the games!'}</div></div>
- <div className='ww-map' key={p}><MapArt p={p} rider={rider}/>{screen==='park'&&<><button className='ww-pin' style={{left:'26%',top:'29%'}} onClick={()=>go('wheel')}>Sky Wheel<small>FREE</small></button><button className='ww-pin' style={{left:'72%',top:'35%'}} onClick={()=>go('slide')}>Super Slide<small>FREE</small></button><button className='ww-pin ww-gamepin' style={{left:'49%',top:'75%'}} onClick={()=>go('booth')}>Games<small>$5</small></button></>}</div>
- {screen==='pick'?<div className='ww-bottom'><div className='ww-row'><button aria-label='Previous park' className='ww-btn ww-arrow' onClick={()=>{setP((p+2)%3);ping()}}>‹</button><div className='ww-name'>{t.name}<div>{parks.map((park,i)=><i key={park.name} className={i===p?'ww-current':''}/>)}</div></div><button aria-label='Next park' className='ww-btn ww-arrow' onClick={()=>{setP((p+1)%3);ping()}}>›</button></div><button className='ww-btn ww-yellow ww-enter' onClick={()=>chooseRider('park')}>Pick your rider →</button></div>:screen==='park'?<div className='ww-row ww-bottom ww-parkBar'><button className='ww-btn' onClick={()=>go('pick')}>← Parks</button><button className='ww-btn ww-switch' onClick={()=>chooseRider('park')} aria-label={`Switch rider, now ${riders[rider].name}`}><svg width='40' height='40' viewBox='-66 -56 132 126'><Rider id={rider}/></svg>Switch rider</button><button className='ww-btn ww-yellow' onClick={()=>go('booth')}>Win a plush!</button></div>:null}
+ <div className='ww-map' key={p}><MapArt p={p} rider={rider}/>{screen==='park'&&<><button className='ww-pin' style={{left:'26%',top:'29%'}} onClick={()=>go('wheel')}>Sky Wheel<small>FREE</small></button><button className='ww-pin' style={{left:'72%',top:'35%'}} onClick={()=>go('slide')}>Super Slide<small>FREE</small></button><button className='ww-pin ww-gamepin' style={{left:'49%',top:'75%'}} onClick={()=>go('booth')}>Games<small>4 TO PLAY</small></button></>}</div>
+ {screen==='pick'?<div className='ww-bottom'><div className='ww-row'><button aria-label='Previous park' className='ww-btn ww-arrow' onClick={()=>{setP((p+2)%3);ping()}}>‹</button><div className='ww-name'>{t.name}<div>{parks.map((park,i)=><i key={park.name} className={i===p?'ww-current':''}/>)}</div></div><button aria-label='Next park' className='ww-btn ww-arrow' onClick={()=>{setP((p+1)%3);ping()}}>›</button></div><button className='ww-btn ww-yellow ww-enter' onClick={()=>chooseRider('park')}>Pick your rider →</button></div>:screen==='park'?<div className='ww-row ww-bottom ww-parkBar'><button className='ww-btn' onClick={()=>go('pick')}>← Parks</button><button className='ww-btn ww-switch' onClick={()=>chooseRider('park')} aria-label={`Switch rider, now ${riders[rider].name}`}><svg width='40' height='40' viewBox='-66 -56 132 126'><Rider id={rider}/></svg>Switch rider</button><button className='ww-btn ww-yellow' onClick={()=>go('booth')}>Play games!</button></div>:null}
  </div>
  {!map&&<div className='ww-overlay'><section className='ww-panel' aria-live='polite'>
  {screen==='riders'&&<><h2>Pick your rider!</h2><p>Tap a friend to {riderNext==='park'?'enter the park':riderNext==='slide'?'zoom down the slide':'ride the wheel'}!</p><div className='ww-riders'>{riders.map((person,i)=><button key={person.name} className='ww-riderCard' aria-pressed={rider===i} onClick={()=>{setRider(i);go(riderNext)}}><svg width='110' height='112' viewBox='-70 -61 140 136' aria-hidden='true'><ellipse cy='59' rx='58' ry='9' fill='#3889bd' opacity='.25'/><g className='ww-bob' style={{animationDelay:`-${i*.38}s`}}><Rider id={i} tilt={i%2?5:-5}/></g></svg><b>{person.name}</b></button>)}</div><button className='ww-btn' onClick={()=>go(riderBack)}>← Back</button></>}
- {screen==='booth'&&<><h2>Prize Pier</h2><p>{money>=5?'Play a game to win its giant plush!':'All spent! Your rides are still free.'}</p><div className='ww-choices'>{(['pop','pairs'] as const).map((s,i)=><button key={s} className='ww-choice' disabled={money<5} onClick={()=>play(s)}><svg viewBox='-65 -80 130 160' width='130' height='160'><Toy id={p*2+i}/></svg><b>{i?'Plush Pairs':'Balloon Pop'}</b><span>{i?'Find 4 matches':'Pop 6 balloons'}</span><strong>{money>=5?'Play • $5':'$5'}</strong></button>)}</div><button className='ww-btn' onClick={()=>go('park')}>← Back to park</button>{money<5&&<button className='ww-btn ww-yellow' onClick={()=>{setOrigin('booth');go('bag')}}>My plushies</button>}</>}
+ {screen==='booth'&&<><h2>Prize Pier</h2><p>Earn $5 in the pool or win a plush!</p><div className='ww-choices ww-pier'>{(['river','fountain'] as const).map((s,i)=><button key={s} className='ww-choice ww-poolChoice' onClick={()=>go(s)}><div className='ww-preview'><PoolScene p={p} rider={rider} river={!i} target={0} drop={.45} lit={1}/></div><b>{i?'Fountain Friends':'Star River'}</b><span>{i?'Copy the splashes':'Catch 6 stars'}</span><strong>Free • Earn $5</strong></button>)}{(['pop','pairs'] as const).map((s,i)=><button key={s} className='ww-choice' disabled={money<5} onClick={()=>play(s)}><svg viewBox='-65 -80 130 160' width='130' height='160'><Toy id={p*2+i}/></svg><b>{i?'Plush Pairs':'Balloon Pop'}</b><span>{i?'Find 4 matches':'Pop 6 balloons'}</span><strong>{money>=5?'Play • $5':'$5'}</strong></button>)}</div><button className='ww-btn' onClick={()=>go('park')}>← Back to park</button>{money<5&&<button className='ww-btn ww-yellow' onClick={()=>{setOrigin('booth');go('bag')}}>My plushies</button>}</>}
+ {screen==='river'&&<><RiverGame p={p} rider={rider} ping={ping} finish={()=>bonus('river')}/><button className='ww-btn' onClick={()=>go('booth')}>← Games</button></>}
+ {screen==='fountain'&&<><FountainGame p={p} rider={rider} ping={ping} finish={()=>bonus('fountain')}/><button className='ww-btn' onClick={()=>go('booth')}>← Games</button></>}
+ {screen==='bonus'&&<><h2>{lastBonus==='river'?'Star catcher!':'Splash superstar!'}</h2><div className='ww-prize'><svg width='330' height='250' viewBox='-150 -125 300 250'>{range(16).map(i=><path key={i} transform={`rotate(${i*22.5})`} d='M0 -98V-111' stroke={colors[i%6]} strokeWidth='7' strokeLinecap='round'/>)}<circle r='86' fill='#ffda46' stroke={ink} strokeWidth='4'/><circle r='75' fill='#ffed8e' stroke='#f2a42a' strokeWidth='5'/><Rider id={rider} y={-19} s={1.08}/><Star x={-74} y={-51} s={.72}/><Star x={74} y={-51} s={.72}/><rect x='-68' y='39' width='136' height='53' rx='24' fill='#fffbea' stroke={ink} strokeWidth='4'/><text y='78' fontSize='37' fontWeight='900' fill={ink} textAnchor='middle'>+$5</text></svg></div><p>You earned $5! Try a plush game at Prize Pier.</p><div className='ww-row'><button className='ww-btn' onClick={()=>go(lastBonus)}>Play again</button><button className='ww-btn ww-yellow' onClick={()=>go('booth')}>More games</button></div></>}
  {screen==='pop'&&<><h2>Balloon Pop</h2><p>Tap every balloon! • {hits.length} / 6</p><div className='ww-balloons'>{range(6).map(i=><button key={i} aria-label={`Pop balloon ${i+1}`} disabled={hits.includes(i)} style={{animationDelay:`-${i*.47}s`,animationDuration:`${2.1+i*.23}s`}} onClick={()=>{ping(hits.length*2);setHits([...hits,i]);if(hits.length===5)win(p*2)}}><svg viewBox='-53 -60 106 151' width='106' height='151'>{hits.includes(i)?<g className='ww-burst'>{range(8).map(j=><path key={j} transform={`rotate(${j*45})`} d='M0 -18V-42' stroke={colors[i]} strokeWidth='8' strokeLinecap='round'/>)}</g>:<><path d='M0 35Q-14 53 0 65T0 88' stroke={ink} strokeWidth='2' fill='none'/><path d='M0 33L-8 48H8Z' fill={colors[i]} stroke={ink} strokeWidth='3'/><ellipse cy='-6' rx='41' ry='47' fill={colors[i]} stroke={ink} strokeWidth='3'/><Face/><path d='M-26 -24Q-21 -35 -9 -37' stroke='white' strokeWidth='7' strokeLinecap='round' fill='none'/></>}</svg></button>)}</div></>}
  {screen==='pairs'&&<><h2>Plush Pairs</h2><p>Turn over two matching pals! • {hits.length/2} / 4</p><div className='ww-cards'>{deck.map((id,i)=><button key={i} aria-label={open.includes(i)||hits.includes(i)?names[id]:`Turn card ${i+1}`} className={hits.includes(i)?'ww-match':''} onClick={()=>flip(i)}>{open.includes(i)||hits.includes(i)?<svg width='110' height='155' viewBox='-55 -80 110 155'><Toy id={id}/></svg>:'?'}</button>)}</div></>}
  {screen==='won'&&<><h2>Big plush won!</h2><div className='ww-prize'><svg viewBox='-100 -90 200 180' width='330' height='300'>{range(20).map(i=><path key={i} transform={`rotate(${i*18})`} d='M0 -74V-82' stroke={colors[i%6]} strokeWidth='6' strokeLinecap='round'/>)}<Toy id={prize}/></svg></div><h3>{names[prize]}</h3><p>Added to your plush collection!</p><div className='ww-row'><button className='ww-btn' onClick={()=>go('park')}>Back to park</button><button className='ww-btn ww-yellow' onClick={()=>go('booth')}>More games</button></div></>}
