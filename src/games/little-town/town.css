@@ -93,3 +93,23 @@
  .lt .lt-row{padding:2px 1px}
  .lt .lt-notice{bottom:auto;top:6px}
 }
+.lt .lt-Control{background:#ffe07e;color:#563416}
+.lt .lt-Exit{background:#ffe0d5;color:#9b3520}
+.lt-wallet{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:750;margin:6px auto}
+.lt-wallet svg{color:#ba6708;width:25px;height:25px}
+.lt-stock,.lt-places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.lt-stock button,.lt-places button{border:2px solid #cae3d9;background:white;border-radius:16px;display:flex;flex-direction:column;font-weight:bold;min-height:65px;padding:8px 2px;gap:3px}
+.lt-stock button:disabled{opacity:.38}
+.lt-stock svg{width:38px;height:38px;color:#c15349}
+.lt-stock button:nth-child(3n+2) svg{color:#137c78}
+.lt-stock button:nth-child(3n) svg{color:#7152b9}
+.lt-places button{font-size:13px;overflow-wrap:anywhere}
+.lt-places img{width:62px;height:56px;object-fit:contain}
+.lt-chalk{font-size:34px;background:#175c53;color:white;border:6px solid #eaa968;border-radius:12px;padding:20px;text-align:center}
+.lt-content[data-panel=Visit] .lt-btn,.lt-content[data-panel=Play] .lt-btn{padding:4px 7px;min-width:62px}
+.lt .lt-hero{display:flex;gap:6px;align-items:center;justify-content:center;font-weight:700}
+.lt-hero svg{width:19px;color:#b66810;flex:none}
+.lt-hero span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.lt-drawer>.lt-Exit{border-radius:15px;padding:8px 6px;flex-direction:column;min-width:62px;font-size:14px}
+.lt .lt-release .lt-btn{width:auto;height:auto;border-radius:16px;background:#ffe07e;padding:9px 12px;font-size:14px}
+.lt-places button{min-height:112px}

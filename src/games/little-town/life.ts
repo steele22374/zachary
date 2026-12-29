@@ -516,6 +516,23 @@ export function createLife(scene:T.Scene){
   const meetings=new Map<number,Actor>()
   const trips=new Map<string,Trip>()
   let clock=0
+  let player:string|null=null
+  let outside=false
+  function control(id:string|null){
+    if(id===player)return
+    if(player)trips.delete(player)
+    player=id
+    outside=false
+    if(id){trips.delete(id);const model=people.get(id);if(model)model.userData.inside=null}
+    assignStops(city,actors,trips)
+  }
+  function leave(){
+    outside=true
+    if(player){
+      const model=people.get(player)
+      if(model)model.userData.inside=null
+    }
+  }
   let residents:Actor[]=[]
   let city:City
   let previousLayout=''
@@ -588,18 +605,30 @@ export function createLife(scene:T.Scene){
     const spot=city.paths.search(start).visits.find(n=>dist(n,destination)===distance)
     if(spot===undefined||distance>2)return false
     const route=city.paths.path(start,spot)
+    if(id===player)outside=false
     const action=destination===a.p.home?'home':tile.name||tile.kind
-    const visit:Plan[number]={route,spot,time:0,action,icon:'heart',walkTime:Math.max(.35,(route.length-1)/1.55)}
+    const visit:Plan[number]={route,spot,time:0,action,icon:'heart',walkTime:Math.max(.35,(route.length-1)/(player===id?2.7:1.55))}
     trips.set(id,{destination,visit,start:clock,origin:a.model.position.clone(),returning:false})
     assignStops(city,actors,trips)
     return true
   }
   function journey(a:Actor,hour:number){
     const usual=currentVisit(a.plan,hour,a.seed)
-    const trip=trips.get(a.p.id)
+    let trip=trips.get(a.p.id)
+    if(!trip&&player===a.p.id){
+      // A player can wait indefinitely, even across the next day's schedule.
+      const {x,z}=a.model.position
+      const spot=a.model.userData.activity&&city.walks.length
+        ?city.nearest(Math.round(z)*size+Math.round(x),city.walks)
+        :usual.visit.route[Math.round(usual.step)]
+      const visit:Plan[number]={spot,route:[spot],walkTime:.1,time:0,action:'Ready',icon:'heart'}
+      trip={destination:spot,visit,start:clock-1,origin:a.model.position.clone(),returning:false}
+      trips.set(a.p.id,trip)
+      assignStops(city,actors,trips)
+    }
     if(!trip)return usual
     const elapsed=clock-trip.start
-    if(elapsed>=trip.visit.walkTime+(trip.returning?0:45)){
+    if(player!==a.p.id&&elapsed>=trip.visit.walkTime+(trip.returning?0:45)){
       if(usual.visit.spot===trip.visit.spot){
         if(!usual.walking){trips.delete(a.p.id);return usual}
       }else{
@@ -632,10 +661,10 @@ export function createLife(scene:T.Scene){
       const trip=trips.get(a.p.id)
       const directed=trip&&!trip.returning
       const door=directed?trip.destination:a.p.home
-      const inside=!walking&&(directed||visit.icon==='moon'||visit.action==='Eating at home')&&
+      const inside=!(outside&&a.p.id===player)&&!walking&&(directed||visit.icon==='moon'||visit.action==='Eating at home')&&
         buildings.some(k=>k===city.tiles[door]?.kind)
       model.userData.inside=inside?door:null
-      model.visible=!inside||following===a.p.id
+      model.visible=!inside||following===a.p.id||player===a.p.id
       if(buddy)buddy.visible=model.visible
       const sleep=!walking&&visit.icon==='moon'
       const lane=(seed%2?.398:-.398)
@@ -644,7 +673,7 @@ export function createLife(scene:T.Scene){
       const wave=!sleep&&!walking&&t%7<(a.p.personality==='Shy'?.4:1.8)
       const dance=!walking&&!sleep&&(visit.icon==='notes'||a.p.personality==='Silly')
       const seeking=visit.icon==='treat'?'Hungry · '+visit.action.replace(/^Eating(?: · | at )/,''):visit.icon==='moon'?'Sleepy · Going home':'Walking · '+visit.action
-      model.userData.activity=directed?(walking?(visit.action==='home'?'Going home':'Going to '+visit.action):'At '+visit.action):walking?seeking:visit.action
+      model.userData.activity=player===a.p.id&&!walking&&(visit.action==='Ready'||outside)?'Tap a place to go':directed?(walking?(visit.action==='home'?'Going home':'Going to '+visit.action):'At '+visit.action):walking?seeking:visit.action
       model.position.set(spot.x,spot.y+(walking?.026*Math.abs(bounce):dance?.055*Math.abs(bounce):0),spot.z)
       if(trip&&walking)model.position.lerp(trip.origin,Math.max(0,1-(clock-trip.start)/.35))
       model.rotation.y=walking?spot.yaw:sleep?.55:.62+.44*Math.sin(t*1.33)
@@ -695,5 +724,5 @@ export function createLife(scene:T.Scene){
     thoughts.forEach(mat=>{mat.map?.dispose();mat.dispose()})
     thoughts.clear();meetings.clear();residents=[];cars=[];previousLayout=''
   }
-  return {sync,update,people,send,dispose}
+  return {sync,update,people,send,control,leave,dispose}
 }
