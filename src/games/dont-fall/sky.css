@@ -70,6 +70,37 @@ svg.df-cover {width:100%;height:100%;display:block;object-fit:cover;overflow:hid
 .df-choice small {display:block;margin-top:5px;font:600 15px/1.1 'Fredoka Variable',sans-serif}
 .df-match,.df-race {display:flex;flex:1;flex-direction:column;min-height:0;position:relative}
 .df-race {isolation:isolate}
+.df-duel {background:#201d56;overflow:hidden}
+.df-duel-title {text-align:center;padding:6px 3px;color:#ffea7e;font:400 clamp(17px,4vw,24px)/1.15 'Lilita One',sans-serif;text-shadow:0 2px #0c123b}
+.df-lanes {display:flex;gap:4px;flex:1;min-height:0}
+.df-lane {flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:6px 0 12px;box-shadow:inset 0 4px #ff6b8b}
+.df-lane1 {box-shadow:inset 0 4px #63edff}
+.df-lane .df-racer {flex:0 0 auto;width:min(96%,340px);margin:4px auto 2px;padding:3px 6px;border-width:2px}
+.df-lane .df-racer>div {font-size:clamp(12px,3vw,18px)}
+.df-lane .df-racer>svg {width:clamp(24px,6vw,40px);height:36px}
+.df-lane .df-guide {font-size:6cqw}
+.df-lane .df-guide small {font-size:5.2cqw}
+.df-lane .df-tip {font-size:7cqw}
+.df-lane .df-banner {font-size:8cqw}
+.df-jump {width:min(90%,260px);margin:6px auto 0;border:3px solid #201d56;border-radius:24px;background:#ff7796;color:#201d56;box-shadow:0 5px #201d56,inset 0 4px #ffffff70;padding:10px 2px;font:400 clamp(21px,5vw,30px)/1 'Lilita One',sans-serif;touch-action:none}
+.df-lane1 .df-jump {background:#75efff}
+.df-jump small {font-size:.68em;border:2px solid #201d5677;border-radius:8px;padding:1px 5px;vertical-align:middle}
+.df-jump:disabled {filter:saturate(.55);transform:translateY(3px);box-shadow:0 2px #201d56}
+.df-countdown {position:absolute;z-index:2;top:32%;left:50%;transform:translate(-50%,-50%);pointer-events:none;background:#262053e8;border:4px solid white;color:#ffe14b;border-radius:50px;padding:10px 30px;font:400 clamp(48px,11vw,90px)/1 'Lilita One',sans-serif;text-shadow:0 4px #af4b4b}
+@media(max-width:360px){.df-lane .df-racer>svg {display:none}.df-lane .df-racer>div {font-size:12px}}
+@media(max-height:520px) and (orientation:landscape){
+ .df-duel-title {font-size:15px;padding:3px}
+ .df-lane {padding:4px 0 7px;position:relative}
+ .df-lane .df-racer {position:absolute;top:5px;left:2%;width:32%;z-index:1;pointer-events:none}
+ .df-lane .df-racer>svg {display:none}
+ .df-lane .df-racer>div {font-size:12px;grid-template-columns:1fr;gap:1px}
+ .df-lane .df-jump {position:absolute;bottom:10px;right:2%;width:28%;font-size:18px;padding:10px 0}
+ .df-lane .df-jump small {display:none}
+ .df-duel .df-sheet>svg {display:none}
+ .df-duel .df-sheet p {margin:6px;font-size:15px}
+ .df-duel .df-sheet h2 {font-size:27px}
+ .df-duel .df-sheet button {padding:6px;font-size:19px}
+}
 .df-race .df-overlay {z-index:3}
 .df-race .df-sheet {max-height:95%;overflow:auto}
 .df-scoreboard {display:flex;gap:8px;width:min(97%,540px);margin:8px auto;flex-shrink:0}
