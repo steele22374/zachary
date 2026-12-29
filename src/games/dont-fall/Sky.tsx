@@ -13,22 +13,22 @@ export function Star({size=1}:{size?:number}){
     <path d="M-5 -3L-2 -4L0 -9" fill="none" stroke="#fffcc0" strokeWidth="3" strokeLinecap="round"/>
   </g>
 }
-export function Bot({flying=false}:{flying?:boolean}){
+export function Bot({flying=false,blue=false}:{flying?:boolean,blue?:boolean}){
   return <g stroke={ink} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round">
     {flying&&<path d="M-10 -3 Q-11 11 -6 17 L0 8 L6 22 Q13 6 10 -3" fill="#ff9527" stroke="#fff089"/>}
-    <path d="M-9 -19 Q-28 -24 -39 -13 L-32 -13 L-34 -7 Q-24 -16 -7 -11" fill="#ff4357"/>
-    <rect x="-12" y="-21" width="24" height="17" rx="6" fill="#fafaff"/>
+    <path d="M-9 -19 Q-28 -24 -39 -13 L-32 -13 L-34 -7 Q-24 -16 -7 -11" fill={blue?'#428aff':'#ff4357'}/>
+    <rect x="-12" y="-21" width="24" height="17" rx="6" fill={blue?'#79eaff':'#fafaff'}/>
     <path d="M-4 -13 H4 L0 -8Z" fill="#ff7553" strokeWidth="1"/>
     {[-1,1].map(d=><g key={d} transform={'scale('+d+' 1)'}>
       <rect x="3" y={flying?-10:-7} width="12" height="7" rx="3" fill="#ffb023"/>
       <circle cx={flying?20:15} cy={flying?-23:-12} r="5" fill="#ffc02b"/>
     </g>)}
     <path d="M0 -37 L5 -49" fill="none"/>
-    <circle cx="5" cy="-49" r="4.3" fill="#fe5362"/>
-    <rect x="-20" y="-41" width="40" height="25" rx="10" fill="#faffff"/>
+    <circle cx="5" cy="-49" r="4.3" fill={blue?'#58dcff':'#fe5362'}/>
+    <rect x="-20" y="-41" width="40" height="25" rx="10" fill={blue?'#9ceaff':'#faffff'}/>
     <rect x="-14" y="-36" width="30" height="16" rx="7" fill="#22295d" strokeWidth="1.5"/>
     <path d="M-6 -30 V-26 M7 -30 V-26" stroke="#69ffff" strokeWidth="4"/>
-    <path d="M-12 -16 Q0 -12 13 -16" fill="none" stroke="#ff5252" strokeWidth="4"/>
+    <path d="M-12 -16 Q0 -12 13 -16" fill="none" stroke={blue?'#428aff':'#ff5252'} strokeWidth="4"/>
   </g>
 }
 
@@ -96,7 +96,7 @@ function Platform({n,s}:{n:number,s:State}){
     </g>}
   </g>
 }
-export function Tower({s,fall}:{s:State,fall:number}){
+export function Tower({s,fall,blue=false}:{s:State,fall:number,blue?:boolean}){
   const low=Math.max(0,s.level-2)
   const y=500+s.camera-s.y
   return <>
@@ -115,7 +115,7 @@ export function Tower({s,fall}:{s:State,fall:number}){
     </g>}
     {s.mode==='jump'&&[1,2,3,4].map(i=><circle key={i} cx={s.x+Math.sin(s.time*12+i)*5} cy={y+i*7} r={9-i} fill={['#fff5c0','#ffaa40','#ff4774','#a46dff','#50eeff'][i]} opacity={1-i*.18}/>)}
     <g transform={'translate('+s.x+' '+(y+fall*fall*240)+') rotate('+(fall?fall*280:s.mode==='jump'?Math.sign(s.aim-s.x)*10:0)+')'}>
-      <g transform={'scale(1 '+(s.mode==='ready'?1+.026*Math.sin(s.time*6):1)+')'}><Bot flying={s.mode==='jump'}/></g>
+      <g transform={'scale(1 '+(s.mode==='ready'?1+.026*Math.sin(s.time*6):1)+')'}><Bot flying={s.mode==='jump'} blue={blue}/> </g>
     </g>
   </>
 }

@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react'
 import type {GameControls} from '../../shared/types'
 import {SoundButton} from '../../shared/SoundButton'
+import {Multiplayer} from '../../shared/Multiplayer'
+import {Race,initialRace} from './Race'
 import {Icon} from '../../shared/Icons'
 import {chime,note,rumble} from '../../shared/audio'
 import {deviceName} from '../../shared/Device'
@@ -16,7 +18,12 @@ export function Cover(){
     <path d="M0 165L112 127L52 200H0ZM190 200L295 95L320 120V200Z" fill="#522bb7"/>
     <path d="M0 184H99M238 157H320" stroke="#161947" strokeWidth="25"/>
     <path d="M0 175H99M238 148H320" stroke="#65ffd3" strokeWidth="10"/>
-    <g transform="translate(164 145) rotate(15) scale(2.25)"><Bot flying/></g>
+    <g transform="translate(115 158) rotate(-12) scale(1.72)"><Bot flying/></g>
+    <g transform="translate(205 119) rotate(14) scale(1.72)"><Bot flying blue/></g>
+    <g transform="translate(281 140)" stroke="#191c4f" strokeWidth="3" strokeLinejoin="round">
+      <path d="M0 4V-65"/><path d="M0 -65H32L24 -52L32 -39H0Z" fill="#ffda33"/>
+      <path d="M5 -61H13V-53H5ZM13 -53H21V-45H13Z" fill="#191c4f" stroke="none"/>
+    </g>
     <g transform="translate(246 58) scale(1.4)"><Star/></g>
     <g transform="translate(50 103)"><Star/></g>
   </svg>
@@ -32,6 +39,29 @@ function load(key:string){
   try{return restore(localStorage.getItem(key))}catch{return restore(null)}
 }
 export function Game(controls:GameControls){
+  const [mode,setMode]=useState<'menu'|'solo'|'race'>('menu')
+  const menu=()=>setMode('menu')
+  if(mode==='solo')return <Solo {...controls} menu={menu}/>
+  return <main className="df-game df-select">
+    <header>
+      <a href="#hub" aria-label="Home" className="circle"><Icon name="home"/></a>
+      <h1>Don’t Fall</h1>
+      {mode==='race'&&<button className="df-modes" onClick={menu}>Modes</button>}
+      <SoundButton {...controls}/>
+    </header>
+    {mode==='menu'?<div className="df-choose">
+      <div className="df-sheet df-choice">
+        <div className="df-picture"><Cover/></div>
+        <h2>How will you climb?</h2>
+        <button onClick={()=>setMode('solo')}>Solo<small>Collect stars on your climb</small></button>
+        <button onClick={()=>setMode('race')}>Two Players<small>Race to the top · Online or together</small></button>
+      </div>
+    </div>:<div className="df-match">
+      <Multiplayer initial={initialRace}>{({state,side,turn,busy,play})=><Race state={state} side={side} turn={turn} busy={busy} play={(next,nextTurn)=>{void play(next,nextTurn)}} menu={menu}/>}</Multiplayer>
+    </div>}
+  </main>
+}
+function Solo({menu,...controls}:GameControls&{menu:()=>void}){
   const [key]=useState(()=>'dont-fall-v1-'+deviceName())
   const [s]=useState(()=>begin(load(key)))
   const [,draw]=useState(0)
@@ -195,6 +225,7 @@ export function Game(controls:GameControls){
         {!won&&<><button onClick={e=>{e.currentTarget.blur();pause(false)}}>Resume</button>
           <button onClick={e=>{e.currentTarget.blur();reset()}}>Retry from {checkpoint(s.level)?'flag '+checkpoint(s.level)/5:'start'}</button></>}
         {(won||s.level>=5)&&<button onClick={e=>{e.currentTarget.blur();reset(true)}}>{won?'Climb again':'Start over'}</button>}
+        <button onClick={menu}>Choose mode</button>
       </div>
     </section>}
   </main>

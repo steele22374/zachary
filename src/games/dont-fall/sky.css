@@ -59,4 +59,43 @@ svg.df-cover {width:100%;height:100%;display:block;object-fit:cover;overflow:hid
  .df-sheet {padding:12px}
 }
 @media(prefers-reduced-motion:reduce){.df-tip,.df-banner {animation:none}}
+.df-select {background:linear-gradient(#3849bb,#37b9ed 64%,#ffe4aa)}
+.df-select>header {position:relative;z-index:4;flex-shrink:0}
+.df-select .df-modes {color:#231a53;background:#ffdf57;border:2px solid #24194b;border-radius:20px;padding:7px 13px;font-weight:750;box-shadow:0 3px #24194b}
+.df-choose {flex:1;min-height:0;display:grid;place-items:center;padding:12px;overflow:auto}
+.df-choice {padding:12px 16px 18px;width:min(91vw,390px);max-height:none}
+.df-picture {aspect-ratio:320/200;overflow:hidden;border:3px solid #24194b;border-radius:17px;margin-bottom:15px}
+.df-choice h2 {font-size:clamp(25px,6vw,33px)}
+.df-choice button {font-size:25px}
+.df-choice small {display:block;margin-top:5px;font:600 15px/1.1 'Fredoka Variable',sans-serif}
+.df-match,.df-race {display:flex;flex:1;flex-direction:column;min-height:0;position:relative}
+.df-race {isolation:isolate}
+.df-race .df-overlay {z-index:3}
+.df-race .df-sheet {max-height:95%;overflow:auto}
+.df-scoreboard {display:flex;gap:8px;width:min(97%,540px);margin:8px auto;flex-shrink:0}
+.df-racer {display:flex;align-items:center;gap:3px;flex:1;min-width:0;padding:4px 8px 4px 3px;border:3px solid #ffffff61;border-radius:17px;background:#262458dd;box-shadow:0 3px #16194255}
+.df-racer.df-active {border-color:#ffe569;background:#252053;box-shadow:0 0 12px #ffeb7688}
+.df-racer>svg {width:clamp(29px,8vw,42px);height:40px}
+.df-racer>div {flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;font-size:clamp(12px,3.7vw,18px);white-space:nowrap}
+.df-racer b {color:#ff9bac}
+.df-racer1 b {color:#8cf1ff}
+.df-racer span {font-size:.86em}
+.df-racer .df-line {display:flex;grid-column:1/-1;height:9px;margin:2px 0;background:#0e1539;border:1px solid #ffffff49}
+.df-racer0 .df-line i {background:#ff607f}
+.df-racer1 .df-line i {background:#4ce6ff}
+.df-race-label {position:absolute;top:2%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#1d2054df;border:2px solid #ffffff75;border-radius:18px;padding:1.8cqw 5cqw;text-align:center;font:400 6.4cqw/1.1 'Lilita One',sans-serif}
+.df-race-label small {display:block;font:600 3.9cqw/1.3 'Fredoka Variable',sans-serif;color:#ffeb7a}
+.df-raceboard[aria-disabled=true] {cursor:default}
+.df-raceboard:focus-visible {outline:3px solid #ffe569;outline-offset:-3px}
+@media(max-width:360px){.df-racer {padding-right:4px}.df-racer>svg {width:24px}.df-scoreboard {gap:4px}.df-racer>div {font-size:11px}}
+@media(max-height:620px){.df-picture {max-height:23dvh;aspect-ratio:auto}.df-choice .df-cover {height:23dvh;object-fit:cover}.df-choice {padding:9px 13px 14px}.df-choice button {padding:6px;font-size:21px}.df-choice h2 {font-size:26px}}
+@media(max-height:520px) and (orientation:landscape){
+ .df-select {padding-left:67px}
+ .df-select>header {position:absolute;z-index:4}
+ .df-select .df-modes {font-size:13px;padding:7px 4px}
+ .df-scoreboard {position:absolute;left:1%;top:3%;width:calc(47% - 32.3dvh);min-width:90px;flex-direction:column;z-index:1;pointer-events:none}
+ .df-racer>svg {display:none}.df-racer {padding:6px}.df-racer>div {font-size:12px;grid-template-columns:1fr}.df-racer span {font-size:12px}
+ .df-choice {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7px;width:min(90%,600px)}
+ .df-picture {grid-row:1/4;margin:0;max-height:none;aspect-ratio:320/200}.df-choice .df-cover {height:100%}.df-choice button {margin:0 0 5px}.df-choice small {font-size:12px}
+}
 
