@@ -445,7 +445,7 @@ function resident(p:Person,city:City){
   if(buddy)buddy.userData.person=p.id
   const seed=hash(p.id)
   const limb=(name:string)=>model.getObjectByName(name)!
-  return {model,buddy,p,seed,stops:new Map() as Stops,signature:JSON.stringify(p),plan:schedule(city,p,seed),
+  return {model,buddy,p,seed,stops:new Map() as Stops,petStops:new Map() as Stops,signature:JSON.stringify(p),plan:schedule(city,p,seed),
     head:limb('head'),arms:[limb('arm-1'),limb('arm1')],legs:[limb('leg-1'),limb('leg1')],
     bubble:null as T.Sprite|null}
 }
@@ -457,19 +457,32 @@ function assignStops(city:City,actors:Map<string,Actor>){
   const guests=new Map<number,Actor[]>()
   for(const a of actors.values()){
     a.stops.clear()
+    a.petStops.clear()
     for(const n of new Set(a.plan.map(v=>v.spot))){
       if(!guests.has(n))guests.set(n,[])
       guests.get(n)!.push(a)
     }
   }
   for(const [n,list] of guests){
-    const vertical=city.walks.includes(n+size)||city.walks.includes(n-size)
-    const side=city.tiles[n]?.kind==='Road'?.398:.19
+    const kind=city.tiles[n]?.kind
+    const street=(k:number)=>city.streets.includes(k)
+    const north=street(n-size),south=street(n+size)
+    const west=X(n)>0&&street(n-1),east=X(n)<size-1&&street(n+1)
+    const vertical=north||south
+    const junction=kind==='Road'&&vertical&&(east||west)
+    const side=kind==='Road'?.425:kind==='Bridge'?.32:.15
     list.sort((a,b)=>a.seed-b.seed).forEach((a,i)=>{
+      // Stand in single file along the curb. At crossings only the four
+      // corners are pavement, so continue onto the adjoining sidewalk.
       const offset=side*(i%2?1:-1)
       const count=Math.ceil((list.length-i%2)/2)
-      const drift=(Math.floor(i/2)-(count-1)*.5)*Math.min(.32,1.52/count)
-      a.stops.set(n,vertical?{x:offset,z:drift}:{x:drift,z:offset})
+      const drift=(Math.floor(i/2)-(count-1)*.5)*Math.min(.48,.68/count)
+      const direction=south&&(!north||i%4<2)?1:-1
+      const along=junction?direction*side:drift
+      const companion=junction?direction*.66:along+(along>0?-.24:.24)
+      const place=(d:number)=>vertical?{x:offset,z:d}:{x:d,z:offset}
+      a.stops.set(n,place(along))
+      a.petStops.set(n,place(companion))
     })
   }
 }
@@ -587,10 +600,18 @@ export function createLife(scene:T.Scene){
         arms[i].rotation.z=wave&&i?2.25+.3*Math.sin(t*14):dance?side*(1+.4*bounce):0
       }
       if(buddy){
+        const end=visit.route.length-1
         const trail=at(visit.route,step-.29,lane,city,a.stops)
+        if(step<.29||end-step<.4){
+          const start=step<.29&&end>0
+          const rest=at(visit.route,start?0:end,lane,city,a.petStops)
+          const blend=start?1-step/.29:1-(end-step)/.4
+          trail.x+=(rest.x-trail.x)*blend
+          trail.z+=(rest.z-trail.z)*blend
+          trail.y+=(rest.y-trail.y)*blend
+        }
         buddy.position.set(trail.x,trail.y+.019*Math.abs(Math.cos(t*15)),trail.z)
         buddy.rotation.y=walking?trail.yaw:model.rotation.y-.4
-        if(!walking||step<.29)buddy.position.x+=.23*(seed%2?1:-1)
       }
       bubble(a,visit.icon,t,t%17<3.4||walking&&['treat','moon'].includes(visit.icon))
       // Neighbors at the same stop greet one another in little pairs.
