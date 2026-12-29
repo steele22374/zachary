@@ -68,3 +68,28 @@
  .lt-swatches{grid-template-rows:1fr}
  .lt-notice{bottom:5px;font-size:13px}
 }
+.lt .lt-levels{left:10px;top:52%;transform:translateY(-50%);flex-direction:column;gap:5px;padding:5px;background:#fffbeced;box-shadow:0 3px 12px #1d34432b;border-radius:19px}
+.lt .lt-levels button{min-height:44px;width:54px;border-radius:14px;background:#e1ede6;font-size:18px}
+.lt .lt-levels svg{width:18px;color:inherit}
+.lt .lt-levels [data-on=true]{background:#096c5e;color:white}
+.lt-row .lt-option,.lt-content:is([data-panel="Dress"],[data-panel="Paint"],[data-panel="Room"]) .lt-row button{min-width:68px;min-height:58px;padding:5px 9px;flex-direction:column;font-size:14px;gap:3px}
+.lt .lt-option img{width:44px;height:44px;object-fit:contain}
+.lt .lt-option svg{width:32px;height:32px}
+.lt-Pet{color:#a43a63}
+.lt-content[data-panel="Dress"] .lt-row:first-child button{min-width:62px}
+@media(min-width:760px) and (min-height:560px){
+ .lt .lt-option img{width:58px;height:58px}
+ .lt .lt-content .lt-row button{min-width:76px;font-size:15px;min-height:65px}
+ .lt .lt-content[data-panel="Dress"] .lt-row:first-child{flex-wrap:wrap;overflow:visible;gap:6px}
+ .lt .lt-content[data-panel="Dress"] .lt-row:first-child button{min-width:60px;padding:4px 6px}
+ .lt .lt-levels{left:20px}
+ .lt .lt-levels button{width:66px;min-height:51px}
+}
+@media(max-height:535px){
+ .lt .lt-levels{flex-direction:row;top:auto;bottom:6px;left:6px;transform:none}
+ .lt .lt-levels button{min-height:36px;width:42px}
+ .lt .lt-content:is([data-panel="Dress"],[data-panel="Paint"],[data-panel="Room"]) .lt-row button{min-height:39px;padding:3px 6px;flex-direction:row}
+ .lt .lt-option img,.lt .lt-option svg{width:31px;height:31px}
+ .lt .lt-row{padding:2px 1px}
+ .lt .lt-notice{bottom:auto;top:6px}
+}

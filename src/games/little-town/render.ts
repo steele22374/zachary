@@ -1,8 +1,8 @@
 import {express} from './express'
 import * as T from 'three'
-import { model,roomModel } from './models'
-import { createLife,personModel } from './life'
-import { makeTile,type Kind,daySeconds,key,size,water,type World,type Tile } from './town'
+import { model,roomModel,furnitureIcon } from './models'
+import { animal,createLife,personModel } from './life'
+import { newPerson,roomAt,makeTile,type Kind,daySeconds,key,size,water,type World,type Tile } from './town'
 
 type Mode='town'|'room'|'closet'
 type Weather='sun'|'rain'|'snow'
@@ -152,7 +152,7 @@ function ocean(){
 
 function marker(color:string){
   const g=new T.Group()
-  const mat=new T.MeshBasicMaterial({color,depthTest:false,transparent:true,opacity:.96})
+  const mat=new T.MeshBasicMaterial({color,depthTest:true,depthWrite:false,transparent:true,opacity:.96})
   const geom=new T.BoxGeometry()
   for(const x of [-1,1])for(const z of [-1,1])for(const vertical of [false,true]){
     const m=new T.Mesh(geom,mat)
@@ -210,6 +210,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   const districts=new Map<number,{stamp:string,group:ReturnType<typeof district>}>()
   let world:World={tiles:{},people:{}},mode:Mode='town',room=-1,who='',following:string|null=null,selection:number|null=null
   let roadMode=false,previewTile:Tile|null=null,previewIndex=-1
+  let level=1
   let staged:T.Group|undefined
   const mid=new T.Vector3(16,0,15),goal=mid.clone()
   let span=9,goalSpan=span,angle=.52,goalAngle=angle,tilt=.77
@@ -284,8 +285,18 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     plinth.visible=mode==='closet'
     stage.background=stageFill.set(mode==='closet'?'#bfeefa':'#9dccdd')
     const tile=previewTile??world.tiles[room]
-    if(mode==='room'&&tile)staged=roomModel(tile)
-    if(mode==='closet'&&world.people[who])staged=personModel(world.people[who])
+    if(mode==='room'&&tile)staged=roomModel({...tile,...roomAt(tile,level)},level===0)
+    if(mode==='closet'&&world.people[who]){
+      const p=world.people[who]
+      staged=personModel(p)
+      if(p.pet){
+        const friend=animal(p.pet)
+        friend.position.set(.204,0,.092)
+        friend.rotation.y=-.25
+        friend.scale.setScalar(1.22)
+        staged.add(friend)
+      }
+    }
     if(staged)stage.add(staged)
   }
   function sync(w:World){
@@ -301,8 +312,9 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     if(mode!=='town')refreshStage()
   }
   let saved={goal:goal.clone(),span,angle}
-  function view(next:Mode,n:number,id?:string){
-    if(mode===next&&room===n&&who===(id||''))return
+  function view(next:Mode,n:number,id?:string,floor=1){
+    if(mode===next&&room===n&&who===(id||'')&&level===floor)return
+    level=floor
     if(mode==='town')saved={goal:goal.clone(),span:goalSpan,angle:goalAngle}
     clearStage()
     previewIndex=-1;previewTile=null
@@ -370,7 +382,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   }
   function follow(id:string|null){
     if(id===null){stopFollow();return}
-    following=id
+    lastActivity='';following=id
     goalSpan=2.65
   }
   function focus(n:number){
@@ -687,10 +699,25 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
 
 // The catalogue is photographed with the actual pieces. Its single small
 // context is shared between buttons; no render loop or per-card canvas.
-const pictures=new Map<Kind,string>()
+const pictures=new Map<string,string>()
 let booth:T.WebGLRenderer|undefined
 export function thumbnail(kind:Kind):string{
-  const cached=pictures.get(kind)
+  return photograph(kind,()=>model(makeTile(kind,kind.length%8),5))
+}
+export function propIcon(k:Tile['items'][string]['kind']){
+  return photograph('item-'+k,()=>furnitureIcon(k))
+}
+export function lookIcon(part:string,i:number){
+  return photograph('look-'+part+i,()=>personModel({...newPerson(0,0),hatStyle:0,[part]:i}),true)
+}
+export function petIcon(k:number){
+  return photograph('pet-'+k,()=>animal(k),true)
+}
+export function styleIcon(style:number,decor:number){
+  return photograph('house-'+style+'-'+decor,()=>model({...makeTile('House'),style,decor},0))
+}
+function photograph(key:string,make:()=>T.Group,temporary=false){
+  const cached=pictures.get(key)
   if(cached)return cached
   if(!booth){
     booth=new T.WebGLRenderer({alpha:true,antialias:true})
@@ -699,7 +726,7 @@ export function thumbnail(kind:Kind):string{
   const scene=new T.Scene()
   const light=new T.DirectionalLight(0xfff4d7,2.35)
   light.position.set(-3,5,5)
-  const obj=model(makeTile(kind,kind.length%8),5)
+  const obj=make()
   scene.add(obj,light,new T.HemisphereLight(0xfffdfa,0xffe5cf,1.93))
   const box=new T.Box3().setFromObject(obj)
   const target=box.getCenter(new T.Vector3())
@@ -712,6 +739,7 @@ export function thumbnail(kind:Kind):string{
   camera.updateProjectionMatrix()
   booth.render(scene,camera)
   const image=booth.domElement.toDataURL()
-  pictures.set(kind,image)
+  if(temporary)release(obj)
+  pictures.set(key,image)
   return image
 }

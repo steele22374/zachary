@@ -65,3 +65,29 @@ test('a resident cannot cross a missing bridge on disconnected roads',()=>{
   assert.ok(crossed)
   life.dispose()
 })
+
+test('hunger follows the nearest connected food and tired neighbors go home',()=>{
+  const life=createLife(new Scene())
+  const w={people:{p0:newPerson(0,key(10,11))},tiles:{
+    [key(10,10)]:makeTile('Road'),[key(11,10)]:makeTile('Road'),[key(12,10)]:makeTile('Road'),
+    [key(10,11)]:makeTile('House'),[key(12,11)]:makeTile('Cafe'),[key(10,8)]:makeTile('Bakery'),
+  }}
+  function activities(){
+    life.sync(w)
+    const seen=new Set<string>()
+    for(let t=0;t<daySeconds;t+=.25){
+      life.update(t,24*t/daySeconds)
+      const a=life.people.get('p0')!
+      seen.add(a.userData.activity)
+      if(a.userData.activity==='Sweet dreams')assert.ok(Math.abs(a.position.x-10)<.6)
+    }
+    return seen
+  }
+  const seen=activities()
+  assert.ok(seen.has('Hungry · Cafe')&&seen.has('Eating · Cafe'))
+  assert.ok(seen.has('Sleepy · Going home')&&seen.has('Sweet dreams'))
+  assert.ok(!seen.has('Eating · Bakery'))
+  w.tiles[key(12,11)]=makeTile('Park')
+  assert.ok(activities().has('Eating at home'))
+  life.dispose()
+})

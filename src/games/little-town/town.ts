@@ -4,7 +4,8 @@ export const scenery=['Road','Bridge','Path','Park','Playground','Pool','Fountai
 export const kinds=[...buildings,...scenery] as const
 export const furniture=['Bed','Sofa','Table','Chair','Rug','Lamp','Plant','Books','TV','Desk','Bath','Kitchen','Toy','Piano','Wardrobe'] as const
 export type Kind=typeof kinds[number]
-export type Tile={kind:Kind,wall:string,roof:string,door:string,trim:string,style:number,rotation:number,decor:number,name:string,owner:string,locked:boolean,floor:string,inside:string,items:Record<string,{kind:typeof furniture[number],color:string,rotation:number}>}
+export type Room={floor:string,inside:string,items:Record<string,{kind:typeof furniture[number],color:string,rotation:number}>}
+export type Tile=Room&{kind:Kind,wall:string,roof:string,door:string,trim:string,style:number,rotation:number,decor:number,name:string,owner:string,locked:boolean,levels?:Record<string,Room>}
 export type Person={id:string,name:string,skin:string,hair:string,shirt:string,pants:string,shoes:string,hat:string,hairStyle:number,hatStyle:number,outfit:number,pet:number,face:number,job:string,hobby:string,home:number,personality:string}
 export type World={tiles:Record<string,Tile>,people:Record<string,Person>}
 export const key=(x:number,z:number)=>z*size+x
@@ -94,13 +95,35 @@ export const inverse=(changes:Change[])=>changes.map(({key,before,after})=>({key
 const int=(x:number,max:number)=>Number.isInteger(x)&&x>=0&&x<max
 const color=(x:string)=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)
 const label=(s:string)=>typeof s==='string'&&s.length<=24&&!/[\u0000-\u001f<>]/.test(s)
+// Original saves store the first room inline. Keep those objects unchanged
+// until a player edits an upstairs room or adds a basement.
+export function floorCount(t:Tile){
+ const built=t.kind==='Apartments'?3:['Hospital','School','Police','Town Hall'].includes(t.kind)?2:1
+ return t.levels?.[3]?3:t.levels?.[2]?Math.max(built,2):built
+}
+export function roomAt(t:Tile,n:number):Room{
+ if(n===1)return {inside:t.inside,floor:t.floor,items:t.items}
+ return t.levels?.[n]??{inside:n===0?'#a7c1db':'#fff0d3',floor:n===0?'#908ca7':'#edc595',items:{}}
+}
+export function editRoom(t:Tile,n:number,patch:Partial<Room>):Tile{
+ return n===1?{...t,...patch}:{...t,levels:{...t.levels,[n]:{...roomAt(t,n),...patch}}}
+}
+function validRoom(r:Room){
+ return r&&color(r.floor)&&color(r.inside)&&r.items&&typeof r.items==='object'&&!Array.isArray(r.items)&&
+ Object.entries(r.items).every(([i,item])=>String(+i)===i&&int(+i,25)&&Object.keys(item).length===3&&furniture.includes(item.kind)&&color(item.color)&&int(item.rotation,4))
+}
 function validTile(t:Tile){
- return Object.keys(t).length===14&&kinds.includes(t.kind)&&[t.wall,t.roof,t.door,t.trim,t.inside,t.floor].every(color)&&int(t.style,4)&&int(t.rotation,4)&&int(t.decor,6)&&typeof t.locked==='boolean'&&label(t.name)&&typeof t.owner==='string'&&t.owner.length<=32&&
- t.items&&typeof t.items==='object'&&!Array.isArray(t.items)&&Object.entries(t.items).every(([i,item])=>String(+i)===i&&int(+i,25)&&Object.keys(item).length===3&&furniture.includes(item.kind)&&color(item.color)&&int(item.rotation,4))
+ const extra=t.levels
+ if(extra!==undefined){
+   if(!buildings.some(k=>k===t.kind)||!extra||Array.isArray(extra)||typeof extra!=='object')return false
+   if(!Object.entries(extra).every(([k,r])=>['0','2','3'].includes(k)&&Object.keys(r).length===3&&validRoom(r)))return false
+   if(extra[3]&&floorCount({...t,levels:undefined})<2&&!extra[2])return false
+ }
+ return Object.keys(t).length===(extra?15:14)&&kinds.includes(t.kind)&&[t.wall,t.roof,t.door,t.trim].every(color)&&int(t.style,4)&&int(t.rotation,4)&&int(t.decor,6)&&typeof t.locked==='boolean'&&label(t.name)&&typeof t.owner==='string'&&t.owner.length<=32&&validRoom(t)
 }
 function validPerson(p:Person){
  return Object.keys(p).length===17&&[p.skin,p.hair,p.shirt,p.pants,p.shoes,p.hat].every(color)&&
- [p.hairStyle,p.hatStyle,p.outfit,p.face,p.pet].every(n=>int(n,6))&&label(p.name)&&jobs.includes(p.job)&&hobbies.includes(p.hobby)&&moods.includes(p.personality)&&int(p.home,1024)
+ [p.hairStyle,p.hatStyle,p.outfit,p.face].every(n=>int(n,6))&&int(p.pet,7)&&label(p.name)&&jobs.includes(p.job)&&hobbies.includes(p.hobby)&&moods.includes(p.personality)&&int(p.home,1024)
 }
 // Optimistic compare-and-swap per lot. A stale undo cannot overwrite a sibling's work.
 export function apply(w:World,changes:Change[],actor:string):World{
