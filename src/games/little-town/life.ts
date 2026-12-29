@@ -174,13 +174,26 @@ export function personModel(p:Person):T.Group{
   return g
 }
 
-function animal(kind:number){
+export function animal(kind:number){
   const g=new T.Group()
   const {oval,flare,finish}=part(g,'pet')
-  const coat=['', '#de8849','#ffc04a','#ffefe9','#ffdd41',milk][kind]
+  const coat=['', '#de8849','#ffc04a','#ffefe9','#ffdd41',milk,'#9b5236'][kind]
   const ear=kind===1?'#8e482b':kind===5?ink:coat
   oval(coat,0,.072,-.027,.107,.107,.157)
   oval(coat,0,.12,.036,.172,.151,.146)
+  if(kind===6){
+    for(const d of [-1,1]){
+      oval(coat,d*.088,.137,.028,.069,.077,.045)
+      oval('#ffc28e',d*.09,.137,.051,.047,.054,.016)
+      oval('#ffdaae',d*.03,.129,.091,.079,.085,.029)
+    }
+    oval('#ffdaae',0,.097,.101,.095,.056,.038)
+    oval(coat,-.008,.196,.023,.04,.056,.045,.55)
+    for(let j=0;j<15;j++){
+      const a=j*.33,r=.062-.002*j
+      oval(coat,.046+Math.sin(a)*r,.148-Math.cos(a)*r,-.102,.023)
+    }
+  }
   for(const d of [-1,1]){
     for(const z of [-.073,.022])oval(ear,.032*d,.029,z,.037,.058,.045)
     if(kind===1)oval(ear,d*.082,.124,.027,.043,.117,.061,d*.21)
@@ -196,7 +209,7 @@ function animal(kind:number){
     oval(ink,.032*d,.124,.104,.016,.025,.017)
     oval(milk,.032*d-.003,.13,.112,.007)
   }
-  oval(kind===4?'#ff842b':ink,0,.104,.111,kind===4?.066:.021,.017,kind===4?.053:.012)
+  oval(kind===4?'#ff842b':ink,0,.104,kind===6?.122:.111,kind===4?.066:.021,.017,kind===4?.053:.012)
   oval(coat,0,.091,-.104,.042,kind===2?.143:.056,.058,0,-.37)
   finish()
   return g
@@ -286,26 +299,58 @@ function schedule(city:City,p:Person,seed:number){
   const home=nearest(p.home,walks)
   const reachable=paths.search(home).visits
   const entries:Visit[]=[]
-  function visit(time:number,wanted:Kind[],activity:string,icon:Thought,salt=0){
-    const targets=lots.filter(n=>wanted.includes(tiles[n].kind))
-    const target=targets[(seed+salt)%targets.length]
-    const place=target!==undefined?nearest(target,reachable):undefined
-    if(place!==undefined&&dist(place,target)<=2){
-      entries.push({time,spot:place,action:activity+' · '+(tiles[target].name||tiles[target].kind),icon})
-    }else{
-      const spot=reachable[hash(p.id+time)%reachable.length]
-      entries.push({time,spot,action:p.pet?'Out with my pet':'Exploring town',icon:'sun'})
-    }
+  // Plan from a rested morning using the same clock and street graph on
+  // every device. Walking and play use more energy than staying at work.
+  let hunger=75,energy=100,here=home
+  const stops=lots.map(n=>({n,spot:nearest(n,reachable)})).filter(s=>dist(s.spot,s.n)<=2)
+  const appetite=13+seed%5
+  function go(time:number,spot:number,action:string,icon:Thought){
+    const blocks=paths.path(here,spot).length-1
+    entries.push({time,spot,action,icon})
+    hunger+=blocks*.23
+    energy-=blocks*.18
+    here=spot
   }
-  visit(6.5,['Bakery','Cafe'],'Breakfast','treat')
-  visit(8,[jobs[p.job]??'School'],p.job==='Student'?'Studying':'At work','sun')
-  visit(11.75,['Cafe','Park','Bakery'],'Picnic time','treat',1)
-  visit(13,['Shop','Pet Shop','Town Hall','Library'],'Running errands','flower')
-  visit(14.5,[hobbies[p.hobby]??'Playground'],p.hobby,'notes')
-  visit(16.5,['Ice Cream','Shop','Bakery'],'Picking a treat','treat')
-  visit(18,['Fountain','Garden','Playground','Park'],'Meeting friends','heart')
-  visit(19.5,['Cinema','Ferris Wheel','Train Station','Carousel'],'An evening out','notes')
-  entries.push({time:21,spot:home,action:'Sweet dreams',icon:'moon'})
+  function visit(time:number,wanted:Kind[],activity:string,icon:Thought){
+    const options=stops.filter(s=>wanted.includes(tiles[s.n].kind))
+    if(options.length){
+      const target=options[(seed+Math.floor(time*2))%options.length]
+      go(time,target.spot,activity+' · '+(tiles[target.n].name||tiles[target.n].kind),icon)
+    }else go(time,reachable[hash(p.id+time)%reachable.length],p.pet?'Out with my pet':'Exploring town','sun')
+  }
+  const food=stops.filter(s=>dist(s.spot,s.n)===1&&['Bakery','Cafe','Ice Cream','Shop'].includes(tiles[s.n].kind))
+  let last=''
+  for(let time=6.5;time<=22;time+=.5){
+    if(energy<=14||time===22){
+      go(time,home,'Sweet dreams','moon')
+      break
+    }
+    if(hunger>=70){
+      // Breadth-first street order finds the closest reachable place, even
+      // when the shop across the river looks nearer as the crow flies.
+      const order=paths.search(here).visits
+      const cafes=new Map(food.map(f=>[f.spot,f.n]))
+      const stop=order.find(n=>cafes.has(n))
+      const destination=stop===undefined?null:tiles[cafes.get(stop)!]
+      go(time,stop??home,destination?'Eating · '+(destination.name||destination.kind):'Eating at home','treat')
+      hunger=0
+      last=''
+    }else{
+      const activity=time<8?'morning':time<12?'work':time<14?'errands':time<17?'play':time<19?'friends':'night'
+      if(activity!==last){
+        if(activity==='morning')visit(time,['Park','Garden'],'Morning stroll','sun')
+        if(activity==='work')visit(time,[jobs[p.job]??'School'],p.job==='Student'?'Studying':'At work','sun')
+        if(activity==='errands')visit(time,['Shop','Pet Shop','Town Hall','Library'],'Running errands','flower')
+        if(activity==='play')visit(time,[hobbies[p.hobby]??'Playground'],p.hobby,'notes')
+        if(activity==='friends')visit(time,['Fountain','Garden','Playground','Park'],'Meeting friends','heart')
+        if(activity==='night')visit(time,['Cinema','Ferris Wheel','Train Station','Carousel'],'An evening out','notes')
+        last=activity
+      }
+    }
+    const active=last==='play'||last==='morning'
+    hunger+=appetite*.5+(active?2:0)
+    energy-=2.15+(seed%6)*.08+(active?.95:0)
+  }
   return entries.map((to,i)=>{
     const from=entries[(i+entries.length-1)%entries.length]
     const next=entries[(i+1)%entries.length]
@@ -527,7 +572,8 @@ export function createLife(scene:T.Scene){
       const bounce=Math.sin(t*13)
       const wave=!sleep&&!walking&&t%7<(a.p.personality==='Shy'?.4:1.8)
       const dance=!walking&&!sleep&&(visit.icon==='notes'||a.p.personality==='Silly')
-      model.userData.activity=walking?'Walking · '+visit.action:visit.action
+      const seeking=visit.icon==='treat'?'Hungry · '+visit.action.replace(/^Eating(?: · | at )/,''):visit.icon==='moon'?'Sleepy · Going home':'Walking · '+visit.action
+      model.userData.activity=walking?seeking:visit.action
       model.position.set(spot.x,spot.y+(walking?.026*Math.abs(bounce):dance?.055*Math.abs(bounce):0),spot.z)
       model.rotation.y=walking?spot.yaw:sleep?.55:.62+.44*Math.sin(t*1.33)
       head.rotation.x=sleep?.37+.055*Math.sin(t*1.5):-.09+.05*Math.cos(t*3)
@@ -546,9 +592,9 @@ export function createLife(scene:T.Scene){
         buddy.rotation.y=walking?trail.yaw:model.rotation.y-.4
         if(!walking||step<.29)buddy.position.x+=.23*(seed%2?1:-1)
       }
-      bubble(a,visit.icon,t,t%17<3.4)
+      bubble(a,visit.icon,t,t%17<3.4||walking&&['treat','moon'].includes(visit.icon))
       // Neighbors at the same stop greet one another in little pairs.
-      if(!walking&&!sleep&&seconds%13<5){
+      if(!walking&&!sleep&&visit.icon!=='treat'&&seconds%13<5){
         const b=meetings.get(visit.spot)
         if(!b){meetings.set(visit.spot,a);continue}
         meetings.delete(visit.spot)

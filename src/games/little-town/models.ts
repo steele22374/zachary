@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type {Tile} from './town'
+import {floorCount,type Tile} from './town.ts'
 
 // The town is built from the same handful of unit meshes at every zoom level.
 // Chamfered edges give the larger pieces a molded, painted-wood look.
@@ -258,9 +258,9 @@ function building(g:G,t:Tile){
   const treehouse=kind==='Treehouse'
   const garage=kind==='Fire Station'||kind==='Train Station'
   const shop=['Shop','Cafe','Ice Cream','Bakery','Cinema','Aquarium','Library','Pet Shop'].includes(kind)
-  const floors=kind==='Apartments'?3:['Hospital','School','Police','Town Hall'].includes(kind)?2:1
+  const floors=floorCount(t)
   const base=.048+(treehouse?.296:0)
-  const h=base+(floors===3?.929:floors===2?.773:shop?.666:.533)
+  const h=base+(shop?.666:.533)+(floors-1)*.325
   box(g,'#b3dc8d',0,.018,0,.965,.036,.965,true)
   box(g,milk,0,.034,.39,.261,.028,.204)
   if(treehouse){
@@ -277,13 +277,13 @@ function building(g:G,t:Tile){
     const flank=group(g,d*.388,0,0)
     flank.rotation.y=d*quarter
     for(let i=0;i<floors;i++)for(const u of sides)
-      windowPane(flank,u*.148,base+(i+.54)*(h-base)/floors,0,trim,.154,.16)
+      windowPane(flank,u*.148,i? h-(floors-i-.5)*.325 : base+.28,0,trim,.154,.16)
     box(g,trim,d*.357,(base+h)*.5,.298,.063,h-base,.068)
   }
   const back=group(g)
   back.rotation.y=Math.PI
   for(let i=0;i<floors;i++){
-    const y=base+(i+.53)*(h-base)/floors
+    const y=i? h-(floors-i-.5)*.325 : base+.28
     for(const d of sides)windowPane(back,d*.171,y,.324,trim,.179,.191)
     if(i===0&&floors===1){
       box(back,door,0,y-.133,.372,.569,.067,.094,true)
@@ -291,6 +291,7 @@ function building(g:G,t:Tile){
     }
   }
   if(garage){
+    for(let i=1;i<floors;i++)for(const d of [-1,0,1])windowPane(g,d*.24,h-(floors-i-.5)*.325,.324,trim)
     box(g,ink,0,base+.191,.328,.518,.378,.041,true)
     for(let i=0;i<5;i++)box(g,door,0,base+.042+i*.066,.352,.469,.055,.027)
     for(const d of [-1,0,1])box(g,sky,d*.15,base+.242,.369,.11,.048,.014)
@@ -304,8 +305,8 @@ function building(g:G,t:Tile){
     box(g,glass,0,base+.222,.372,.104,.096,.016,true)
     ball(g,lemon,.054,base+.125,.378,.029)
     for(let i=0;i<floors;i++){
-      const y=base+(i+.58)*(h-base)/floors
-      for(const d of sides)windowPane(g,d*.241,y-(shop?.13:0),.322,trim,shop?.179:.148,shop?.226:.176)
+      const y=i? h-(floors-i-.5)*.325 : base+.29
+      for(const d of sides)windowPane(g,d*.241,y-(shop&&!i?.07:0),.322,trim,shop?.179:.148,shop?.226:.176)
       if(i>0){
         box(g,trim,0,y-.163,.32,.796,.036,.076)
         if(kind==='Apartments')windowPane(g,0,y,.322,trim)
@@ -511,6 +512,25 @@ function path(g:G,t:Tile,links:number){
 export function model(t:Tile,links:number):G{
   const g=new T.Group()
   const {kind,wall,roof,trim,door}=t
+  // A windowed podium raises landmarks without stretching their silhouette.
+  if(['Airport','Castle','Lighthouse'].includes(kind)&&floorCount(t)>1){
+    const base={...t,levels:undefined}
+    const landmark=model(base,links)
+    landmark.position.y=(floorCount(t)-1)*.32
+    g.add(landmark)
+    for(let i=0;i<floorCount(t)-1;i++){
+      const y=.32*i
+      box(g,wall,0,y+.16,0,.84,.32,.84)
+      box(g,trim,0,y+.31,0,.88,.04,.88)
+      for(let side=0;side<4;side++){
+        const face=group(g)
+        face.rotation.y=side*quarter
+        for(const d of sides)windowPane(face,d*.23,y+.16,.42,trim)
+      }
+    }
+    box(g,door,0,.14,.425,.17,.28,.04)
+    return g
+  }
   switch(kind){
     case 'Airport':
       box(g,wall,0,.2,0,.86,.4,.64,true)
@@ -769,7 +789,12 @@ function furnitureModel(g:G,item:Tile['items'][string]){
   }
 }
 
-export function roomModel(t:Tile):G{
+export function furnitureIcon(kind:Tile['items'][string]['kind']){
+  const g=new T.Group()
+  furnitureModel(g,{kind,rotation:0,color:'#40bcb2'})
+  return g
+}
+export function roomModel(t:Tile,basement=false):G{
   const g=new T.Group()
   box(g,wood,0,-.123,0,5.142,.224,5.142,true)
   for(let i=0;i<25;i++){
@@ -787,7 +812,12 @@ export function roomModel(t:Tile):G{
     box(p,t.trim,0,.094,-2.491,5.053,.183,.095)
     for(const d of [-1,0,1]){
       const x=d*1.57
-      if((d===0&&left)||(d!==0&&!left)){
+      if(basement){
+        box(p,wood,x,1.89,-2.49,1.58,.12,.18)
+        post(p,ink,x,1.70,-2.39,.036,.29)
+        ball(p,lemon,x,1.51,-2.39,.28,.18,.28)
+        ball(p,milk,x,1.45,-2.39,.19,.15,.19)
+      }else if((d===0&&left)||(d!==0&&!left)){
         windowPane(p,x,1.385,-2.49,t.trim,1.089,.972)
         box(p,milk,x,1.38,-2.439,.916,.053,.037)
         box(p,wood,x,1.943,-2.365,1.392,.049,.046,true)
