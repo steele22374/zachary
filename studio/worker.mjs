@@ -1,3 +1,5 @@
+export { Town } from './town.mjs'
+import { townRoute } from './town.mjs'
 import { syncPages } from './publish.mjs'
 import { rooms } from './rooms.mjs'
 import { blockedReason, canStart, canSubmit, inLine, order, place, running } from './queue.mjs'
@@ -91,6 +93,7 @@ export default {
   },
   async fetch(request,env) {
     const url=new URL(request.url)
+    if(url.pathname==='/town')return townRoute(request,env)
     // A notification can only reconcile the tested mirror. Never take a branch,
     // hook URL or deployment payload from the caller.
     const release = /^\/publish\/([a-f0-9]{40})$/.exec(url.pathname)

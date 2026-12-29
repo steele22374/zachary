@@ -365,3 +365,10 @@ html.hub-playing, html.hub-playing body { overscroll-behavior: none }
 @media (prefers-reduced-motion: no-preference) {
   .hub-mystery:hover svg:first-child { transform: translateY(-5px) rotate(16deg); transition: transform .2s }
 }
+
+.hub .town-feature { background: #fff6ca; box-shadow: inset 0 -7px #ffc14a, 0 0 0 3px #ffde61, 0 10px var(--navy), 0 13px 30px #09045370 }
+.hub .town-feature .cover > svg { width:100%; height:100%; display:block }
+.hub .town-feature .cover::after {
+  content:'Featured'; position:absolute; right:0; bottom:0; padding:1.4cqw 3cqw;
+  font-size:5cqw; background:#ffdc54; color:var(--navy); border-radius:16px 0 0;
+}

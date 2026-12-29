@@ -1,3 +1,4 @@
+import { manageTowns } from './town.mjs'
 import { recheck } from './recheck.mjs'
 import { editRequest } from './edit-request.mjs'
 import { queue, requestUsage, changeQueue } from './queue.mjs'
@@ -71,6 +72,7 @@ export async function parent(request,env,route,data,reply,enqueue,github) {
   const settings=await db.prepare('SELECT * FROM parents WHERE id=1').first()
   const account=await signIn(request,env,route,data,reply,settings)
   if(account instanceof Response)return account
+  if(['town-list','town-restore'].includes(data.action))return manageTowns(env,data,reply)
   if(typeof data.action==='string'&&data.action.startsWith('family-'))return manageFamily(env,data,reply)
   if(['queue-open','queue-save','queue-discard'].includes(data.action))return editRequest(db,data,reply,account.expires)
   if(['queue','queue-move','queue-cancel'].includes(data.action)){

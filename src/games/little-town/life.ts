@@ -1,0 +1,573 @@
+import * as T from 'three'
+import {size,water,daySeconds,type Person,type World,type Kind} from './town.ts'
+
+const pi = Math.PI
+const ink='#352943', milk='#fff6da', blush='#ff7e80', gold='#ffba39'
+const sphere = new T.SphereGeometry(.5,10,7)
+const block = new T.BoxGeometry()
+const cone = new T.CylinderGeometry(.31,.5,1,14)
+const tube = new T.CylinderGeometry(.5,.5,1,14)
+
+// Bake all the details of one rigid body part into a single draw call.
+// This keeps even the smallest features visible when zooming in.
+function part(root:T.Group, name:string,x=0,y=0,z=0){
+  const vertices:number[]=[], normals:number[]=[], colors:number[]=[], indices:number[]=[]
+  const point=new T.Vector3(), color=new T.Color()
+  const transform=new T.Matrix4(), normalMatrix=new T.Matrix3()
+  const angles=new T.Euler(), quaternion=new T.Quaternion(), size=new T.Vector3()
+  function add(shape:T.BufferGeometry){
+    return (paint:string,px:number,py:number,pz:number,w:number,h=w,d=w,rz=0,rx=0,ry=0)=>{
+      transform.compose(point.set(px,py,pz),quaternion.setFromEuler(angles.set(rx,ry,rz)),size.set(w,h,d))
+      normalMatrix.getNormalMatrix(transform)
+      color.set(paint)
+      const {position,normal}=shape.attributes
+      const offset=vertices.length/3
+      for(let i=0;i<position.count;i++){
+        point.fromBufferAttribute(position,i).applyMatrix4(transform)
+        vertices.push(point.x,point.y,point.z)
+        point.fromBufferAttribute(normal,i).applyNormalMatrix(normalMatrix)
+        normals.push(point.x,point.y,point.z)
+        colors.push(color.r,color.g,color.b)
+      }
+      const idx=shape.index!
+      for(let i=0;i<idx.count;i++)indices.push(idx.getX(i)+offset)
+    }
+  }
+  function finish(){
+    const geom=new T.BufferGeometry()
+    for(const [key,values] of [['position',vertices],['normal',normals],['color',colors]] as const)
+      geom.setAttribute(key,new T.Float32BufferAttribute(values,3))
+    geom.setIndex(indices)
+    const mesh=new T.Mesh(geom,new T.MeshLambertMaterial({vertexColors:true}))
+    mesh.position.set(x,y,z)
+    mesh.name=name
+    mesh.castShadow=true
+    root.add(mesh)
+    return mesh
+  }
+  return {oval:add(sphere),box:add(block),flare:add(cone),cylinder:add(tube),finish}
+}
+
+function headModel(root:T.Group,p:Person){
+  const {oval,flare,cylinder,box,finish}=part(root,'head',0,.3,0)
+  const {hair,skin,hairStyle:style,hat,hatStyle,face}=p
+  oval(skin,0,0,0,.238,.216,.214)
+  oval(hair,0,.028,-.031,.255,.204,.212)
+  oval(hair,-.032,.076,.064,.158,.07,.09,.31)
+  oval(hair,.066,.071,.056,.112,.073,.092,-.38)
+  if(style===5) oval(hair,0,.072,-.14,.135,.205,.123,0,-.7)
+  if(style===1) oval(hair,0,-.03,-.07,.254,.202,.154)
+  if(style===3) for(let i=-2;i<=2;i++)
+    flare(hair,.039*i,.114-.010*i*i,-.007,.064,.114,.11,-i*.3)
+  if(style===4) for(let i=-3;i<=3;i++)
+    oval(hair,.033*i,.095-.005*i*i,.051,.075,.077,.08)
+  for(const d of [-1,1]){
+    oval(skin,.111*d,-.011,0,.049,.051,.038)
+    oval(blush,.069*d,-.035,.084,.035,.015,.009,0,0,d*.52)
+    oval(hair,.106*d,.034,.033,.043,style===1?.177:.078,.08)
+    if(style===2){
+      oval(p.shirt,.111*d,.071,-.036,.086)
+      oval(hair,.135*d,.088,-.041,.096)
+    }
+    if(face===1)for(let k=0;k<3;k++)
+      oval('#c35a46',(.054+.011*k)*d,-.029-(k%2)*.01,.096-k*.006,.006)
+    if(face===2||face===4){
+      oval(ink,.047*d,0,.102,.089,.075,.016,0,0,d*.31)
+      oval(face===2?'#ffebc5':'#534185',.047*d,0,.108,.076,.063,.016,0,0,d*.31)
+      box(ink,0,0,.112,.022,.009,.008)
+    }
+    if(face===4){
+      oval('#b9f4ff',.047*d-.006,.008,.119,.035,.007,.008,.78)
+    }else if(face===3&&d===1){
+      oval(ink,.044,0,.102,.038,.009,.007,.18)
+    }else{
+      const z=face===2?.119:.102
+      oval(ink,.044*d,0,z,.027,.041,.017)
+      oval('#ffffff',.044*d-.004,.008,z+.007,.01)
+    }
+  }
+  oval(ink,0,-.035,.103,face===5?.023:.034,face===5?.032:.021,.009)
+  if(face!==5){
+    oval(skin,0,-.026,.107,.039,.014,.009)
+    oval('#ff8685',0,-.042,.106,.017,.008,.006)
+  }
+  if(hatStyle===1){
+    oval(hat,0,.096,-.009,.282,.125,.268)
+    oval(hat,0,.074,.103,.21,.027,.176)
+    oval(milk,0,.121,.107,.044,.04,.015)
+  }
+  if(hatStyle===2){
+    oval(hat,.017,.113,-.016,.27,.076,.24,.15)
+    cylinder(hat,.036,.154,-.016,.023,.031,.023)
+  }
+  if(hatStyle===3){
+    cylinder(hat,0,.124,0,.177,.041,.177)
+    for(let i=0;i<6;i++){
+      const x=.072*Math.sin(i*pi/3),z=.072*Math.cos(i*pi/3)
+      flare(hat,x,.157,z,.049,.056,.045)
+      oval(gold,x,.186,z,.025)
+    }
+    oval('#ff4987',0,.132,.092,.037,.042,.019)
+  }
+  if(hatStyle===4)for(const d of [-1,1]){
+    oval(hat,.06*d,.159,-.005,.067,.173,.052,-d*.22)
+    oval(blush,.06*d,.159,.008,.038,.128,.034,-d*.22)
+  }
+  if(hatStyle===5){
+    oval(hat,0,.11,0,.247,.149,.23)
+    cylinder(hat,0,.093,0,.26,.043,.246)
+    oval(milk,0,.184,0,.059)
+  }
+  return finish()
+}
+
+export function personModel(p:Person):T.Group{
+  const g=new T.Group()
+  const {oval,box,flare,cylinder,finish}=part(g,'body')
+  const {shirt,pants,shoes,outfit}=p
+  oval(pants,0,.097,0,.135,.069,.109)
+  flare(shirt,0,.15,0,.155,.106,.126)
+  oval(shirt,0,.19,0,.128,.057,.11)
+  if(outfit===0){
+    oval(milk,0,.157,.061,.045,.045,.01)
+    oval(gold,0,.157,.068,.027,.027,.009)
+  }
+  if(outfit===2){
+    flare(shirt,0,.104,0,.199,.076,.163)
+    for(let i=0;i<12;i++){
+      const angle=i*pi/6
+      oval(milk,.09*Math.cos(angle),.086,.073*Math.sin(angle),.014)
+    }
+    oval(pants,0,.157,.063,.104,.014,.016)
+    for(const d of [-1,1])oval(pants,d*.015,.157,.075,.033,.022,.011,d*.4)
+  }
+  if(outfit===3)for(const h of [0,.033])cylinder(milk,0,.12+h,0,.146-h*.5,.012,.124-h*.4)
+  if(outfit===4){
+    oval(shirt,0,.201,-.041,.199,.085,.15)
+    oval(shirt,0,.115,.058,.098,.039,.029)
+  }
+  if(outfit===1){
+    box(pants,0,.125,.054,.097,.077,.023)
+    box(shirt,0,.126,.068,.051,.028,.008)
+    box(milk,0,.139,.071,.053,.006,.009)
+  }
+  for(const d of [-1,1]){
+    if(outfit===1){
+      box(pants,.038*d,.168,.044,.021,.07,.019,0,-.18)
+      oval(gold,.038*d,.152,.068,.014)
+    }
+    if(outfit===4)oval(milk,d*.016,.16,.06,.009,.05,.012)
+    if(outfit===5)oval(pants,d*.019,.182,.059,.047,.032,.022)
+    const leg=part(g,'leg'+d,.036*d,.092,0)
+    leg.oval(pants,0,-.037,0,.052,.093,.059)
+    leg.oval(milk,0,-.073,.012,.064,.032,.098)
+    leg.oval(shoes,0,-.062,.012,.063,.042,.096)
+    leg.finish()
+    const arm=part(g,'arm'+d,.064*d,.184,0)
+    arm.oval(p.skin,.021*d,-.067,0,.041,.061,.046,-.28*d)
+    arm.oval(shirt,.014*d,-.031,0,.054,.075,.066,.3*d)
+    arm.finish()
+  }
+  finish()
+  headModel(g,p)
+  g.userData.person=p.id
+  return g
+}
+
+function animal(kind:number){
+  const g=new T.Group()
+  const {oval,flare,finish}=part(g,'pet')
+  const coat=['', '#de8849','#ffc04a','#ffefe9','#ffdd41',milk][kind]
+  const ear=kind===1?'#8e482b':kind===5?ink:coat
+  oval(coat,0,.072,-.027,.107,.107,.157)
+  oval(coat,0,.12,.036,.172,.151,.146)
+  for(const d of [-1,1]){
+    for(const z of [-.073,.022])oval(ear,.032*d,.029,z,.037,.058,.045)
+    if(kind===1)oval(ear,d*.082,.124,.027,.043,.117,.061,d*.21)
+    if(kind===2)flare(ear,d*.057,.176,.03,.057,.065,.052,-d*.2)
+    if(kind===3){
+      oval(ear,d*.037,.211,.021,.04,.116,.039,-d*.19)
+      oval(blush,d*.037,.211,.033,.024,.086,.028,-d*.19)
+    }
+    if(kind===5){
+      oval(ink,.057*d,.178,.016,.057)
+      oval(ink,.032*d,.124,.099,.043,.049,.018,d*.3)
+    }
+    oval(ink,.032*d,.124,.104,.016,.025,.017)
+    oval(milk,.032*d-.003,.13,.112,.007)
+  }
+  oval(kind===4?'#ff842b':ink,0,.104,.111,kind===4?.066:.021,.017,kind===4?.053:.012)
+  oval(coat,0,.091,-.104,.042,kind===2?.143:.056,.058,0,-.37)
+  finish()
+  return g
+}
+
+function car(color:string){
+  const g=new T.Group()
+  const {box,oval,cylinder,finish}=part(g,'car')
+  box(color,0,.122,0,.277,.128,.458)
+  oval(color,0,.159,-.017,.295,.175,.457)
+  box('#71c6db',0,.214,-.024,.244,.106,.274)
+  oval(milk,0,.273,-.024,.328,.061,.394)
+  box(milk,0,.086,.231,.275,.028,.018)
+  for(const d of [-1,1]){
+    box(milk,d*.12,.221,0,.015,.1,.028)
+    oval('#fff677',d*.089,.144,.231,.059,.059,.026)
+    oval('#fa345d',d*.089,.144,-.231,.059,.048,.026)
+    for(const z of [-.135,.135]){
+      cylinder(ink,d*.132,.063,z,.124,.048,.124,pi/2)
+      cylinder(milk,d*.158,.063,z,.064,.012,.064,pi/2)
+    }
+  }
+  finish()
+  return g
+}
+
+// Addresses are tile indices. Build a navigation graph only when streets or
+// destinations change. No timers, per-frame searches, or networked positions.
+const X=(n:number)=>n%size,Z=(n:number)=>Math.floor(n/size)
+const dist=(a:number,b:number)=>Math.abs(X(a)-X(b))+Math.abs(Z(a)-Z(b))
+function hash(id:string){
+  let n=1337
+  for(const char of id)n=Math.imul(n^char.charCodeAt(0),16777619)
+  return n>>>0
+}
+function network(nodes:number[]){
+  const allowed=new Set(nodes)
+  const graph=new Map(nodes.map(n=>[n,[n-1,n+1,n-size,n+size].filter(m=>allowed.has(m)&&dist(n,m)===1)]))
+  function search(start:number,end?:number){
+    const visits=[start],via=new Map([[start,start]])
+    for(const n of visits){
+      if(n===end)break
+      for(const next of graph.get(n)??[]){
+        if(via.has(next))continue
+        via.set(next,n)
+        visits.push(next)
+      }
+    }
+    return {visits,via}
+  }
+  function path(start:number,end:number){
+    const {via}=search(start,end)
+    if(!via.has(end))return [start]
+    const route=[end]
+    while(end!==start){end=via.get(end)!;route.push(end)}
+    return route.reverse()
+  }
+  return {search,path}
+}
+
+function cityMap(world:World){
+  const tiles=world.tiles
+  const lots=Object.keys(tiles).map(Number)
+  const streets=lots.filter(n=>['Bridge','Road'].includes(tiles[n].kind))
+  let walks=streets.concat(lots.filter(n=>tiles[n].kind==='Path'))
+  // An empty town is still a place to walk. Once roads exist, people use them.
+  if(!walks.length)walks=Array.from({length:size*size},(_,i)=>i)
+    .filter(n=>!tiles[n]&&!water(X(n),Z(n)))
+  const paths=network(walks),drives=network(streets)
+  const nearest=(n:number,choices:number[])=>choices.reduce((a,b)=>dist(n,b)<dist(n,a)?b:a,choices[0]??n)
+  return {lots,walks,streets,paths,drives,nearest,tiles}
+}
+type City=ReturnType<typeof cityMap>
+const jobs:Record<string,Kind>={
+  Baker:'Bakery',Doctor:'Hospital',Teacher:'School',Firefighter:'Fire Station',
+  Librarian:'Library',Barista:'Cafe',Vet:'Pet Shop',Artist:'Town Hall',Student:'School',
+  Builder:'Town Hall',Sailor:'Lighthouse',Shopkeeper:'Shop'
+}
+const hobbies:Record<string,Kind>={
+  Reading:'Library',Dancing:'Carousel',Gardening:'Garden',Movies:'Cinema',Swimming:'Pool',
+  Pets:'Pet Shop',Sports:'Playground',Rides:'Ferris Wheel',Music:'Park',Exploring:'Aquarium'
+}
+type Thought='heart'|'treat'|'moon'|'notes'|'sun'|'flower'
+type Visit={time:number,spot:number,action:string,icon:Thought}
+function schedule(city:City,p:Person,seed:number){
+  const {nearest,lots,walks,paths,tiles}=city
+  const home=nearest(p.home,walks)
+  const reachable=paths.search(home).visits
+  const entries:Visit[]=[]
+  function visit(time:number,wanted:Kind[],activity:string,icon:Thought,salt=0){
+    const targets=lots.filter(n=>wanted.includes(tiles[n].kind))
+    const target=targets[(seed+salt)%targets.length]
+    const place=target!==undefined?nearest(target,reachable):undefined
+    if(place!==undefined&&dist(place,target)<=2){
+      entries.push({time,spot:place,action:activity+' · '+(tiles[target].name||tiles[target].kind),icon})
+    }else{
+      const spot=reachable[hash(p.id+time)%reachable.length]
+      entries.push({time,spot,action:p.pet?'Out with my pet':'Exploring town',icon:'sun'})
+    }
+  }
+  visit(6.5,['Bakery','Cafe'],'Breakfast','treat')
+  visit(8,[jobs[p.job]??'School'],p.job==='Student'?'Studying':'At work','sun')
+  visit(11.75,['Cafe','Park','Bakery'],'Picnic time','treat',1)
+  visit(13,['Shop','Pet Shop','Town Hall','Library'],'Running errands','flower')
+  visit(14.5,[hobbies[p.hobby]??'Playground'],p.hobby,'notes')
+  visit(16.5,['Ice Cream','Shop','Bakery'],'Picking a treat','treat')
+  visit(18,['Fountain','Garden','Playground','Park'],'Meeting friends','heart')
+  visit(19.5,['Cinema','Ferris Wheel','Train Station','Carousel'],'An evening out','notes')
+  entries.push({time:21,spot:home,action:'Sweet dreams',icon:'moon'})
+  return entries.map((to,i)=>{
+    const from=entries[(i+entries.length-1)%entries.length]
+    const next=entries[(i+1)%entries.length]
+    const route=paths.path(from.spot,to.spot)
+    const duration=((next.time-to.time+24)%24)*daySeconds/24
+    const walkTime=Math.min(duration*.86,(route.length-1)/(.64+(seed%21)*.015))
+    return {...to,route,walkTime}
+  })
+}
+type Plan=ReturnType<typeof schedule>
+function currentVisit(plan:Plan,hour:number,seed:number){
+  // Stagger departures, with a few night-shift residents.
+  const local=(hour+24+(seed%131-65)/60+(seed%5===0?10:0))%24
+  let i=plan.length-1
+  while(i>0&&plan[i].time>local)i--
+  const visit=plan[local<plan[0].time?plan.length-1:i]
+  const elapsed=(local-visit.time+24)%24*daySeconds/24
+  const walking=elapsed<visit.walkTime
+  const step=walking?(visit.route.length-1)*elapsed/visit.walkTime:visit.route.length-1
+  return {visit,walking,step}
+}
+
+// Offset lanes in both straight runs and at corners. Blend the corner
+// offsets into the next segment rather than snapping sideways at a bend.
+type Stops=Map<number,{x:number,z:number}>
+function at(route:number[],step:number,lane:number,city:City,stops?:Stops){
+  const end=route.length-1
+  const i=Math.min(Math.max(0,Math.floor(step)),Math.max(0,end-1))
+  const f=Math.max(0,Math.min(1,step-i))
+  function knot(j:number){
+    const n=route[j]
+    const prev=route[j-1]??n,next=route[j+1]??n
+    const kind=city.tiles[n]?.kind
+    const terminal=j===0||j===end
+    const shift=kind==='Path'||!kind||terminal?0:kind==='Bridge'?lane*.78:lane
+    const offset=terminal?stops?.get(n):undefined
+    return {x:X(n)+(offset?.x??Math.sign(Z(next)-Z(prev))*shift),
+      z:Z(n)+(offset?.z??-Math.sign(X(next)-X(prev))*shift),y:kind==='Bridge'?.1:kind?.025:.004}
+  }
+  const a=knot(i),b=end?knot(i+1):a
+  return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,y:a.y+(b.y-a.y)*f,
+    yaw:Math.atan2(b.x-a.x,b.z-a.z)}
+}
+
+// Hand-drawn symbols always face the camera. There is one texture per
+// thought in the entire town, including the little trailing bubble.
+function thought(icon:Thought){
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=128
+  const c=canvas.getContext('2d')!
+  function disc(x:number,y:number,r:number,fill:string,stroke=false){
+    c.beginPath();c.arc(x,y,r,0,2*pi);c.fillStyle=fill;c.fill()
+    if(stroke){c.lineWidth=5;c.strokeStyle=ink;c.stroke()}
+  }
+  disc(34,110,8,milk,true)
+  disc(64,53,47,milk,true)
+  if(icon==='heart'){
+    c.fillStyle='#ff4964'
+    c.fill(new Path2D('M64 85 C55 75 21 53 37 32 Q52 17 64 37 Q78 17 92 32 C108 53 73 76 64 85'))
+  }else if(icon==='notes'){
+    disc(47,73,11,'#9250bf');disc(81,63,11,'#9250bf')
+    c.fillStyle='#9250bf';c.fill(new Path2D('M50 74V36L92 24V64H84V39L58 46V74Z'))
+  }else if(icon==='flower'){
+    for(let i=0;i<5;i++)disc(64+19*Math.sin(i*2*pi/5),53-19*Math.cos(i*2*pi/5),14,'#f963b5')
+    disc(64,53,13,gold)
+  }else if(icon==='treat'){
+    c.fillStyle='#d18941';c.fill(new Path2D('M42 52H86L64 87Z'))
+    disc(64,43,23,'#fa748e');disc(57,35,6,'#ffd8b3')
+  }else if(icon==='moon'){
+    disc(60,54,29,'#6565df');disc(73,43,25,milk);disc(79,44,7,gold)
+  }else{
+    disc(64,53,21,gold)
+    for(let i=0;i<8;i++)disc(64+31*Math.cos(pi*i/4),53+31*Math.sin(pi*i/4),4,gold)
+  }
+  const map=new T.CanvasTexture(canvas)
+  map.colorSpace=T.SRGBColorSpace
+  return new T.SpriteMaterial({map,transparent:true,depthWrite:false})
+}
+
+function release(g:T.Group){
+  g.removeFromParent()
+  g.traverse(m=>{
+    if(m instanceof T.Mesh){
+      m.geometry.dispose()
+      m.material.dispose()
+    }
+  })
+}
+
+function resident(p:Person,city:City){
+  const model=personModel(p),buddy=p.pet?animal(p.pet):null
+  if(buddy)buddy.userData.person=p.id
+  const seed=hash(p.id)
+  const limb=(name:string)=>model.getObjectByName(name)!
+  return {model,buddy,p,seed,stops:new Map() as Stops,signature:JSON.stringify(p),plan:schedule(city,p,seed),
+    head:limb('head'),arms:[limb('arm-1'),limb('arm1')],legs:[limb('leg-1'),limb('leg1')],
+    bubble:null as T.Sprite|null}
+}
+type Actor=ReturnType<typeof resident>
+
+// Share a sidewalk instead of piling several friends on the same point.
+// The same landing is used for arrival and departure, including overnight.
+function assignStops(city:City,actors:Map<string,Actor>){
+  const guests=new Map<number,Actor[]>()
+  for(const a of actors.values()){
+    a.stops.clear()
+    for(const n of new Set(a.plan.map(v=>v.spot))){
+      if(!guests.has(n))guests.set(n,[])
+      guests.get(n)!.push(a)
+    }
+  }
+  for(const [n,list] of guests){
+    const vertical=city.walks.includes(n+size)||city.walks.includes(n-size)
+    const side=city.tiles[n]?.kind==='Road'?.398:.19
+    list.sort((a,b)=>a.seed-b.seed).forEach((a,i)=>{
+      const offset=side*(i%2?1:-1)
+      const count=Math.ceil((list.length-i%2)/2)
+      const drift=(Math.floor(i/2)-(count-1)*.5)*Math.min(.32,1.52/count)
+      a.stops.set(n,vertical?{x:offset,z:drift}:{x:drift,z:offset})
+    })
+  }
+}
+
+function traffic(city:City){
+  if(city.streets.length<4)return []
+  const {drives,streets}=city
+  const cars=[]
+  const paints=['#ff6a66','#ffb130','#5d90f3','#8c5dec','#3cdfbd','#ff83a9']
+  const count=Math.min(paints.length,Math.ceil(streets.length/30))
+  for(let i=0;i<count;i++){
+    const start=streets[Math.floor(streets.length*(i+.5)/count)]
+    const {visits}=drives.search(start)
+    if(visits.length<4)continue
+    const end=visits[visits.length-1]
+    const route=drives.path(start,end)
+    cars.push({route,model:car(paints[i]),speed:1.18+i*.07})
+  }
+  return cars
+}
+export function createLife(scene:T.Scene){
+  const people=new Map<string,T.Group>()
+  const actors=new Map<string,Actor>()
+  const thoughts=new Map<Thought,T.SpriteMaterial>()
+  const meetings=new Map<number,Actor>()
+  let residents:Actor[]=[]
+  let city:City
+  let previousLayout=''
+  let cars:ReturnType<typeof traffic>=[]
+  function remove(a:Actor){
+    release(a.model)
+    if(a.buddy)release(a.buddy)
+    actors.delete(a.p.id)
+    people.delete(a.p.id)
+  }
+  function sync(world:World){
+    const layout=JSON.stringify(Object.entries(world.tiles).map(([n,t])=>[n,t.kind,t.name]))
+    const replan=previousLayout!==layout
+    if(replan){
+      previousLayout=layout
+      city=cityMap(world)
+      cars.forEach(car=>release(car.model))
+      cars=traffic(city)
+      cars.forEach(car=>scene.add(car.model))
+    }
+    let changed=replan
+    for(const a of actors.values())if(!world.people[a.p.id]){remove(a);changed=true}
+    for(const p of Object.values(world.people)){
+      const prior=actors.get(p.id)
+      if(prior?.signature===JSON.stringify(p)){
+        if(replan)prior.plan=schedule(city,p,prior.seed)
+        continue
+      }
+      changed=true
+      if(prior)remove(prior)
+      const a=resident(p,city)
+      people.set(p.id,a.model)
+      actors.set(p.id,a)
+      scene.add(a.model)
+      if(a.buddy)scene.add(a.buddy)
+    }
+    if(changed){
+      assignStops(city,actors)
+      residents=[...actors.values()].sort((a,b)=>a.seed-b.seed)
+    }
+  }
+  function bubble(a:Actor,icon:Thought,t:number,visible:boolean){
+    if(!visible||typeof document==='undefined'){
+      if(a.bubble)a.bubble.visible=false
+      return
+    }
+    if(!thoughts.has(icon))thoughts.set(icon,thought(icon))
+    const mat=thoughts.get(icon)!
+    if(!a.bubble){
+      a.bubble=new T.Sprite(mat)
+      a.model.add(a.bubble)
+    }
+    a.bubble.visible=true
+    a.bubble.material=mat
+    a.bubble.position.set(.07,.69+.016*Math.sin(t*4),0)
+    a.bubble.scale.setScalar(.31)
+  }
+  function update(seconds:number,hour:number){
+    for(const {route,model,speed} of cars){
+      const length=route.length-1
+      const phase=(seconds*speed)%(length*2)
+      const back=phase>length
+      const point=at(route,back?length*2-phase:phase,back?-.155:.155,city)
+      model.position.set(point.x,point.y,point.z)
+      model.rotation.y=point.yaw+(back?pi:0)
+    }
+    meetings.clear()
+    for(const a of residents){
+      const {model,buddy,seed,plan,head,arms,legs}=a
+      const t=seconds+seed%257
+      const {visit,walking,step}=currentVisit(plan,hour,seed)
+      const sleep=!walking&&visit.icon==='moon'
+      const lane=(seed%2?.398:-.398)
+      const spot=at(visit.route,step,lane,city,a.stops)
+      const bounce=Math.sin(t*13)
+      const wave=!sleep&&!walking&&t%7<(a.p.personality==='Shy'?.4:1.8)
+      const dance=!walking&&!sleep&&(visit.icon==='notes'||a.p.personality==='Silly')
+      model.userData.activity=walking?'Walking · '+visit.action:visit.action
+      model.position.set(spot.x,spot.y+(walking?.026*Math.abs(bounce):dance?.055*Math.abs(bounce):0),spot.z)
+      model.rotation.y=walking?spot.yaw:sleep?.55:.62+.44*Math.sin(t*1.33)
+      head.rotation.x=sleep?.37+.055*Math.sin(t*1.5):-.09+.05*Math.cos(t*3)
+      head.rotation.z=.075*Math.sin(t*2.2)
+      head.rotation.y=.18*Math.sin(t*2.7)
+      const swing=walking?.68*bounce:0
+      for(let i=0;i<2;i++){
+        const side=i?1:-1
+        legs[i].rotation.x=swing*side
+        arms[i].rotation.x=-swing*side
+        arms[i].rotation.z=wave&&i?2.25+.3*Math.sin(t*14):dance?side*(1+.4*bounce):0
+      }
+      if(buddy){
+        const trail=at(visit.route,step-.29,lane,city,a.stops)
+        buddy.position.set(trail.x,trail.y+.019*Math.abs(Math.cos(t*15)),trail.z)
+        buddy.rotation.y=walking?trail.yaw:model.rotation.y-.4
+        if(!walking||step<.29)buddy.position.x+=.23*(seed%2?1:-1)
+      }
+      bubble(a,visit.icon,t,t%17<3.4)
+      // Neighbors at the same stop greet one another in little pairs.
+      if(!walking&&!sleep&&seconds%13<5){
+        const b=meetings.get(visit.spot)
+        if(!b){meetings.set(visit.spot,a);continue}
+        meetings.delete(visit.spot)
+        const here=model.position,there=b.model.position
+        const toward=Math.atan2(there.x-here.x,there.z-here.z)
+        model.rotation.y=toward
+        b.model.rotation.y=toward+pi
+        model.userData.activity='Chatting with '+b.p.name
+        b.model.userData.activity='Chatting with '+a.p.name
+        bubble(a,'heart',t,true)
+        bubble(b,'heart',t,false)
+      }
+    }
+  }
+  function dispose(){
+    actors.forEach(remove)
+    cars.forEach(car=>release(car.model))
+    thoughts.forEach(mat=>{mat.map?.dispose();mat.dispose()})
+    thoughts.clear();meetings.clear();residents=[];cars=[];previousLayout=''
+  }
+  return {sync,update,people,dispose}
+}

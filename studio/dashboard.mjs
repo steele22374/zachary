@@ -176,6 +176,10 @@ input[type=checkbox]{accent-color:#5632ad;width:18px;height:18px;vertical-align:
 <small>Trusted Studio browsers can request builds. Forgetting one also disconnects its linked picture books. The same device may appear in both lists.</small><div id="builders"></div></section>
 </div></section>
 <section id="summaryPanel">
+<section class="box"><h2>Little Town</h2>
+<p>The last 24 automatically saved snapshots per town. A restore also saves the current town first.</p>
+<button id="townList">View town backups</button>
+<div id="townBackups"></div></section>
 <div class="toolbar"><label>Month <select id="month"></select></label><span id="buildState"></span></div>
 <div class="cards">
 <div>Game opens<b id="starts"></b></div><div>API tokens<b id="tokenCount"></b></div>
@@ -808,6 +812,22 @@ async function load(gen=version){
  draw()
  $('gate').hidden=true; $('panel').hidden=$('lock').hidden=false
 }
+$('townList').onclick=async()=>{
+ const node=$('townBackups'),gen=version
+ try{
+   const {backups}=await post('data',{action:'town-list'})
+   if(gen!==version)return
+   node.textContent=backups.length?'':'No backups yet.'
+   for(const b of backups){
+     const row=document.createElement('p'),button=document.createElement('button')
+     const title=b.label+' · '+new Date(b.stamp).toLocaleString()+' · #'+b.revision
+     row.textContent=title+' '
+     button.textContent='Restore'
+     button.onclick=()=>verify('town-restore',{town:b.town,stamp:b.stamp},'Replace this town with '+title+'?')
+     row.append(button);node.append(row)
+   }
+ }catch(e){report(e)}
+}
 async function init(){
  const gen=version
  try{
@@ -878,7 +898,8 @@ async function update(action,details){
   if(action.startsWith('family-'))await refreshFamily(gen)
   else await load(gen)
   if(gen!==version)return
-  if(action==='limits'){$('queueNote').className='';$('queueNote').textContent='Limits saved.';return}
+  if(action==='town-restore')$('townList').click()
+ if(action==='limits'){$('queueNote').className='';$('queueNote').textContent='Limits saved.';return}
   $('notice').textContent=action==='recheck'?'Checking the existing build.':['approve','retry','resume'].includes(action)?'Build queued.':'Changes saved.'
  }catch(e){report(e)}
 }
