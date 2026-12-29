@@ -212,6 +212,28 @@ function wrap(c:Pen,col:number,row:number,draw:()=>void){
     place(c,px+(px<34?1:-1)*W*cell,py,1);draw();c.restore()
   }
 }
+function lightSwitch(c:Pen,n:number,progress:number){
+  const on=progress<.5
+  const tilt=-Math.cos(progress*Math.PI)
+  place(c,X(n),Y(n),1)
+  c.shadowColor=on?'#5affaa':'#07132f';c.shadowBlur=on?12:3
+  box(c,-20,-27,40,54,6,on?'#ecfff6':'#8e9ead',3)
+  c.shadowBlur=0
+  box(c,-14,-18,28,36,4,ink)
+  for(const y of [-22,22]){
+    dot(c,0,y,3,'#65768b')
+    box(c,-2,y-1,4,2,1,ink)
+  }
+  // The lever pivots around the middle of a recessed vertical slot.
+  box(c,-10,-15,20,30,3,on?'#167151':'#394456')
+  const end=tilt*11
+  box(c,-8,Math.min(0,end)-3,16,Math.abs(end)+6,2,on?'#5fffa1':'#aebaca')
+  box(c,-10,end-4,20,9,2,on?'#caffde':'#dee8f3',2)
+  box(c,-7,end-2,14,2,1,white)
+  if(on)box(c,-2,6,4,7,1,white)
+  else{dot(c,0,-9,4,'#d8e1ef');dot(c,0,-9,2,ink)}
+  c.restore()
+}
 export function paint(c:Pen,s:Run,t:number){
   const pulse=Math.sin(t*5)
   for(const n of s.chips){
@@ -225,14 +247,9 @@ export function paint(c:Pen,s:Run,t:number){
     dot(c,a-5,b-5,2,'#a45419')
   }
   for(const n of pads){
-    const on=s.switches.has(n)
-    place(c,X(n),Y(n),on?1+.04*pulse:.85)
-    box(c,-26,-17,52,34,17,on?'#5dffad':'#466072',3)
-    const d=on?1:-1
-    dot(c,d*10,0,13,ink);dot(c,d*10,-1,10,on?white:'#8394a4')
-    if(on)box(c,-15,-7,4,14,2,ink)
-    else{dot(c,13,0,7,ink);dot(c,13,0,4,'#466072')}
-    c.restore()
+    // Start the flip as the pilot clears the plate. Pausing stops it too.
+    const flip=Math.min(1,Math.max(0,(s.clock-s.flippedAt-.12)/.26))
+    lightSwitch(c,n,s.switches.has(n)?0:n===s.lastSwitch?flip:1)
   }
   if(s.bonus){
     place(c,X(home),Y(home),1)
