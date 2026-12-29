@@ -1,6 +1,6 @@
 import {sparkle,type Pen} from '../chip-dash/art.ts'
 import {city} from '../chip-dash/city.ts'
-import {crew,pos,x,y,W,H,home,type Run} from './run.ts'
+import {crew,pos,x,y,W,H,type Run} from './run.ts'
 
 const ink='#090e32',ice='#adcefa',white='#f6ffff'
 const neon=['#56edff','#fdab54','#ff7dc4','#c087ff','#78ffc3','#ffe56b']
@@ -122,7 +122,7 @@ const X=(n:number)=>(x(n)+.5)*cell,Y=(n:number)=>(y(n)+.5)*cell
 export function board(c:Pen,s:Run){
   const color=neon[s.level]
   c.fillStyle='#10163e';c.fillRect(0,0,W*cell,H*cell)
-  for(let i=0;i<170;i++)dot(c,(i*137)%780,(i*i*29)%660,1.3,'#85bbff60')
+  for(let i=0;i<170;i++)dot(c,(i*137)%(W*cell),(i*i*29)%(H*cell),1.3,'#85bbff60')
   // Paint the whole network in passes, so joins share a continuous rim.
   for(const [width,fill] of [[59,ink],[55,color],[51,'#303b77'],[43,'#1c2555']] as const){
     c.beginPath();c.lineCap='round'
@@ -130,28 +130,32 @@ export function board(c:Pen,s:Run){
       if(!s.tiles.has(n+d)||x(n+d)<x(n))continue
       c.moveTo(X(n),Y(n));c.lineTo(X(n+d),Y(n+d))
     }
+    for(const edge of [0,W*cell]){
+      c.moveTo(edge,7.5*cell);c.lineTo(edge===0?cell:edge-cell,7.5*cell)
+    }
     c.lineWidth=width;c.strokeStyle=fill;c.stroke()
   }
-  for(let row=1;row<H;row+=2)for(let col=1;col<W;col+=2){
-    const a=col*cell+30,b=row*cell+30
-    box(c,a-20,b-19,40,38,11,'#242f66',3)
-    box(c,a-17,b-15,34,8,4,'#394d8b')
-    for(let i=-1;i<=1;i++)box(c,a+i*9-2,b,4,11,2,i===0?color:ink)
+  box(c,6.15*cell,6.15*cell,4.7*cell,2.7*cell,22,'#080e31',4)
+  c.strokeStyle=color;c.lineWidth=5;c.stroke()
+  box(c,7.8*cell,6*cell,1.4*cell,16,8,'#ff9ae1')
+  for(const x of [12,W*cell-12]){
+    place(c,x,7.5*cell,1)
+    if(x===12)c.scale(-1,1)
+    shape(c,'M-6 -14L9 0L-6 14L-1 0Z',color);c.restore()
+  }
+}
+function wrap(c:Pen,col:number,row:number,draw:()=>void){
+  const px=(col+.5)*cell,py=(row+.5)*cell
+  place(c,px,py,1);draw();c.restore()
+  if(px<34||px>W*cell-34){
+    place(c,px+(px<34?1:-1)*W*cell,py,1);draw();c.restore()
   }
 }
 export function paint(c:Pen,s:Run,t:number){
-  const open=!s.berries.size
   const pulse=Math.sin(t*5)
-  place(c,X(home),Y(home),1)
-  for(let i=0;i<6;i++){
-    c.rotate(Math.PI/3)
-    box(c,-7,-25,14,22,7,open?'#ff82c9':'#5263a4',2)
-  }
-  dot(c,0,0,open?12+pulse*2:8,open?'#fff85b':'#8793b8')
-  c.restore()
   for(const n of s.berries){
     const a=X(n),b=Y(n)
-    dot(c,a,b,11,'#ff829228');dot(c,a,b,7,'#ff467f');dot(c,a-2,b-2,3,'#fff5dd')
+    dot(c,a,b,10,'#ff829228');dot(c,a,b,6,'#ff6597');dot(c,a-2,b-2,2.5,'#fff5dd')
     box(c,a+1,b-10,7,4,2,'#65ffbf')
   }
   for(const n of s.snacks){
@@ -159,15 +163,20 @@ export function paint(c:Pen,s:Run,t:number){
     dot(c,0,0,27,'#feca3c');dot(c,0,0,24,'#32255e')
     snack(c,s.hero);sparkle(c,-20,-16,7);c.restore()
   }
-  for(const n of s.path)dot(c,X(n),Y(n),4,'#fff9')
   s.ghosts.forEach((g,i)=>{
-    if(g.wait>0)return
+    if(g.wait>0){
+      place(c,(6.85+i*1.1)*cell,7.5*cell,.85);spirit(c,i,t);c.restore()
+      return
+    }
     const p=pos(g)
-    place(c,(p.x+.5)*cell,(p.y+.5)*cell,.79)
-    spirit(c,i,t,s.power>0);c.restore()
+    wrap(c,p.x,p.y,()=>{
+      c.scale(.84,.84)
+      spirit(c,i,t,s.power>0)
+    })
   })
   const p=pos(s.player)
-  place(c,(p.x+.5)*cell,(p.y+.5)*cell,.91)
+  wrap(c,p.x,p.y,()=>{
+  c.scale(.91,.91)
   if(s.power||s.safe){
     c.strokeStyle=s.power?'#ffe047':'#80faff';c.lineWidth=4
     c.beginPath();c.arc(0,0,30+pulse*2,0,Math.PI*2);c.stroke()
@@ -175,12 +184,12 @@ export function paint(c:Pen,s:Run,t:number){
   }
   if(s.player.d===-1)c.scale(-1,1)
   pilot(c,s.hero,t,!!s.player.d)
-  c.restore()
+  })
   for(const b of s.bursts){
     for(let i=0;i<9;i++){
       const r=(.58-b.time)*95
       dot(c,X(b.n)+Math.cos(i*2.8)*r,Y(b.n)+Math.sin(i*2.8)*r,b.time*9,b.color)
     }
   }
-  if(s.flash){c.fillStyle='rgba(255,60,90,'+s.flash+')';c.fillRect(0,0,780,660)}
+  if(s.flash){c.fillStyle='rgba(255,60,90,'+s.flash+')';c.fillRect(0,0,W*cell,H*cell)}
 }
