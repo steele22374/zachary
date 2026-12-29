@@ -4,8 +4,8 @@ import {SoundButton} from '../../shared/SoundButton'
 import type {GameControls} from '../../shared/types'
 import {note,chime,rumble} from '../../shared/audio'
 import {frames} from '../../engine/input'
-import {banner,board,paint,pilot,snack} from './art'
-import {crew,districts,dirs,aim,start,steer,tick,W,H,type Run,type Cue} from './run'
+import {banner,board,paint,pilot,snack,cell} from './art'
+import {crew,districts,dirs,direction,start,steer,tick,W,H,type Run,type Cue} from './run'
 import './run.css'
 
 function Marquee({hero,still=false}:{hero:number,still?:boolean}){
@@ -37,7 +37,7 @@ function sound(cue:Cue){
     case 'boost':note(240,1350,.29);chime(1,.16);break
     case 'pop':note(440,1700,.15);break
     case 'bump':rumble(.2,510);note(285,66,.32);break
-    case 'open':case 'clear':chime(2);break
+    case 'clear':chime(2);break
   }
 }
 
@@ -65,6 +65,38 @@ export function Game(controls:GameControls){
 }
 
 const arrows=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight']
+function Thumbstick({run:s}:{run:Run}){
+  const knob=useRef<HTMLSpanElement>(null)
+  const held=useRef<number|null>(null)
+  const last=useRef(0)
+  function move(e:PointerEvent<HTMLDivElement>){
+    if(held.current!==e.pointerId)return
+    const r=e.currentTarget.getBoundingClientRect()
+    const dx=(e.clientX-r.left)*2/r.width-1,dy=(e.clientY-r.top)*2/r.height-1
+    const d=direction(dx,dy,last.current)
+    const scale=d?r.width*.31/Math.max(.7,Math.hypot(dx,dy)):0
+    knob.current!.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)'
+    if(d&&d!==last.current)steer(s,d)
+    last.current=d
+  }
+  function lift(e:PointerEvent<HTMLDivElement>){
+    if(held.current!==e.pointerId)return
+    held.current=null;last.current=0
+    knob.current!.style.transform=''
+  }
+  return <div className="mr-stick" role="group" aria-label="Steering pad"
+    onPointerDown={e=>{
+      if(held.current!==null||e.button!==0)return
+      e.currentTarget.setPointerCapture(e.pointerId)
+      held.current=e.pointerId
+      move(e)
+    }} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onLostPointerCapture={lift}>
+    {dirs.map((d,i)=><button key={d} aria-label={arrows[i].slice(5)}
+      onClick={e=>{if(e.detail===0)steer(s,d)}}>{['▲','◀','▼','▶'][i]}</button>)}
+    <span ref={knob}/>
+  </div>
+}
+
 function Race({run:s,launch}:{run:Run,launch:(next?:Run)=>void}){
   const ref=useRef<HTMLCanvasElement>(null)
   const drag=useRef<{x:number,y:number,id:number}|null>(null)
@@ -80,11 +112,11 @@ function Race({run:s,launch}:{run:Run,launch:(next?:Run)=>void}){
   useEffect(()=>{
     const c=ref.current!.getContext('2d')!
     const background=document.createElement('canvas')
-    background.width=780;background.height=660
+    background.width=W*cell;background.height=H*cell
     board(background.getContext('2d')!,s)
     let t=0,elapsed=0,last=''
     function key(e:KeyboardEvent){
-      const i=arrows.indexOf(e.key)
+      const i=arrows.includes(e.key)?arrows.indexOf(e.key):['w','a','s','d'].indexOf(e.key.toLowerCase())
       if(i>=0){e.preventDefault();if(!e.repeat)steer(s,dirs[i])}
       if(e.key==='Escape'&&!e.repeat)pause()
     }
@@ -117,11 +149,7 @@ function Race({run:s,launch}:{run:Run,launch:(next?:Run)=>void}){
     if(Math.hypot(dx,dy)>12){
       steer(s,Math.abs(dx)>Math.abs(dy)?Math.sign(dx):Math.sign(dy)*W)
       drag.current=null
-    }else if(end){
-      const box=e.currentTarget.getBoundingClientRect()
-      aim(s,(e.clientX-box.left)*W/box.width-.5,(e.clientY-box.top)*H/box.height-.5)
-      drag.current=null
-    }
+    }else if(end)drag.current=null
   }
   return <section className="mr-race">
     <div className="mr-hud">
@@ -129,7 +157,7 @@ function Race({run:s,launch}:{run:Run,launch:(next?:Run)=>void}){
       <button aria-label="Pause" disabled={phase!=='play'} onClick={pause}>Ⅱ</button>
     </div>
     <div className="mr-field">
-      <canvas width="780" height="660" ref={ref} aria-label="Tap a path to run there, swipe or use arrow keys"
+      <canvas width={W*cell} height={H*cell} ref={ref} aria-label="Steer with the thumbstick, swipes or arrow keys"
         onPointerDown={e=>{
           if(!playing||!e.isPrimary)return
           drag.current={x:e.clientX,y:e.clientY,id:e.pointerId}
@@ -147,9 +175,11 @@ function Race({run:s,launch}:{run:Run,launch:(next?:Run)=>void}){
       </div>}
     </div>
     <div className="mr-panel">
-      <strong>{level+1}/6 · {districts[level]}</strong>
-      <div aria-live="polite">{!s.berries.size?'✿ Return to the glowing flower!':phase==='ready'?'Tap a path or swipe to run':s.power?'⚡ Shield + magnet · '+Math.ceil(s.power)+'s':'Collect berries, dodge ghosts!'}</div>
-      <div className="mr-pad">{dirs.map((d,i)=><button key={d} disabled={!playing} aria-label={arrows[i].slice(5)} onClick={()=>steer(s,d)}>{['↑','←','↓','→'][i]}</button>)}</div>
+      <div className="mr-guide">
+        <strong>{level+1}/6 · {districts[level]}</strong>
+        <div aria-live="polite">{phase==='ready'?'Drag to steer or swipe':s.power?'⚡ Shield + magnet · '+Math.ceil(s.power)+'s':'Collect every berry!'}</div>
+      </div>
+      {playing&&<Thumbstick run={s}/>}
     </div>
   </section>
 }

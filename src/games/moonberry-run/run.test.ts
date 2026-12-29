@@ -1,13 +1,69 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {aim,crew,districts,exits,home,pos,route,start,steer,tick,x,y,type Run} from './run.ts'
+import {direction,crew,districts,exits,home,pos,step,start,steer,tick,x,y,W,type Run} from './run.ts'
 
 const frame=(s:Run)=>tick(s,1/120,()=>{})
-function visit(s:Run,n:number){
-  aim(s,x(n),y(n))
-  for(let i=0;i<10000&&s.path.length;i++)frame(s)
-  assert.equal(s.player.n,n)
+function route(tiles:Set<number>,from:number,to:number){
+  const queue=[from],paths=new Map<number,number[]>([[from,[]]])
+  for(const n of queue){
+    if(n===to)return paths.get(n)!
+    for(const d of exits(tiles,n)){
+      const next=step(n,d)
+      if(paths.has(next))continue
+      paths.set(next,[...paths.get(n)!,d])
+      queue.push(next)
+    }
+  }
+  throw Error('Unreachable tile '+to)
 }
+function visit(s:Run,n:number){
+  for(const d of route(s.tiles,s.player.n,n)){
+    const goal=step(s.player.n,d)
+    steer(s,d)
+    for(let i=0;i<40&&s.player.n!==goal;i++)frame(s)
+    assert.equal(s.player.n,goal)
+    if(s.phase!=='play')return
+  }
+}
+test('stops at corners until a turn is explicitly requested',()=>{
+  const s=start(0)
+  s.ghosts=[]
+  steer(s,1)
+  for(let i=0;i<480;i++)frame(s)
+  assert.equal(s.player.n,11*W+16)
+  assert.equal(s.player.d,0)
+  steer(s,W)
+  for(let i=0;i<120;i++)frame(s)
+  assert.equal(s.player.n,14*W+16)
+  assert.equal(s.player.d,0)
+})
+test('a turn given slightly before an intersection takes the first available exit',()=>{
+  const s=start(0)
+  steer(s,1)
+  for(let i=0;i<78;i++)frame(s)
+  steer(s,-W)
+  for(let i=0;i<27;i++)frame(s)
+  assert.equal(s.player.d,-W)
+  assert.equal(x(s.player.n),12)
+})
+test('thumb has a dead zone and resists accidental diagonals',()=>{
+  assert.equal(direction(.08,.05),0)
+  assert.equal(direction(.6,.64,1),1)
+  assert.equal(direction(.6,.84,1),W)
+  assert.equal(direction(-1,.1),-1)
+  assert.equal(direction(0,-1),-W)
+})
+test('the side tunnel connects both ways without wrapping other rows',()=>{
+  const s=start(0)
+  s.player.n=7*W
+  steer(s,-1)
+  for(let i=0;i<23;i++)frame(s)
+  assert.equal(s.player.n,8*W-1)
+  steer(s,1)
+  for(let i=0;i<23;i++)frame(s)
+  assert.equal(s.player.n,7*W)
+  assert.ok(!exits(s.tiles,0).includes(-1))
+})
 test('all districts have connected routes, no dead ends and a playable finish',()=>{
   const maps=new Set<string>()
   for(const i of districts.keys()){
@@ -19,7 +75,7 @@ test('all districts have connected routes, no dead ends and a playable finish',(
       if(n!==home)assert.ok(route(s.tiles,home,n).length)
     }
     for(const n of s.berries)visit(s,n)
-    if(s.phase==='play')visit(s,home)
+    assert.equal(s.berries.size,0)
     assert.equal(s.phase,i===districts.length-1?'won':'clear')
     assert.ok(s.points>=s.total*10+250)
   }

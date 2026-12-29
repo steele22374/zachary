@@ -7,102 +7,91 @@ export const crew=[
   ['Mochi','Mouse','Grapes','#c099ff']
 ] as const
 export const districts=['Sky Garden','Sunset Station','Candy Comet','Orbit Plaza','Aurora Park','Lunar Heights']
-export const W=13,H=11,home=6*W+6
+export const W=17,H=15,home=11*W+8,gate=5*W+8
 export const x=(n:number)=>n%W,y=(n:number)=>Math.floor(n/W)
 export const dirs=[-W,-1,W,1]
-export function exits(tiles:Set<number>,n:number){
-  return dirs.filter(d=>tiles.has(n+d)&&Math.abs(x(n+d)-x(n))<=1)
+const left=7*W,right=left+W-1
+export function step(n:number,d:number){
+  if(n===left&&d===-1)return right
+  if(n===right&&d===1)return left
+  if((x(n)===0&&d===-1)||(x(n)===W-1&&d===1))return -1
+  return n+d
 }
-export function route(tiles:Set<number>,from:number,to:number){
-  const queue=[from],parent=new Map([[from,from]])
-  for(const n of queue){
-    if(n===to){
-      const path:number[]=[]
-      for(let i=n;i!==from;i=parent.get(i)!)path.push(i)
-      return path.reverse()
-    }
-    for(const d of exits(tiles,n)){
-      if(!parent.has(n+d)){parent.set(n+d,n);queue.push(n+d)}
-    }
-  }
-  return []
+export function exits(tiles:Set<number>,n:number){
+  return dirs.filter(d=>tiles.has(step(n,d)))
 }
 
-// Carve shortcuts out of a rooftop lattice. Keep every junction connected
-// with at least two exits so a player can always escape a dead end.
+// Distinct rooftop circuits above and below the central launch bay.
+// Each band meets a continuous boulevard on row three.
+const bands=[
+ ['.................','.##.###.#.###.##.','.##.###.#.###.##.'],
+ ['......#...#......','.####...#...####.','.####.#####.####.'],
+ ['.................','.###.###.###.###.','.###.###.###.###.'],
+ ['....#.......#....','.##...#####...##.','.##.#########.##.'],
+ ['.................','.##.##.###.##.##.','.##.##.###.##.##.'],
+ ['......#####......','.####.......####.','.####.#####.####.']
+]
+const wings=[
+ ['##.##.#####.##.##','...##.......##...','.####.#####.####.'],
+ ['.###.#######.###.','...#.........#...','##.##.#####.##.##'],
+ ['.##.####.####.##.','.##...........##.','.####.#####.####.']
+]
 function district(level:number){
-  const tiles=new Set<number>(),links:number[]=[]
-  let seed=301+level*197
-  for(let n=0;n<W*H;n++){
-    if(x(n)%2 && y(n)%2)continue
-    tiles.add(n)
-    if((x(n)+y(n))%2)links.push(n)
-  }
-  let removed=0
-  while(links.length&&removed<15+level){
-    seed=seed*16807%2147483647
-    const n=links.splice(seed%links.length,1)[0]
-    const [a,b]=exits(tiles,n).map(d=>n+d)
-    if(exits(tiles,a).length<=2||exits(tiles,b).length<=2)continue
-    tiles.delete(n)
-    if(!route(tiles,a,b).length)tiles.add(n)
-    else removed++
-  }
+  const across='.................'
+  const rows=[...bands[level],across,...wings[level%3],'......#####......',
+    ...wings[(level+1)%3].slice().reverse(),across,...bands[(level+2)%6].slice().reverse()]
+  const tiles=new Set<number>()
+  rows.forEach((row,r)=>[...row].forEach((ch,col)=>{if(ch==='.')tiles.add(r*W+col)}))
   return tiles
 }
-const corners=[0,W-1,(H-1)*W,W*H-1]
+const launch=()=>[0,2.8,5.6,8.4].map(wait=>({...actor(gate),wait}))
 const actor=(n:number)=>({n,d:0,t:0,wait:0})
 type Actor=ReturnType<typeof actor>
 export const pos=(a:Actor)=>({x:x(a.n)+(Math.abs(a.d)===1?a.d*a.t:0),y:y(a.n)+(Math.abs(a.d)===W?a.d*a.t/W:0)})
 export type Phase='ready'|'play'|'pause'|'clear'|'won'|'lost'
-export type Cue='berry'|'boost'|'bump'|'pop'|'open'|'clear'
+export type Cue='berry'|'boost'|'bump'|'pop'|'clear'
 export function start(hero:number,level=0,points=0,lives=5){
   const tiles=district(level)
-  const snacks=new Set([2*W+2,2*W+10,8*W+2,8*W+10])
-  const berries=new Set([...tiles].filter(n=>n!==home&&!snacks.has(n)&&x(n)%2===0&&y(n)%2===0))
+  const snacks=new Set([W,2*W-1,13*W,14*W-1])
+  const berries=new Set([...tiles].filter(n=>n!==home&&!snacks.has(n)&&n!==gate))
   return {hero,level,points,lives,tiles,snacks,berries,total:berries.size,
-    player:actor(home),ghosts:corners.map(actor),phase:'ready' as Phase,turn:0,path:[] as number[],
+    player:actor(home),ghosts:launch(),phase:'ready' as Phase,turn:0,
     power:0,safe:2.5,clock:0,flash:0,bursts:[] as {n:number,color:string,time:number}[]}
 }
 export type Run=ReturnType<typeof start>
 export function steer(s:Run,d:number){
   if(s.phase==='ready')s.phase='play'
   if(s.phase!=='play')return
-  s.path=[]
   const a=s.player
   if(a.d===-d && a.t>0){
-    a.n+=a.d
+    a.n=step(a.n,a.d)
     a.d=d
     a.t=1-a.t
   }
   s.turn=d
 }
-export function aim(s:Run,col:number,row:number){
-  if(s.phase!=='ready'&&s.phase!=='play')return
-  let target=home,best=Infinity
-  for(const n of s.tiles){
-    const dist=Math.hypot(x(n)-col,y(n)-row)
-    if(dist<best){best=dist;target=n}
+// A small dead zone and angular hysteresis keep a resting thumb or
+// a slight diagonal wobble from sending unwanted turns.
+export function direction(dx:number,dy:number,previous=0){
+  if(Math.hypot(dx,dy)<.17)return 0
+  const horizontal=Math.abs(dx),vertical=Math.abs(dy)
+  if(previous&&Math.max(horizontal,vertical)<1.22*Math.min(horizontal,vertical)){
+    return Math.abs(previous)===1?Math.sign(dx):Math.sign(dy)*W
   }
-  const a=s.player
-  const from=a.t>0?a.n+a.d:a.n
-  s.path=route(s.tiles,from,target)
-  s.turn=0
-  if(a.t===0)a.d=0
-  s.phase='play'
+  return horizontal>vertical?Math.sign(dx):Math.sign(dy)*W
 }
 function walk(a:Actor,amount:number){
   if(!a.d)return false
   a.t+=amount
   if(a.t<1)return false
-  a.n+=a.d
+  a.n=step(a.n,a.d)
   a.t=0
   return true
 }
 function ghostTurn(s:Run,g:Actor,i:number){
   const moves=exits(s.tiles,g.n).filter(d=>d!==-g.d)
   const target=s.player.n
-  const distance=(d:number)=>Math.hypot(x(g.n+d)-x(target),y(g.n+d)-y(target))
+  const distance=(d:number)=>Math.hypot(x(step(g.n,d))-x(target),y(step(g.n,d))-y(target))
   const nearest=moves.sort((a,b)=>distance(a)-distance(b))
   if(s.power>0)return nearest[nearest.length-1]
   if(Math.random()<.2+.04*s.level+(i===0?.14:0))return nearest[0]
@@ -118,15 +107,14 @@ export function tick(s:Run,dt:number,sound:(cue:Cue)=>void){
   const a=s.player
   if(a.t===0){
     const ways=exits(s.tiles,a.n)
-    if(s.path.length)a.d=s.path[0]-a.n
-    else if(ways.includes(s.turn)){a.d=s.turn;s.turn=0}
-    else if(a.d&&!ways.includes(a.d)){
-      const onward=ways.filter(d=>d!==-a.d)
-      a.d=onward.length===1?onward[0]:0
-    }
+    if(ways.includes(s.turn)){a.d=s.turn;s.turn=0}
+    else if(!ways.includes(a.d)){a.d=0;s.turn=0}
   }
-  if(walk(a,dt*(s.power?5.9:5))){
-    if(s.path.length){s.path.shift();if(!s.path.length)a.d=0}
+  if(walk(a,dt*(s.power?6.6:5.4))){
+    // Stop exactly on the tile, even if there's only one other way out.
+    if(!s.tiles.has(step(a.n,a.d))&&!exits(s.tiles,a.n).includes(s.turn)){
+      a.d=0;s.turn=0
+    }
     if(s.snacks.delete(a.n)){
       s.points+=100;s.power=5.5;sound('boost')
       s.bursts.push({n:a.n,color:crew[s.hero][3],time:.55})
@@ -137,8 +125,8 @@ export function tick(s:Run,dt:number,sound:(cue:Cue)=>void){
       s.berries.delete(n);s.points+=10;picked=true
       s.bursts.push({n,color:'#ffe766',time:.42})
     }
-    if(picked)sound(s.berries.size?'berry':'open')
-    if(!s.berries.size&&a.n===home){
+    if(picked&&s.berries.size)sound('berry')
+    if(!s.berries.size){
       s.points+=250
       s.phase=s.level===districts.length-1?'won':'clear'
       sound('clear')
@@ -147,18 +135,19 @@ export function tick(s:Run,dt:number,sound:(cue:Cue)=>void){
   }
   const p=pos(a)
   for(const [i,g] of s.ghosts.entries()){
-    if(g.wait>0){g.wait-=dt;continue}
+    if(g.wait>0){g.wait=Math.max(0,g.wait-dt);continue}
     if(g.t===0)g.d=ghostTurn(s,g,i)
-    walk(g,dt*(2.15+s.level*.21+i*.06)*(s.power?.72:1))
+    walk(g,dt*(3+s.level*.23+i*.06)*(s.power?.72:1))
     const q=pos(g)
-    if(Math.hypot(q.x-p.x,q.y-p.y)>.68)continue
+    const dx=Math.abs(q.x-p.x)
+    if(Math.hypot(Math.min(dx,W-dx),q.y-p.y)>.68)continue
     if(s.power){
       s.bursts.push({n:g.n,color:'#cbfaff',time:.55})
       s.points+=50;sound('pop')
-      s.ghosts[i]={...actor(corners[i]),wait:3}
+      s.ghosts[i]={...actor(gate),wait:3}
     }else if(!s.safe){
       s.lives--;s.flash=.25;sound('bump')
-      s.ghosts=corners.map(actor);s.safe=3
+      s.ghosts=launch();s.safe=3
       if(!s.lives)s.phase='lost'
       break
     }
