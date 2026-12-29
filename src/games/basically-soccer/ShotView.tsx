@@ -1,17 +1,17 @@
-import {useEffect,useState,type PointerEvent} from 'react'
+import {useEffect,useState,type MouseEvent} from 'react'
 import {duration,project,type Shot} from './match'
 import {Ball} from './Pitch'
 
-export function Aim({shot,change}:{shot:Shot,change:(s:Shot)=>void}){
-  function move(x:number,y:number){
-    change({...shot,x:Math.max(116,Math.min(604,x)),y:Math.max(145,Math.min(301,y))})
+export function Aim({shot,change,shoot}:{shot:Shot,change:(s:Shot)=>void,shoot:(s:Shot)=>void}){
+  function aimAt(x:number,y:number):Shot{
+    return {...shot,x:Math.max(90,Math.min(630,x)),y:Math.max(120,Math.min(330,y))}
   }
-  function point(e:PointerEvent<HTMLButtonElement>){
+  function point(e:MouseEvent<HTMLButtonElement>){
     const box=e.currentTarget.getBoundingClientRect()
-    move(90+540*(e.clientX-box.left)/box.width,120+210*(e.clientY-box.top)/box.height)
+    return aimAt(90+540*(e.clientX-box.left)/box.width,120+210*(e.clientY-box.top)/box.height)
   }
   const end=project(shot,1)
-  const color=end.y<135?'#ff6762':'#ffed50'
+  const color='#ffed50'
   return <>
     <svg viewBox="0 0 720 520" className="bs-overlay" aria-hidden="true">
       {Array.from({length:11},(_,i)=>{
@@ -24,14 +24,14 @@ export function Aim({shot,change}:{shot:Shot,change:(s:Shot)=>void}){
         <circle r="4" fill={color}/>
       </g>
     </svg>
-    <button className="bs-aim" aria-label="Aim with touch or arrow keys"
-      onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);point(e)}}
-      onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))point(e)}}
+    <button className="bs-aim" aria-label="Tap the net to shoot, or aim with arrow keys and press Enter"
+      onPointerMove={e=>{if(e.pointerType==='mouse')change(point(e))}}
+      onClick={e=>shoot(e.detail===0?shot:point(e))}
       onKeyDown={e=>{
         if(!e.key.startsWith('Arrow'))return
         e.preventDefault()
-        move(shot.x+(e.key==='ArrowLeft'?-25:e.key==='ArrowRight'?25:0),
-          shot.y+(e.key==='ArrowUp'?-20:e.key==='ArrowDown'?20:0))
+        change(aimAt(shot.x+(e.key==='ArrowLeft'?-25:e.key==='ArrowRight'?25:0),
+          shot.y+(e.key==='ArrowUp'?-20:e.key==='ArrowDown'?20:0)))
       }}/>
   </>
 }

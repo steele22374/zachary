@@ -21,8 +21,8 @@ export const duration=(s:Shot)=>1700-9*s.power
 export function project(s:Shot,t:number){
   const scale=2/(1+t)
   const seconds=duration(s)/1000
-  const lift=(s.power-65)*1.25
-  const endHeight=Math.max(0,309-s.y+lift)/70
+  // Power changes speed and arc, but the ball always ends at the chosen point.
+  const endHeight=(309-s.y)/70
   const height=endHeight*t+4.905*seconds*seconds*t*(1-t)
   const sideways=(s.x-360)*t+s.spin*330*t*(1-t)
   const ground=330+140*(scale-1)
@@ -32,7 +32,7 @@ export function project(s:Shot,t:number){
 export function outcome(s:Shot,dive:number|null):Attempt{
   const {x,y}=project(s,1)
   const target=(x<270?0:x<450?1:2)+(y<225?0:3)
-  return {target,dive,miss:y<135}
+  return {target,dive,miss:y<120-1e-6}
 }
 
 export function computerShot():Shot{

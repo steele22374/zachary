@@ -106,7 +106,7 @@ function Match({duo,exit}:{duo:boolean,exit:()=>void}){
   const keeperX=dive===null?0:dive-1
   const message=over?result:halftime?'Switch sides!':finished?(miss?'Over the bar!':goal?'Goal!':'Saved!'):
     phase==='ready'?'You’re in goal!':phase==='windup'?'Here we go!':flying?(humanKeep?(dive===null?'Dive now!':'Here it comes!'):'Watch the goalie!'):
-    (duo?names[side]+' · ':'')+(miss?'Aim lower!':'Drag on the net to aim')
+    (duo?names[side]+' · ':'')+'Tap anywhere on the net to shoot!' 
   return <div className="bs-layout">
     <div className="bs-field">
       <Pitch/>
@@ -120,7 +120,7 @@ function Match({duo,exit}:{duo:boolean,exit:()=>void}){
         <Keeper blue={side===1}/>
       </div>
       <div className={'bs-player '+(phase==='windup'||flying?'bs-kick':'')}><Striker pink={side===1}/></div>
-      {phase==='aim' && <Aim shot={shot} change={setShot}/>}
+      {phase==='aim' && <Aim shot={shot} change={setShot} shoot={shoot}/>} 
       <Flight key={previous.length} shot={shot} active={flying} finished={finished} saved={!goal&&!miss}/>
       {finished && <strong className="bs-banner">{miss?'↑ TOO HIGH!':goal?'★ GOAL! ★':'🧤 SAVED!'}</strong>}
     </div>
