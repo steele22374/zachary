@@ -1,6 +1,6 @@
 import {sparkle,type Pen} from '../chip-dash/art.ts'
 import {city} from '../chip-dash/city.ts'
-import {crew,pos,x,y,W,H,type Run} from './run.ts'
+import {pads,home,crew,pos,x,y,W,H,type Run} from './run.ts'
 
 const ink='#090e32',ice='#adcefa',white='#f6ffff'
 const neon=['#56edff','#fdab54','#ff7dc4','#c087ff','#78ffc3','#ffe56b']
@@ -66,21 +66,38 @@ export function pilot(c:Pen,i:number,t:number,run=false){
   if(i===3)shape(c,'M-9 -25L0 -18L9 -25Z',color)
   c.restore()
 }
-function spirit(c:Pen,i:number,t:number,shy=false){
+function cloud(c:Pen,i:number,t:number,off=false){
+  c.save()
   const color=spirits[i]
-  c.save();c.translate(0,3*Math.sin(4*t+i));c.rotate(.1*Math.cos(4*t+i))
-  const body='M-24 3Q-30 -19 -11 -23Q-3 -26 -5 -33Q9 -32 13 -21Q31 -16 23 7Q19 21 32 17Q23 34 4 23Q-22 24 -24 3Z'
-  shape(c,body,color,3)
-  shape(c,'M-21 6Q-7 21 21 7Q18 20 27 20Q18 27 5 20Q-14 22 -21 6','#53176150')
-  shape(c,'M-19 -8Q-15 -22 -4 -20Q-5 -16 -19 -8','#ffffffb0')
-  for(const d of [-1,1]){
-    dot(c,d*23,9,6,ink);dot(c,d*23,9,4,color)
-    dot(c,d*14,6,3,'#ffbbce')
-    if(!shy){
-      dot(c,d*9,-3,6,white);dot(c,d*9-1,-2,4,ink);dot(c,d*9-2,-4,1.5,white)
-    }else box(c,d*9-5,-4,10,3,1,ink)
+  if(!off){
+    c.translate(0,2*Math.sin(5*t+i))
+    c.shadowColor=color;c.shadowBlur=12
+  }else{
+    c.globalAlpha=.76
+    c.scale(1,.82)
   }
-  shape(c,shy?'M-5 9Q0 -1 5 9Z':'M-5 3Q0 5 5 3Q1 15 -5 3Z',ink)
+  const body='M-17 15C-37 15 -37 -10 -22 -11C-20 -23 -9 -24 -5 -21C5 -35 24 -24 22 -10C38 -8 36 15 18 15Z'
+  shape(c,body,off?'#65738a':color,3)
+  c.shadowBlur=0
+  shape(c,'M-29 2Q-22 14 -10 8Q2 14 11 8Q24 12 30 0Q29 14 18 14H-17Q-28 14 -29 2','#270e5955')
+  if(!off){
+    shape(c,'M-3 -17Q6 -31 17 -17Q7 -21 -3 -17','#ffffffbc')
+    c.save();c.translate(0,2*Math.sin(t*12))
+    shape(c,'M-3 11H10L4 19H12L-6 35L-2 24H-10Z','#fff349',2)
+    c.restore()
+    for(const d of [-1,1]){
+      dot(c,d*9,-4,7,white);dot(c,d*9-1,-3,4.6,ink);dot(c,d*9-2,-5,2,white)
+      dot(c,d*17,4,3,'#ffbfcb')
+      if(Math.sin(13*t+i)*d>.1){
+        c.save();c.scale(d,1);shape(c,'M23 -13L27 -25L31 -21L40 -30L32 -14L28 -18Z','#fffb93',1);c.restore()
+      }
+    }
+    shape(c,'M-4 3Q0 6 4 3Q0 14 -4 3',ink)
+  }else{
+    for(const d of [-1,1])box(c,d*10-6,-5,12,4,2,white)
+    dot(c,0,5,3,ink)
+    box(c,-7,19,14,4,2,color)
+  }
   c.restore()
 }
 export function snack(c:Pen,i:number){
@@ -110,7 +127,7 @@ export function banner(c:Pen,t:number,hero:number){
   city(c,800,276,t*32,t*50,true)
   place(c,337,193,3.65);c.rotate(.13);pilot(c,hero,t,true);c.restore()
   for(let i=0;i<4;i++){
-    place(c,48+i*55,199-i*27,1.33-i*.10);spirit(c,i,t);c.restore()
+    place(c,48+i*55,199-i*27,1.33-i*.10);cloud(c,i,t);c.restore()
   }
   for(let i=0;i<3;i++){
     place(c,485+i*105,199-i*42+Math.sin(t*3+i)*10,1.65)
@@ -121,10 +138,26 @@ export const cell=60
 const X=(n:number)=>(x(n)+.5)*cell,Y=(n:number)=>(y(n)+.5)*cell
 export function board(c:Pen,s:Run){
   const color=neon[s.level]
-  c.fillStyle='#10163e';c.fillRect(0,0,W*cell,H*cell)
-  for(let i=0;i<170;i++)dot(c,(i*137)%(W*cell),(i*i*29)%(H*cell),1.3,'#85bbff60')
+  c.fillStyle='#073a38';c.fillRect(0,0,W*cell,H*cell)
+  for(let n=0;n<W*H;n++){
+    if(s.tiles.has(n))continue
+    place(c,X(n),Y(n),1)
+    c.rotate((n%4)*Math.PI/2)
+    c.strokeStyle='#268271';c.lineWidth=2.5
+    for(const k of [-12,0,12]){
+      c.beginPath();c.moveTo(-30,k-10);c.lineTo(-7,k-10);c.lineTo(13,k+10);c.lineTo(30,k+10);c.stroke()
+    }
+    if(n%3===0){
+      box(c,-16,-7,32,14,3,'#b3bca0',2)
+      box(c,-9,-8,18,16,2,'#193342')
+      box(c,-4,-7,3,14,1,'#547571')
+    }else for(const d of [-1,1]){
+      dot(c,d*15,d*10,6,'#ba9457');dot(c,d*15,d*10,3,'#032622')
+    }
+    c.restore()
+  }
   // Paint the whole network in passes, so joins share a continuous rim.
-  for(const [width,fill] of [[59,ink],[55,color],[51,'#303b77'],[43,'#1c2555']] as const){
+  for(const [width,fill] of [[59,'#052126'],[53,'#bc713b'],[49,'#ffce7e'],[45,'#16384a'],[39,'#0a1b31'],[5,color+'52']] as const){
     c.beginPath();c.lineCap='round'
     for(const n of s.tiles)for(const d of [1,W]){
       if(!s.tiles.has(n+d)||x(n+d)<x(n))continue
@@ -135,9 +168,18 @@ export function board(c:Pen,s:Run){
     }
     c.lineWidth=width;c.strokeStyle=fill;c.stroke()
   }
-  box(c,6.15*cell,6.15*cell,4.7*cell,2.7*cell,22,'#080e31',4)
-  c.strokeStyle=color;c.lineWidth=5;c.stroke()
-  box(c,7.8*cell,6*cell,1.4*cell,16,8,'#ff9ae1')
+  place(c,8.5*cell,7.5*cell,1)
+  box(c,-150,-90,300,180,8,'#073a38')
+  for(const d of [-1,1]){
+    for(let j=-6;j<=6;j++)box(c,j*19-5,d*78-10,10,20,2,'#eac27b')
+    for(let j=-3;j<=3;j++)box(c,d*137-10,j*18-5,20,10,2,'#eac27b')
+  }
+  box(c,-132,-74,264,148,14,'#364764',5)
+  box(c,-125,-67,250,134,11,'#0c142c')
+  c.fillStyle=color;c.font='bold 19px monospace';c.textAlign='center'
+  c.fillText('CORE  0'+(s.level+1),0,-42)
+  for(const d of [-1,1])for(const j of [-1,1])dot(c,d*110,j*52,5,'#647190')
+  c.restore()
   for(const x of [12,W*cell-12]){
     place(c,x,7.5*cell,1)
     if(x===12)c.scale(-1,1)
@@ -153,30 +195,56 @@ function wrap(c:Pen,col:number,row:number,draw:()=>void){
 }
 export function paint(c:Pen,s:Run,t:number){
   const pulse=Math.sin(t*5)
-  for(const n of s.berries){
+  for(const n of s.chips){
     const a=X(n),b=Y(n)
-    dot(c,a,b,10,'#ff829228');dot(c,a,b,6,'#ff6597');dot(c,a-2,b-2,2.5,'#fff5dd')
-    box(c,a+1,b-10,7,4,2,'#65ffbf')
+    c.fillStyle='#ffcf67'
+    for(const k of [-7,-1,5]){
+      c.fillRect(a-13,b+k,26,2.5);c.fillRect(a+k,b-13,2.5,26)
+    }
+    box(c,a-9,b-9,18,18,3,'#ffbb3c')
+    box(c,a-6,b-6,12,12,2,'#fff8b0')
+    dot(c,a-5,b-5,2,'#a45419')
   }
-  for(const n of s.snacks){
-    place(c,X(n),Y(n),.86+.08*pulse)
-    dot(c,0,0,27,'#feca3c');dot(c,0,0,24,'#32255e')
-    snack(c,s.hero);sparkle(c,-20,-16,7);c.restore()
+  for(const n of pads){
+    const on=s.switches.has(n)
+    place(c,X(n),Y(n),on?1+.04*pulse:.85)
+    box(c,-26,-17,52,34,17,on?'#5dffad':'#466072',3)
+    const d=on?1:-1
+    dot(c,d*10,0,13,ink);dot(c,d*10,-1,10,on?white:'#8394a4')
+    if(on)box(c,-15,-7,4,14,2,ink)
+    else{dot(c,13,0,7,ink);dot(c,13,0,4,'#466072')}
+    c.restore()
   }
-  s.ghosts.forEach((g,i)=>{
+  if(s.bonus){
+    place(c,X(home),Y(home),1)
+    dot(c,0,0,26,'#562873');snack(c,s.hero);sparkle(c,-19,-17,6+2*pulse);c.restore()
+  }
+  // CPU lamps show the running clock, a chip pickup, an outage and a hit.
+  const lamps=[Math.floor(s.clock*3)%2,s.bursts.some(b=>b.time>.27),s.power,s.flash]
+  lamps.forEach((lit,i)=>{
+    const a=W*cell/2+(i-1.5)*29,b=7.5*cell+47
+    const color=['#3affae','#ffe451','#62dfff','#ff4f74'][i]
+    dot(c,a,b,9,lit?color+'66':'#273556')
+    dot(c,a,b,6,lit?color:'#121a31')
+  })
+  s.clouds.forEach((g,i)=>{
     if(g.wait>0){
-      place(c,(6.85+i*1.1)*cell,7.5*cell,.85);spirit(c,i,t);c.restore()
+      place(c,(6.85+i*1.1)*cell,7.5*cell,.85);cloud(c,i,t,s.power>0);c.restore()
       return
     }
     const p=pos(g)
     wrap(c,p.x,p.y,()=>{
       c.scale(.84,.84)
-      spirit(c,i,t,s.power>0)
+      cloud(c,i,t,s.power>0)
     })
   })
   const p=pos(s.player)
   wrap(c,p.x,p.y,()=>{
   c.scale(.91,.91)
+  if(s.stomp){
+    const bounce=Math.sin(Math.PI*s.stomp/.28)
+    c.translate(0,-15*bounce);c.scale(1-.09*bounce,1+.12*bounce)
+  }
   if(s.power||s.safe){
     c.strokeStyle=s.power?'#ffe047':'#80faff';c.lineWidth=4
     c.beginPath();c.arc(0,0,30+pulse*2,0,Math.PI*2);c.stroke()

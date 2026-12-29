@@ -49,14 +49,16 @@ const actor=(n:number)=>({n,d:0,t:0,wait:0})
 type Actor=ReturnType<typeof actor>
 export const pos=(a:Actor)=>({x:x(a.n)+(Math.abs(a.d)===1?a.d*a.t:0),y:y(a.n)+(Math.abs(a.d)===W?a.d*a.t/W:0)})
 export type Phase='ready'|'play'|'pause'|'clear'|'won'|'lost'
-export type Cue='berry'|'boost'|'bump'|'pop'|'clear'
+export type Cue='chip'|'boost'|'bump'|'pop'|'clear'
+export const pads=[W,2*W-1,13*W,14*W-1]
+export const binary=(value:number,bits:number)=>value.toString(2).padStart(bits,'0')
 export function start(hero:number,level=0,points=0,lives=5){
   const tiles=district(level)
-  const snacks=new Set([W,2*W-1,13*W,14*W-1])
-  const berries=new Set([...tiles].filter(n=>n!==home&&!snacks.has(n)&&n!==gate))
-  return {hero,level,points,lives,tiles,snacks,berries,total:berries.size,
-    player:actor(home),ghosts:launch(),phase:'ready' as Phase,turn:0,
-    power:0,safe:2.5,clock:0,flash:0,bursts:[] as {n:number,color:string,time:number}[]}
+  const switches=new Set(pads)
+  const chips=new Set([...tiles].filter(n=>n!==home&&!switches.has(n)&&n!==gate))
+  return {hero,level,points,lives,tiles,switches,chips,total:chips.size,bonus:false,
+    player:actor(home),clouds:launch(),phase:'ready' as Phase,turn:0,
+    stomp:0,power:0,safe:2.5,clock:0,flash:0,bursts:[] as {n:number,color:string,time:number}[]}
 }
 export type Run=ReturnType<typeof start>
 export function steer(s:Run,d:number){
@@ -88,12 +90,11 @@ function walk(a:Actor,amount:number){
   a.t=0
   return true
 }
-function ghostTurn(s:Run,g:Actor,i:number){
+function cloudTurn(s:Run,g:Actor,i:number){
   const moves=exits(s.tiles,g.n).filter(d=>d!==-g.d)
   const target=s.player.n
   const distance=(d:number)=>Math.hypot(x(step(g.n,d))-x(target),y(step(g.n,d))-y(target))
   const nearest=moves.sort((a,b)=>distance(a)-distance(b))
-  if(s.power>0)return nearest[nearest.length-1]
   if(Math.random()<.2+.04*s.level+(i===0?.14:0))return nearest[0]
   return moves[Math.floor(Math.random()*moves.length)]
 }
@@ -103,6 +104,7 @@ export function tick(s:Run,dt:number,sound:(cue:Cue)=>void){
   s.safe=Math.max(0,s.safe-dt)
   s.power=Math.max(0,s.power-dt)
   s.flash=Math.max(0,s.flash-dt)
+  s.stomp=Math.max(0,s.stomp-dt)
   s.bursts=s.bursts.filter(b=>(b.time-=dt)>0)
   const a=s.player
   if(a.t===0){
@@ -115,18 +117,21 @@ export function tick(s:Run,dt:number,sound:(cue:Cue)=>void){
     if(!s.tiles.has(step(a.n,a.d))&&!exits(s.tiles,a.n).includes(s.turn)){
       a.d=0;s.turn=0
     }
-    if(s.snacks.delete(a.n)){
+    if(s.switches.delete(a.n)){
       s.points+=100;s.power=5.5;sound('boost')
       s.bursts.push({n:a.n,color:crew[s.hero][3],time:.55})
     }
-    let picked=false
-    for(const n of s.berries){
-      if(n!==a.n&&(!s.power||Math.hypot(x(n)-x(a.n),y(n)-y(a.n))>2.05))continue
-      s.berries.delete(n);s.points+=10;picked=true
-      s.bursts.push({n,color:'#ffe766',time:.42})
+    if(a.n===home&&s.bonus){
+      s.bonus=false;s.points+=150;sound('pop')
+      s.bursts.push({n:home,color:crew[s.hero][3],time:.55})
     }
-    if(picked&&s.berries.size)sound('berry')
-    if(!s.berries.size){
+    if(s.chips.delete(a.n)){
+      s.points+=10
+      s.bursts.push({n:a.n,color:'#ffe766',time:.42})
+      if(s.chips.size===Math.floor(s.total/2))s.bonus=true
+      if(s.chips.size)sound('chip')
+    }
+    if(!s.chips.size){
       s.points+=250
       s.phase=s.level===districts.length-1?'won':'clear'
       sound('clear')
@@ -134,20 +139,22 @@ export function tick(s:Run,dt:number,sound:(cue:Cue)=>void){
     }
   }
   const p=pos(a)
-  for(const [i,g] of s.ghosts.entries()){
-    if(g.wait>0){g.wait=Math.max(0,g.wait-dt);continue}
-    if(g.t===0)g.d=ghostTurn(s,g,i)
-    walk(g,dt*(3+s.level*.23+i*.06)*(s.power?.72:1))
+  for(const [i,g] of s.clouds.entries()){
+    if(!s.power){
+      if(g.wait>0){g.wait=Math.max(0,g.wait-dt);continue}
+      if(g.t===0)g.d=cloudTurn(s,g,i)
+      walk(g,dt*(3+s.level*.23+i*.06))
+    }else if(g.wait>0)continue
     const q=pos(g)
     const dx=Math.abs(q.x-p.x)
     if(Math.hypot(Math.min(dx,W-dx),q.y-p.y)>.68)continue
     if(s.power){
-      s.bursts.push({n:g.n,color:'#cbfaff',time:.55})
+      s.stomp=.28;s.bursts.push({n:a.n,color:'#cbfaff',time:.55})
       s.points+=50;sound('pop')
-      s.ghosts[i]={...actor(gate),wait:3}
+      s.clouds[i]={...actor(gate),wait:3}
     }else if(!s.safe){
       s.lives--;s.flash=.25;sound('bump')
-      s.ghosts=launch();s.safe=3
+      s.clouds=launch();s.safe=3
       if(!s.lives)s.phase='lost'
       break
     }

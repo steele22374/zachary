@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {direction,crew,districts,exits,home,pos,step,start,steer,tick,x,y,W,type Run} from './run.ts'
+import {binary,direction,crew,districts,exits,home,pos,step,start,steer,tick,x,W,type Run} from './run.ts'
 
 const frame=(s:Run)=>tick(s,1/120,()=>{})
 function route(tiles:Set<number>,from:number,to:number){
@@ -27,7 +27,7 @@ function visit(s:Run,n:number){
 }
 test('stops at corners until a turn is explicitly requested',()=>{
   const s=start(0)
-  s.ghosts=[]
+  s.clouds=[]
   steer(s,1)
   for(let i=0;i<480;i++)frame(s)
   assert.equal(s.player.n,11*W+16)
@@ -68,32 +68,31 @@ test('all districts have connected routes, no dead ends and a playable finish',(
   const maps=new Set<string>()
   for(const i of districts.keys()){
     const s=start(i,i)
-    s.ghosts=[]
+    s.clouds=[]
     maps.add([...s.tiles].join())
     for(const n of s.tiles){
       assert.ok(exits(s.tiles,n).length>=2)
       if(n!==home)assert.ok(route(s.tiles,home,n).length)
     }
-    for(const n of s.berries)visit(s,n)
-    assert.equal(s.berries.size,0)
+    for(const n of s.chips)visit(s,n)
+    assert.equal(s.chips.size,0)
     assert.equal(s.phase,i===districts.length-1?'won':'clear')
     assert.ok(s.points>=s.total*10+250)
   }
   assert.equal(maps.size,districts.length)
 })
-test('all six pilots have different treats that power up, pull berries and repel ghosts',()=>{
+test('all six pilots have different treats and can stomp switched-off clouds',()=>{
   assert.equal(new Set(crew.map(c=>c[2])).size,6)
   for(const i of crew.keys()){
     const s=start(i)
-    const [first]=s.snacks
+    const [first]=s.switches
     s.safe=999
     visit(s,first)
     assert.ok(s.power>5)
-    assert.ok(!s.snacks.has(first))
-    assert.ok([...s.berries].every(n=>Math.hypot(x(first)-x(n),y(first)-y(n))>2.05))
-    s.ghosts[0]={...s.player}
+    assert.ok(!s.switches.has(first))
+    s.clouds[0]={...s.player}
     frame(s)
-    assert.ok(s.ghosts[0].wait>0)
+    assert.ok(s.clouds[0].wait>0)
     assert.equal(s.lives,5)
   }
 })
@@ -109,18 +108,46 @@ test('reversing mid-step is continuous and pause freezes the chase',()=>{
   frame(s)
   assert.deepEqual(s,before)
 })
-test('a collision costs one heart and keeps collected berries',()=>{
+test('a collision costs one heart and keeps collected chips',()=>{
   const s=start(0)
-  s.berries.delete(0)
+  s.chips.delete(0)
   s.phase='play';s.safe=0
-  s.ghosts[0]={...s.player}
+  s.clouds[0]={...s.player}
   frame(s)
   assert.equal(s.lives,4)
-  s.ghosts[1]={...s.player}
+  s.clouds[1]={...s.player}
   frame(s)
   assert.equal(s.lives,4)
-  assert.ok(!s.berries.has(0))
+  assert.ok(!s.chips.has(0))
   s.safe=0;s.lives=1
   frame(s)
   assert.equal(s.phase,'lost')
+})
+
+test('powered movement collects only the chip reached, with no magnet',()=>{
+  const s=start(0)
+  s.power=5
+  steer(s,1)
+  for(let i=0;i<18;i++)frame(s)
+  assert.ok(s.chips.has(home+1))
+  frame(s)
+  assert.ok(!s.chips.has(home+1))
+  assert.ok(s.chips.has(home+2)&&s.chips.has(home-1))
+  assert.equal(s.points,10)
+})
+test('outage freezes clouds mid-flight and in queue until power returns',()=>{
+  const s=start(0)
+  s.phase='play'
+  frame(s)
+  const before=structuredClone(s.clouds)
+  s.power=1
+  for(let i=0;i<119;i++)frame(s)
+  assert.deepEqual(s.clouds,before)
+  frame(s);frame(s)
+  assert.ok(s.clouds[0].t>before[0].t)
+  assert.ok(s.clouds[1].wait<before[1].wait)
+})
+test('LED banks read high bit first',()=>{
+  assert.equal(binary(150,16),'0000000010010110')
+  assert.equal(binary(129,8),'10000001')
 })
