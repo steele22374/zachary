@@ -1,0 +1,59 @@
+.fa{--ink:#402942;min-height:100dvh;padding:10px 10px 24px;user-select:none;-webkit-user-select:none;text-align:center;background:radial-gradient(circle at 10px 10px,#fff3 3px,transparent 4px) 0 0/36px 36px,linear-gradient(#8ee6da,#ffefae);color:var(--ink)}
+.fa header,.fa-bar,.fa-tray,.fa-win,.fa-map button div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fa header{max-width:940px;margin:auto}
+.fa h1,.fa-bar b,.fa-win b{font:400 clamp(22px,5vw,40px)/1 'Lilita One',sans-serif}
+.fa h1{flex:1;color:white;text-shadow:0 3px #275856,2px 0 #275856,-2px 0 #275856,0 -2px #275856}
+.fa-wrap{max-width:min(910px,calc(126dvh - 358px));margin:14px auto 0}
+.fa-wrap button:not(.fa-spot),.fa-bar span{background:#fff9e6;border:3px solid var(--ink);border-radius:18px;padding:7px 12px;box-shadow:0 4px var(--ink);font-weight:650;min-height:44px}
+.fa-wrap button:not(.fa-spot):active{transform:translateY(3px);box-shadow:none}
+.fa-bar{margin:0 0 16px;font-size:clamp(16px,3.5vw,22px)}
+.fa-bar span,.fa-win button{background:#ffe16c!important}
+.fa-map{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:19px}
+.fa-wrap .fa-map button{padding:0;overflow:hidden;transition:transform .18s;min-width:0}
+.fa-map button:hover{transform:translateY(-3px)}
+.fa-cover,.fa-cover svg{width:100%;height:100%;overflow:hidden}
+.fa-map svg,.fa-scene svg{display:block;width:100%;height:auto;overflow:hidden}
+.fa-map button div{padding:8px 12px;font-size:clamp(15px,2.4vw,23px)}
+.fa-map button span{font-size:.8em;color:#1e705e}
+.fa-tray{justify-content:center;gap:clamp(6px,2vw,17px);margin-bottom:12px}
+.fa-tray div{position:relative;border-radius:20px;background:#fff9ebc9;padding:2px 9px 5px;flex:1;max-width:128px;font-size:clamp(12px,2.4vw,17px);white-space:nowrap}
+.fa-tray svg{width:clamp(43px,7dvh,64px);display:block;margin:auto}
+.fa-tray strong{position:absolute;right:-3px;top:-3px;background:#118e74;border-radius:100%;color:white;width:24px;line-height:24px}
+.fa-tray .fa-yes{background:#fff0a2}
+.fa-tray button:disabled{visibility:hidden}
+.fa-scene{position:relative;border-radius:24px;overflow:hidden;border:4px solid #fffbed;box-shadow:0 5px #3a6d6266;touch-action:manipulation}
+.fa-spot{position:absolute;transform:translate(-50%,-50%);width:15%;height:18%;border-radius:45%}
+.fa p{margin:16px 0 0;font-size:clamp(15px,3vw,20px)}
+.fa-win{margin:14px auto 0;justify-content:center;flex-wrap:wrap;animation:fa-pop .45s}
+.fa-win b{font-size:clamp(19px,3vw,27px)}
+.fa-pop{animation:fa-pop .48s}
+.fa-shake{animation:fa-shake .32s}
+.fa-float{animation:fa-float 1.25s forwards}
+.fa-ring{animation:fa-glow .7s infinite alternate}
+.fa-peek,.fa-drift{animation:fa-up 2.7s ease-in-out infinite alternate}
+.fa-mill{animation:fa-turn 17s linear infinite}
+@keyframes fa-turn{to{transform:rotate(360deg)}}
+@keyframes fa-glow{to{stroke:white;stroke-width:12px}}
+@keyframes fa-up{to{transform:translateY(-6px)}}
+@keyframes fa-shake{25%{transform:rotate(-7deg)}75%{transform:rotate(6deg)}}
+@keyframes fa-float{to{transform:translateY(-66px);opacity:0}}
+@keyframes fa-pop{0%{transform:scale(.5)}65%{transform:scale(1.18)}}
+@media(max-width:640px){
+ .fa-map{grid-template-columns:repeat(2,1fr);gap:13px}
+ .fa-map button div{padding:6px 8px}
+ .fa-wrap{max-width:100%}
+ .fa-tray div{padding-inline:2px}
+ .fa h1{font-size:clamp(19px,5.5vw,28px)}
+ .fa header{gap:5px}
+}
+@media(orientation:landscape) and (max-height:580px){
+ .fa-wrap{max-width:100%;margin-top:9px}
+ .fa-search{display:grid;grid-template-columns:min(68vw,calc(126dvh - 165px)) 1fr;align-items:center;max-width:850px;margin:auto;gap:8px}
+ .fa-scene{grid-column:1;grid-row:1/3}
+ .fa-map{grid-template-columns:repeat(3,1fr);max-width:580px;margin:auto}
+ .fa-tray{flex-wrap:wrap;margin:0;gap:4px}
+ .fa-tray div{font-size:13px;padding:3px}
+ .fa-bar{max-width:850px;margin:0 auto 9px}
+ .fa p{margin:5px 0}
+}
+@media(prefers-reduced-motion:reduce){.fa *{animation:none!important}.fa-float{opacity:0}}

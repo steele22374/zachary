@@ -66,6 +66,25 @@ test('only selectable idea authors can receive new game credits',()=>{
   }
 })
 
+import {checkCreation} from './quality.mjs'
+const illustrated=`import {useState} from 'react'
+import {SoundButton} from '../../shared/SoundButton'
+import type {GameControls} from '../../shared/types'
+export const players='1 player'
+export function Cover(){return <svg><circle r="10"/></svg>}
+export function Game(props:GameControls){
+  const [n,set]=useState(0)
+  return <main><a href="#hub">Home</a><SoundButton {...props}/><button onClick={()=>set(n+1)}><Cover/>{n}</button></main>
+}`
+test('creation rejects the legacy template, emoji-only pages, missing gameplay and foreign imports',()=>{
+  const check=code=>checkCreation({'Game.tsx':code})
+  check(illustrated)
+  for(const code of [illustrated+'\narcade(title,data)',illustrated.replace(/<svg>.*<\/svg>/,'<span>⭐</span>'),
+    illustrated.replace('onClick','title'),illustrated.replace('function Cover','function Card'),
+    illustrated.replace('react','other')]) assert.throws(()=>check(code))
+  assert.throws(()=>applyEdits({},[{file:'scene.json',before:'',after:JSON.stringify(example)}],true))
+})
+
 for (const author of ['Becca','Ayden','Evie','Rose',null]) test('simulated GitHub and OpenAI '+(author?'new game by '+author:'edit'),async t=>{
   const create=!!author
   const DB=db()
@@ -74,7 +93,7 @@ for (const author of ['Becca','Ayden','Evie','Rose',null]) test('simulated GitHu
   await enqueue(DB,draft,later)
   const row=()=>DB.prepare('SELECT * FROM jobs WHERE id=?').bind(id).first()
   DB.prepare('UPDATE jobs SET stamp=unixepoch()-3600 WHERE id=?').bind(id).run()
-  const file=create?'scene.json':'game.ts'
+  const file=create?'Game.tsx':'game.ts'
   const path=create?'src/menu/games.ts':'src/games/game-one/game.ts'
   let calls=0, merged=false
   t.mock.method(globalThis,'fetch',async (url,opts)=>{
@@ -86,7 +105,7 @@ for (const author of ['Becca','Ayden','Evie','Rose',null]) test('simulated GitHu
       assert.equal(body.reasoning.effort,'medium')
       assert.equal(body.store,false)
       if(create)assert.ok(!body.input.includes(author))
-      const edits=[{file,before:create?'':'a',after:create?JSON.stringify(example):'b'}]
+      const edits=[{file,before:create?'':'a',after:create?illustrated:'b'}]
       return json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({safety:'safe',edits})}]}]})
     }
     if(url.endsWith('/commits/main'))return json({sha:'main',commit:{tree:{sha:'tree'}}})
@@ -95,8 +114,8 @@ for (const author of ['Becca','Ayden','Evie','Rose',null]) test('simulated GitHu
     if(url.endsWith('/git/trees')){
       assert.equal(body.tree.length,create?3:1)
       if(create){
-        assert.deepEqual(JSON.parse(body.tree[0].content),example)
-        assert.match(body.tree[1].content,/engine\/Arcade/)
+        assert.equal(body.tree[0].content,illustrated)
+        assert.match(body.tree[1].content,/Game, Cover, players/)
       }
       if(create)assert.ok(body.tree.find(file=>file.path.endsWith('/index.ts')).content.includes(`creator:'${author}'`))
       assert.equal(body.tree.at(-1).path,path)
@@ -441,15 +460,16 @@ for(const moved of [false,true])test('parent resume after a GitHub error '+(move
   await call('parent-setup',{pin,key:config.PARENT_KEY})
   await enqueue(DB,{game:'',title:'Tricks',author:'Zachary',idea:'Collect stars'},id)
   let generations=0,branchWrites=0,pulls=0,main='main'
-  const edits=[{file:'scene.json',before:'',after:JSON.stringify({...example,instructions:'private generated code'})}]
+  const edits=[{file:'Game.tsx',before:'',after:illustrated+'// private generated code'}]
   const menu='export const games = [abc]'
   t.mock.method(globalThis,'fetch',async(url,opts)=>{
     const json=value=>Response.json(value)
     if(url.includes('api.openai.com')){
       generations++
       const {reference}=JSON.parse(JSON.parse(opts.body).input)
-      assert.deepEqual(reference.example,example)
-      assert.equal(reference.engine,1)
+      assert.match(reference.contract,/custom React/)
+      assert.match(JSON.parse(opts.body).instructions,/cute, complete/)
+      assert.equal(reference.engine,undefined)
       return json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({safety:'safe',edits})}]}]})
     }
     if(url.endsWith('/commits/main'))return json({sha:main,commit:{tree:{sha:'tree'}}})
