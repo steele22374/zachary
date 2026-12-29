@@ -91,3 +91,25 @@ test('hunger follows the nearest connected food and tired neighbors go home',()=
   assert.ok(activities().has('Eating at home'))
   life.dispose()
 })
+
+test('pets wait with their owners on sidewalks, including at crossroads',()=>{
+  for(const roads of [[-32,32],[-1,1],[-32,1,32],[-32,-1,1,32]]){
+    const scene=new Scene(),life=createLife(scene),home=key(10,10)
+    const tiles=Object.fromEntries([0,...roads].map(d=>[home+d,makeTile('Road')]))
+    for(let pet=1;pet<=6;pet++){
+      const p=newPerson(pet,home)
+      p.pet=pet
+      life.sync({people:{[p.id]:p},tiles})
+      life.update(0,0)
+      const person=life.people.get(p.id)!.position
+      const buddy=scene.children.find(g=>g.userData.person===p.id&&g!==life.people.get(p.id))!.position
+      for(const position of [person,buddy]){
+        const dx=Math.abs(position.x-10),dz=Math.abs(position.z-10)
+        if(roads.includes(32))assert.ok(dx>.345)
+        if(roads.includes(1))assert.ok(dz>.345)
+      }
+      assert.ok(person.distanceTo(buddy)>.2&&person.distanceTo(buddy)<.3)
+    }
+    life.dispose()
+  }
+})
