@@ -60,7 +60,7 @@ export function Flight({shot,active,finished,saved}:{shot:Shot,active:boolean,fi
     })}
     <g transform={'translate('+p.x+' '+p.y+') scale('+p.r/51+') rotate('+t*(shot.spin||1)*650+')'}>
       <g className={finished?(saved?'bs-catch':'bs-hit'):''}>
-        <g transform="translate(-51 -51)"><Ball nested/></g>
+        <Ball nested/>
       </g>
     </g>
   </svg>
