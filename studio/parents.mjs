@@ -1,3 +1,4 @@
+import { recheck } from './recheck.mjs'
 import { editRequest } from './edit-request.mjs'
 import { queue, requestUsage, changeQueue } from './queue.mjs'
 import { manageFamily } from './household.mjs'
@@ -64,7 +65,7 @@ export function guidance(row) {
   return {...row,help:'The AI model was unavailable. Nothing was published. '+start+' in the original browser, then choose Saved ideas on this device → your idea → '+(row.kind==='Edit'?'Update my game':'Build my game')+'. A new build uses API credits. If this happens again, check project access to the model selected in Parent Hub.'}
 }
 
-export async function parent(request,env,route,data,reply,enqueue) {
+export async function parent(request,env,route,data,reply,enqueue,github) {
   const db=env.DB
   await ledger(db)
   const settings=await db.prepare('SELECT * FROM parents WHERE id=1').first()
@@ -78,6 +79,10 @@ export async function parent(request,env,route,data,reply,enqueue) {
       if(error)return error
     }
     return reply({queue:await queue(db),usage:await requestUsage(db)})
+  }
+  if(data.action==='recheck'){
+    if(settings.paused)return reply({error:'Builds are paused.'},409)
+    return recheck(env,data.target,reply,github)
   }
   if(data.action==='resume')return resume(db,data.target,reply)
   if(['approve','decline','retry'].includes(data.action))return review(db,data,enqueue,reply)

@@ -500,6 +500,7 @@ function logPrompts(month,title){
      link.target='_blank';link.rel='noreferrer'
    }
    if(p.resumes)add('p','Saved-code retries · '+p.resumes)
+   if(!p.decision&&!p.flag)checkButton(box,p)
    const canRetry=!p.decision&&!p.pr&&(!p.state||['Needs attention','Timed out'].includes(p.state))
    if(canRetry&&p.savedUntil&&!p.flag){
      add('p','Validated changes are saved until '+new Date(p.savedUntil*1000).toLocaleString()+'. Resume rechecks the code and continues on the same revision without an API call.')
@@ -746,11 +747,23 @@ function drawCosts(items,title){
  }
  historyRows(items,title)
 }
+function checkButton(box,p){
+ if(!p.pr||!['Needs attention','Timed out'].includes(p.state))return
+ const link=document.createElement('a')
+ link.href='https://github.com/steele22374/zachary/pull/'+p.pr
+ link.textContent='Review PR #'+p.pr+' ↗'
+ link.target='_blank';link.rel='noreferrer'
+ const button=document.createElement('button')
+ button.textContent='Retry checks · no API cost'
+ button.onclick=()=>verify('recheck',{target:p.id},'Retry checks and continue publishing the existing game without generating it again?')
+ box.append(link,document.createElement('br'),button)
+}
 function historyRows(items,title){
  $('history').textContent=items.length?'':'No requests this month.'
  for(const r of items){
    const row=line('history',(r.kind||'Build')+' · '+title(r),r.usd,
    new Date(r.stamp*1000).toISOString().slice(5,16).replace('T',' ')+' UTC · '+(r.author||'Unassigned')+' · '+r.state+(r.stage&&!['Live','Canceled','Resuming'].includes(r.state)?' · '+r.stage:'')+(r.model?' · '+namesAI[r.model]+' / '+namesAI[r.effort]:'')+(r.input==null?'':' · '+fmt(r.input+r.output)+' tokens')+(r.error?' · '+r.error:'')+(r.pr?' · PR #'+r.pr:'')+(r.help?' · '+r.help:''))
+   checkButton(row.firstChild,r)
    if(r.kind==='New'&&r.title&&!r.pr&&['Needs attention','Timed out'].includes(r.state)){
      const a=document.createElement('a')
      a.href='https://zb-game-hub.pages.dev/#retry='+encodeURIComponent(r.title)
@@ -866,7 +879,7 @@ async function update(action,details){
   else await load(gen)
   if(gen!==version)return
   if(action==='limits'){$('queueNote').className='';$('queueNote').textContent='Limits saved.';return}
-  $('notice').textContent=['approve','retry','resume'].includes(action)?'Build queued.':'Changes saved.'
+  $('notice').textContent=action==='recheck'?'Checking the existing build.':['approve','retry','resume'].includes(action)?'Build queued.':'Changes saved.'
  }catch(e){report(e)}
 }
 $('month').onchange=draw
