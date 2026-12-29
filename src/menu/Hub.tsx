@@ -95,7 +95,7 @@ export default function Hub() {
         {!visibleGames.length && <p className="hub-empty" role="status">No games by {tab} yet.</p>}
         <nav className="games" aria-label="Choose a game">
           {visibleGames.map(({ id, title, players, creator, Cover }) =>
-            <div className="tile" key={id}>
+            <div className={id==="little-town"?"tile town-feature":"tile"} key={id}>
               <a className="tile-link" href={'#' + id} aria-label={`${title} by ${creator}, ${players}, Play`}>
                 <span className="cover" aria-hidden="true"><Cover/><span className="creator-badge">by {creator}</span></span>
                 <span className="tile-info">
@@ -117,7 +117,7 @@ export default function Hub() {
       {import.meta.env.PROD && <UpdateNotice/>}
     </main>}
     {/* Keep opened matches in memory, with effects and keyboard listeners off in the hub. */}
-    {games.map(({ id, Game }) => opened.has(id) &&
+    {games.map(({ id, Game }) => opened.has(id) && (id!=="little-town"||active?.id===id) &&
       <Activity key={id} mode={active?.id === id ? 'visible' : 'hidden'}>
         <Game muted={muted} toggleSound={toggleSound}/>
       </Activity>

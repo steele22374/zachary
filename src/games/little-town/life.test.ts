@@ -1,0 +1,67 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Scene} from 'three'
+import {createLife} from './life.ts'
+import {daySeconds,key,makeTile,newPerson,seed} from './town.ts'
+
+test('residents agree across devices and keep their location through wardrobe changes',()=>{
+  const scene=new Scene()
+  const life=createLife(scene),other=createLife(new Scene())
+  const w=seed()
+  w.people={p0:w.people.p0,p1:w.people.p1}
+  life.sync(w)
+  other.sync(structuredClone(w))
+  const activities=new Set<string>()
+  for(let t=0;t<daySeconds;t+=3){
+    const hour=24*t/daySeconds
+    life.update(t,hour)
+    const resident=life.people.get('p0')!
+    activities.add(resident.userData.activity)
+    if(t%15===0){
+      other.update(t,hour)
+      assert.deepEqual(other.people.get('p0')!.position,resident.position)
+    }
+    const {x,z}=resident.position
+    assert.ok(x>=0&&x<32&&z>=0&&z<32)
+  }
+  assert.ok(activities.has('Sweet dreams'))
+  assert.ok([...activities].some(a=>a.startsWith('Walking')))
+  assert.ok([...activities].some(a=>a.startsWith('At work')))
+  const old=life.people.get('p0')!
+  life.update(191,24*191/daySeconds)
+  const previousPosition=old.position.clone()
+  w.people.p0.hairStyle=5
+  life.sync(w)
+  life.update(191,24*191/daySeconds)
+  assert.deepEqual(life.people.get('p0')!.position,previousPosition)
+  delete w.people.p1
+  life.sync(w)
+  assert.ok(!life.people.has('p1'))
+  assert.notEqual(life.people.get('p0'),old)
+  assert.equal(old.parent,null)
+  life.dispose()
+  other.dispose()
+  assert.equal(scene.children.length,0)
+})
+
+test('a resident cannot cross a missing bridge on disconnected roads',()=>{
+  const life=createLife(new Scene())
+  const w={people:{p0:newPerson(0,key(4,16))},tiles:{
+    [key(4,16)]:makeTile('Road'),[key(6,16)]:makeTile('Road'),
+    [key(7,16)]:makeTile('Bakery'),
+  }}
+  life.sync(w)
+  for(let hour=0;hour<24;hour++) {
+    life.update(hour*daySeconds/24,hour)
+    assert.ok(life.people.get('p0')!.position.x<4.5)
+  }
+  w.tiles[key(5,16)]=makeTile('Bridge')
+  life.sync(w)
+  let crossed=false
+  for(let hour=0;hour<24;hour++){
+    life.update(hour*daySeconds/24,hour)
+    if(life.people.get('p0')!.position.x>5.5)crossed=true
+  }
+  assert.ok(crossed)
+  life.dispose()
+})

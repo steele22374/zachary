@@ -1,0 +1,717 @@
+import {express} from './express'
+import * as T from 'three'
+import { model,roomModel } from './models'
+import { createLife,personModel } from './life'
+import { makeTile,type Kind,daySeconds,key,size,water,type World,type Tile } from './town'
+
+type Mode='town'|'room'|'closet'
+type Weather='sun'|'rain'|'snow'
+type Hooks={
+  pick(index:number,personId?:string):void
+  cursor(index:number):void
+  activity(text:string):void
+  stroke(indices:number[]):void
+}
+export type Renderer=ReturnType<typeof createRenderer>
+const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v))
+const half=Math.PI/2
+const road=(t?:Tile)=>t?.kind==='Road'||t?.kind==='Bridge'||t?.kind==='Path'
+const center=(n:number,inside=false)=>new T.Vector3(inside?n%5-2:n%size,0,inside?Math.floor(n/5)-2:Math.floor(n/size))
+const palettes=[
+  ['#9adc71','#a5e27a','#a4dd6e','#8dd565','#b7ed7b'],
+  ['#82cb61','#90d867','#89ce61','#73c760','#a5dd68'],
+  ['#edba64','#e4be74','#efc56b','#d99b51','#efa553'],
+  ['#d5eff9','#ecfbff','#e4f7fc','#bed4e4','#faffff']
+]
+
+function release(root:T.Object3D){
+  root.traverse(m=>{
+    if(m instanceof T.InstancedMesh)m.dispose()
+    if(m instanceof T.Mesh||m instanceof T.Sprite){
+      if(m instanceof T.Mesh)m.geometry.dispose()
+      for(const mat of Array.isArray(m.material)?m.material:[m.material]){
+        mat.map?.dispose()
+        mat.dispose()
+      }
+    }
+  })
+  root.removeFromParent()
+}
+
+// Stamp the same painted parts together. Ten identical cottages cost about as
+// many draw calls as one. Only the small district that changed is rebuilt.
+function district(objects:T.Object3D[],paint:T.MeshLambertMaterial){
+  const root=new T.Group()
+  const buckets=new Map<T.BufferGeometry,T.Mesh[]>()
+  const motion:{pivot:T.Object3D,axis:'y'|'z',base:number,speed:number}[]=[]
+  function collect(o:T.Object3D){
+    if(o.userData.spin||o.userData.wheel){
+      const axis=o.userData.spin?'y':'z'
+      const frame=new T.Group()
+      frame.matrixAutoUpdate=false
+      if(o.parent)frame.matrix.copy(o.parent.matrixWorld)
+      const pivot=o.clone()
+      motion.push({pivot,axis,base:pivot.rotation[axis],speed:o.userData.spin||o.userData.wheel})
+      frame.add(pivot)
+      root.add(frame)
+      return
+    }
+    if(o instanceof T.Mesh){
+      const pieces=buckets.get(o.geometry)??[]
+      pieces.push(o)
+      buckets.set(o.geometry,pieces)
+    }
+    o.children.forEach(collect)
+  }
+  for(const o of objects){o.updateMatrixWorld(true);collect(o)}
+  const groups:T.InstancedMesh[]=[]
+  for(const [geometry,parts] of buckets){
+    const batch=new T.InstancedMesh(geometry,paint,parts.length)
+    batch.castShadow=batch.receiveShadow=true
+    const lots:number[]=[]
+    parts.forEach((part,i)=>{
+      batch.setMatrixAt(i,part.matrixWorld)
+      batch.setColorAt(i,(part.material as T.MeshStandardMaterial).color)
+      lots.push(part.userData.lot)
+    })
+    batch.userData.lots=lots
+    groups.push(batch)
+    root.add(batch)
+  }
+  return {root,groups,update(t:number){for(const a of motion)a.pivot.rotation[a.axis]=a.base+t*a.speed},
+    remove(){root.removeFromParent();groups.forEach(g=>g.dispose())}}
+}
+
+function landscape(season:number,paint:T.MeshLambertMaterial){
+  const grass=palettes[season]||palettes[0]
+  let seed=14
+  const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+  const cube=new T.BoxGeometry(),pebble=new T.IcosahedronGeometry(.5,0)
+  const colors=new Map<string,T.MeshBasicMaterial>()
+  const parts:T.Mesh[]=[]
+  function put(x:number,y:number,z:number,w:number,h:number,d:number,c:string,geo:T.BufferGeometry=cube){
+    if(!colors.has(c))colors.set(c,new T.MeshBasicMaterial({color:c}))
+    const m=new T.Mesh(geo,colors.get(c))
+    m.position.set(x,y,z);m.scale.set(w,h,d)
+    parts.push(m)
+    return m
+  }
+  for(let z=0;z<size;z++)for(let x=0;x<size;x++){
+    if(water(x,z))continue
+    const sandy=z>=28
+    const base=sandy?['#ffe2a1','#ffdda1','#ffde91']:grass.slice(0,3)
+    const edge=!x||x===size-1||z===0||water(x-1,z)||water(x+1,z)||water(x,z-1)||water(x,z+1)
+    if(edge){
+      put(x,-.163,z,1.07,.19,1.07,'#ecbb7e')
+      put(x,-.196,z,1.19,.094,1.19,'#fff1ad')
+    }
+    put(x,-.045,z,1,.09,1,base[Math.floor(rnd()*base.length)])
+    if(edge&&rnd()<.42){
+      const side=x===0||water(x-1,z)?-1:1
+      const xx=z===29?x+(rnd()-.5)*.65:x+side*.53,zz=z===29?z+.56:z+(rnd()-.5)*.6
+      put(xx,-.095,zz,.23,.19,.28,sandy?'#faa874':'#ada3a2',pebble)
+      put(xx-.1,-.116,zz+.12,.13,.17,.13,'#ffdaa1',pebble)
+    }
+    const a=x+rnd()*.7-.35,b=z+rnd()*.7-.35
+    for(let i=0;i<3;i++){
+      put(a+.061*i,.002,b+rnd()*.09,.04,.004,.074,sandy?'#ecbf7c':grass[3+i%2]).rotation.y=(i-1)*.38
+    }
+  }
+  const terrain=district(parts,paint)
+  for(const group of terrain.groups)group.castShadow=false
+  colors.forEach(c=>c.dispose())
+  return {root:terrain.root,remove(){terrain.remove();cube.dispose();pebble.dispose()}}
+}
+
+function ocean(){
+  const mat=new T.ShaderMaterial({
+    uniforms:{time:{value:0},day:{value:1}},
+    vertexShader:`varying vec2 v;
+      void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`varying vec2 v;
+      uniform float time,day;
+      void main(){
+        float t=time;
+        vec2 p=v*vec2(.83,2.5);
+        p.x+=.13*sin(p.y*.7+t);
+        p.y+=.1*sin(p.x*1.3+t*.73);
+        float n=sin(v.x*.44+t*.3+cos(v.y*.65))*.5+cos(v.y*.26+t*.23)*.5;
+        vec3 c=mix(vec3(.017,.44,.64),vec3(.12,.82,.81),.5+.48*n);
+        vec2 q=fract(p)-.5;
+        float f=.5+.5*sin(dot(floor(p),vec2(13.13,7.35))+t*1.31);
+        c+=vec3(.6,.46,.35)*(1.-smoothstep(.09,.145,length(vec2(q.x*.7,q.y))))*smoothstep(.75,1.,f);
+        gl_FragColor=vec4(c*mix(vec3(.065,.14,.29),vec3(1.),day),1.);
+        #include <colorspace_fragment>
+      }`
+  })
+  const plane=new T.Mesh(new T.PlaneGeometry(900,900),mat)
+  plane.rotation.x=-half
+  plane.position.y=-.153
+  return plane
+}
+
+function marker(color:string){
+  const g=new T.Group()
+  const mat=new T.MeshBasicMaterial({color,depthTest:false,transparent:true,opacity:.96})
+  const geom=new T.BoxGeometry()
+  for(const x of [-1,1])for(const z of [-1,1])for(const vertical of [false,true]){
+    const m=new T.Mesh(geom,mat)
+    m.scale.set(vertical?.055:.27,.025,vertical?.27:.055)
+    m.position.set(x*(vertical?.477:.37),.04,z*(vertical?.37:.477))
+    m.renderOrder=5
+    g.add(m)
+  }
+  g.visible=false
+  return g
+}
+
+function nameTag(name:string){
+  const el=document.createElement('canvas')
+  el.width=256;el.height=76
+  const c=el.getContext('2d')!
+  c.fillStyle='#22304b';c.beginPath();c.roundRect(2,2,252,60,28);c.fill()
+  c.beginPath();c.moveTo(112,60);c.lineTo(128,76);c.lineTo(144,60);c.fill()
+  c.font='bold 30px sans-serif';c.textAlign='center';c.fillStyle='#fff8d5'
+  c.fillText(name,128,43,220)
+  const tex=new T.CanvasTexture(el)
+  tex.colorSpace=T.SRGBColorSpace
+  const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false,depthWrite:false}))
+  sprite.renderOrder=9
+  return sprite
+}
+
+export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65))
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.autoUpdate=false
+  renderer.shadowMap.type=T.PCFShadowMap
+  const scene=new T.Scene(),stage=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.05,250)
+  const life=createLife(scene)
+  const sky=new T.HemisphereLight(0xfffbf2,0xffddd4,1.76),sun=new T.DirectionalLight(0xfff2d5,2)
+  const studioLight=new T.DirectionalLight(0xfff5df,2)
+  studioLight.position.set(4,9,7)
+  stage.background=new T.Color(0xb5e9f1)
+  stage.add(studioLight,new T.HemisphereLight(0xfffbf3,0xffe7eb,2.05))
+  sun.castShadow=true
+  sun.shadow.mapSize.set(1024,1024)
+  sun.shadow.normalBias=.012;sun.shadow.bias=-.0003
+  Object.assign(sun.shadow.camera,{near:.1,far:90,left:-10,right:10,top:10,bottom:-10})
+  sun.shadow.camera.updateProjectionMatrix()
+  const sea=ocean()
+  const animateExpress=express(scene)
+  scene.add(sky,sun,sun.target,sea)
+  const paint=new T.MeshLambertMaterial()
+  let season=0,terrain=landscape(season,paint),weather:Weather='sun',fixed:number|null=null
+  scene.add(terrain.root)
+  const hover=marker('#fffdf0'),selected=marker('#ffdc45')
+  const remotes=new Map<string,{tag:T.Sprite,marker:T.Group,until:number}>()
+  scene.add(hover,selected)
+  const districts=new Map<number,{stamp:string,group:ReturnType<typeof district>}>()
+  let world:World={tiles:{},people:{}},mode:Mode='town',room=-1,who='',following:string|null=null,selection:number|null=null
+  let roadMode=false,previewTile:Tile|null=null,previewIndex=-1
+  let staged:T.Group|undefined
+  const mid=new T.Vector3(16,0,15),goal=mid.clone()
+  let span=9,goalSpan=span,angle=.52,goalAngle=angle,tilt=.77
+  let width=0,height=0,aspect=1
+  function resize(){
+    width=Math.max(1,canvas.clientWidth);height=Math.max(1,canvas.clientHeight)
+    aspect=width/height
+    renderer.setSize(width,height,false)
+  }
+  const observer=new ResizeObserver(resize)
+  observer.observe(canvas);resize()
+
+  const grid=new T.GridHelper(size,size,'#fffadb','#fffadb')
+  grid.position.set((size-1)/2,.012,(size-1)/2)
+  grid.material.transparent=true;grid.material.opacity=.56
+  grid.material.depthWrite=false;grid.visible=false
+  scene.add(grid)
+  let ghost:T.Group|undefined
+  function updateGhost(){
+    grid.visible=roadMode||!!previewTile
+    if(!ghost)return
+    const n=selection??over
+    ghost.visible=mode==='town'&&selection==null&&n>=0&&!world.tiles[n]
+    if(ghost.visible)ghost.position.copy(center(n))
+  }
+  function plot(i:number){return i===previewIndex&&previewTile?previewTile:world.tiles[i]}
+  function syncDistricts(){
+    for(let z=0;z<size;z+=8)for(let x=0;x<size;x+=8){
+      const id=key(x,z)
+      const entries:{tile:Tile,n:number,links:number}[]=[]
+      for(let b=z;b<z+8;b++)for(let a=x;a<x+8;a++){
+        const n=key(a,b),tile=plot(n)
+        if(!tile)continue
+        const links=road(tile)?
+          (b>0&&road(plot(n-size))?1:0)|(a<size-1&&road(plot(n+1))?2:0)|
+          (b<size-1&&road(plot(n+size))?4:0)|(a>0&&road(plot(n-1))?8:0):0
+        entries.push({tile,n,links})
+      }
+      const stamp=JSON.stringify(entries)
+      const old=districts.get(id)
+      if(old?.stamp===stamp)continue
+      old?.group.remove()
+      const group=district(entries.map(({tile,n,links})=>{
+        const root=model(tile,links)
+        root.position.copy(center(n))
+        if(!road(tile))root.rotation.y=tile.rotation*half
+        root.traverse(o=>{if(o instanceof T.Mesh)o.userData.lot=n})
+        return root
+      }),paint)
+      districts.set(id,{stamp,group})
+      group.root.traverse(obj=>{if(obj instanceof T.Mesh && !(obj instanceof T.InstancedMesh))obj.castShadow=false})
+      scene.add(group.root)
+      shadowDirty=true
+    }
+  }
+  // A second stage avoids rebuilding the town while decorating a single room.
+  const plinth=new T.Group()
+  for(const [r,y,h,c] of [[.35,-.04,.036,0x5e7eb0],[.343,-.02,.04,0xffe2a7],[.31,.001,.003,0xfffaf1]]){
+    const step=new T.Mesh(new T.CylinderGeometry(r,r,h,48),new T.MeshLambertMaterial({color:c}))
+    step.position.y=y;plinth.add(step)
+  }
+  stage.add(plinth)
+  const stageFill=new T.Color('#b5e9f1')
+  function clearStage(){
+    if(!staged)return
+    if(mode==='closet')release(staged)
+    else staged.removeFromParent()
+    staged=undefined
+  }
+  function refreshStage(){
+    clearStage()
+    plinth.visible=mode==='closet'
+    stage.background=stageFill.set(mode==='closet'?'#bfeefa':'#9dccdd')
+    const tile=previewTile??world.tiles[room]
+    if(mode==='room'&&tile)staged=roomModel(tile)
+    if(mode==='closet'&&world.people[who])staged=personModel(world.people[who])
+    if(staged)stage.add(staged)
+  }
+  function sync(w:World){
+    world=w
+    updateGhost()
+    syncDistricts()
+    life.sync(world)
+    // Buildings and trees cast cached shadows. Excluding moving characters
+    // prevents shadows lingering on the pavement after they walk away.
+    scene.traverse(obj=>{
+      if(obj instanceof T.Mesh && !(obj instanceof T.InstancedMesh))obj.castShadow=false
+    })
+    if(mode!=='town')refreshStage()
+  }
+  let saved={goal:goal.clone(),span,angle}
+  function view(next:Mode,n:number,id?:string){
+    if(mode===next&&room===n&&who===(id||''))return
+    if(mode==='town')saved={goal:goal.clone(),span:goalSpan,angle:goalAngle}
+    clearStage()
+    previewIndex=-1;previewTile=null
+    selection=null;selected.visible=hover.visible=false
+    room=n;who=id||'';mode=next;following=null
+    const area=mode==='town'?scene:stage
+    area.add(hover,selected)
+    if(mode==='town'){
+      goal.copy(saved.goal);span=saved.span;angle=saved.angle;tilt=.77
+      syncDistricts()
+    }else{
+      const closet=mode==='closet'
+      goal.set(0,closet?.235:.67,0)
+      span=closet?.79:7.48
+      angle=closet?.1:.46
+      tilt=closet?.16:.66
+      refreshStage()
+    }
+    goalSpan=span;goalAngle=angle;shadowDirty=true
+    mid.copy(goal)
+    applyCamera()
+  }
+  function select(n:number|null){
+    selection=n
+    updateGhost()
+    selected.visible=n!=null&&n>=0&&mode!=='closet'
+    if(n!=null)selected.position.copy(center(n,mode==='room'))
+    if(mode==='town'&&previewTile&&n!==previewIndex){
+      previewIndex=n??-1;syncDistricts()
+    }
+  }
+  function preview(tile:Tile|null){
+    previewTile=tile
+    if(ghost)ghost.removeFromParent()
+    ghost=undefined
+    if(mode==='town'){
+      if(tile){
+        ghost=model(tile,0)
+        ghost.rotation.y=tile.rotation*half
+        ghost.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false})
+        scene.add(ghost)
+      }
+      const previous=previewIndex
+      previewIndex=tile?selection??-1:-1
+      updateGhost()
+      if(previous>=0||previewIndex>=0)syncDistricts()
+    }else refreshStage()
+  }
+  function cursor(id:string,name:string,n:number){
+    const old=remotes.get(id)
+    if(n<0||n>=size*size){
+      if(old){release(old.tag);release(old.marker);remotes.delete(id)}
+      return
+    }
+    const user=old??{tag:nameTag(name),marker:marker('#ff7291'),until:0}
+    if(!old){scene.add(user.tag,user.marker);remotes.set(id,user)}
+    user.until=performance.now()+6000
+    user.marker.position.copy(center(n))
+    user.marker.visible=true
+    user.tag.position.copy(user.marker.position)
+  }
+  function stopFollow(){
+    if(following!=null)hooks.activity('')
+    following=null
+  }
+  function follow(id:string|null){
+    if(id===null){stopFollow();return}
+    following=id
+    goalSpan=2.65
+  }
+  function focus(n:number){
+    stopFollow()
+    if(n<0||mode==='closet')return
+    goal.copy(center(n,mode==='room'))
+    goal.y=mode==='room'?.4:.33
+    goalSpan=mode==='room'?4.25:4
+  }
+  function zoom(factor:number){
+    const before=goalSpan
+    goalSpan=mode==='town'?clamp(goalSpan/factor,1.4,44):mode==='room'?clamp(goalSpan/factor,3,10):clamp(goalSpan/factor,.61,1.1)
+    if(Math.abs(before-goalSpan)>1)shadowDirty=true
+  }
+  function rotate(quarter:number){goalAngle+=quarter*half}
+  function climate(hour:number|null,skyMode:Weather,s:number){
+    fixed=hour;weather=skyMode
+    if(s!==season){
+      season=s;terrain.remove()
+      terrain=landscape(s,paint)
+      scene.add(terrain.root)
+    }
+  }
+  function applyCamera(){
+    const w=span*Math.max(1,aspect),h=span*Math.max(1,1/aspect)
+    camera.left=-w/2;camera.right=w/2;camera.top=h/2;camera.bottom=-h/2
+    camera.position.set(Math.cos(tilt)*Math.sin(angle),Math.sin(tilt),Math.cos(tilt)*Math.cos(angle)).multiplyScalar(95).add(mid)
+    camera.lookAt(mid)
+    camera.updateProjectionMatrix();camera.updateMatrixWorld()
+  }
+  const cast=new T.Raycaster()
+  const ground=new T.Plane(new T.Vector3(0,1,0),0)
+  function at(x:number,y:number){
+    const rect=canvas.getBoundingClientRect()
+    cast.setFromCamera(new T.Vector2(2*(x-rect.left)/width-1,1-2*(y-rect.top)/height),camera)
+    return cast.ray.intersectPlane(ground,new T.Vector3())||new T.Vector3()
+  }
+  function floorIndex(p:T.Vector3){
+    const side=mode==='room'?5:size
+    const x=Math.round(p.x)+(side===5?2:0),z=Math.round(p.z)+(side===5?2:0)
+    return x<0||z<0||x>=side||z>=side?-1:z*side+x
+  }
+  function pick(x:number,y:number){
+    if(mode==='closet')return
+    const n=floorIndex(at(x,y))
+    if(mode==='room'&&staged){
+      const surface=cast.intersectObject(staged,true).find(hit=>hit.object.userData.lot!==undefined)
+      if(surface){hooks.pick(surface.object.userData.lot);return}
+    }
+    if(mode==='town'&&!roadMode&&!previewTile){
+      // A projected touch target is kinder to small fingers than a mesh hit
+      // when a resident is only a few pixels wide at neighborhood scale.
+      const rect=canvas.getBoundingClientRect()
+      let nearest='',dist=clamp(.21*Math.min(width,height)/span,11,36)
+      const v=new T.Vector3()
+      for(const [id,p] of life.people){
+        if(!p.visible)continue
+        p.getWorldPosition(v)
+        v.y+=.22
+        v.project(camera)
+        const d=Math.hypot((v.x+1)*width/2-x+rect.left,(1-v.y)*height/2-y+rect.top)
+        if(d<dist){dist=d;nearest=id}
+      }
+      if(nearest){hooks.pick(n,nearest);return}
+      const batches=[...districts.values()].flatMap(b=>b.group.groups)
+      const hit=cast.intersectObjects(batches,false)[0]
+      if(hit&&hit.instanceId!=null){
+        hooks.pick(hit.object.userData.lots[hit.instanceId]);return
+      }
+    }
+    if(n>=0)hooks.pick(n)
+  }
+
+  const brush=new T.InstancedMesh(new T.BoxGeometry(.94,.035,.94),new T.MeshBasicMaterial({
+    color:'#ffe169',opacity:.69,transparent:true,depthTest:false
+  }),size*size)
+  brush.frustumCulled=false;brush.renderOrder=4
+  brush.count=0;scene.add(brush)
+  const path=new Set<number>()
+  let last=-1,over=-1
+  function addStep(n:number){
+    last=n
+    if(path.has(n))return
+    const p=center(n)
+    brush.setMatrixAt(path.size,new T.Matrix4().makeTranslation(p.x,.07,p.z))
+    path.add(n);brush.count=path.size;brush.instanceMatrix.needsUpdate=true
+  }
+  function extend(n:number){
+    if(n===last||n<0)return
+    if(last!==-1){
+      const p=center(last),q=center(n)
+      while(p.x!==q.x||p.z!==q.z){
+        if(Math.abs(q.x-p.x)>Math.abs(q.z-p.z))p.x+=Math.sign(q.x-p.x)
+        else p.z+=Math.sign(q.z-p.z)
+        addStep(key(p.x,p.z))
+      }
+    }else addStep(n)
+  }
+  function resetStroke(){
+    path.clear();brush.count=0;last=-1
+  }
+  function drawRoad(on:boolean){roadMode=on;updateGhost();if(!on)resetStroke()}
+
+  type Point={x:number,y:number}
+  const pointers=new Map<number,Point>()
+  let origin:Point={x:0,y:0},dragging=false,multi=false,painting=false
+  function down(e:PointerEvent){
+    if(e.button!==0)return
+    canvas.setPointerCapture(e.pointerId)
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    if(pointers.size>1){
+      multi=true;painting=false;resetStroke();return
+    }
+    origin={x:e.clientX,y:e.clientY}
+    multi=false;dragging=false
+    painting=mode==='town'&&roadMode
+    if(painting)extend(floorIndex(at(origin.x,origin.y)))
+  }
+  function pan(old:Point,next:Point){
+    if(mode==='closet')return
+    const delta=at(old.x,old.y).sub(at(next.x,next.y))
+    stopFollow()
+    goal.add(delta)
+    const min=mode==='room'?-2:0,max=mode==='room'?2:size-1
+    goal.x=clamp(goal.x,min,max);goal.z=clamp(goal.z,min,max)
+    mid.copy(goal)
+  }
+  function hoverAt(n:number){
+    if(over===n)return
+    over=n
+    hover.visible=n>=0&&mode!=='closet'
+    if(n>=0)hover.position.copy(center(n,mode==='room'))
+    if(mode==='town'){
+      if(n>=0)hooks.cursor(n)
+      updateGhost()
+    }
+  }
+  function move(e:PointerEvent){
+    const p=pointers.get(e.pointerId)
+    const next={x:e.clientX,y:e.clientY}
+    if(!p){
+      if(!pointers.size&&e.pointerType==='mouse')hoverAt(floorIndex(at(next.x,next.y)))
+      return
+    }
+    pointers.set(e.pointerId,next)
+    if(pointers.size===2){
+      const other=[...pointers.values()].find(v=>v!==next)!
+      const ax=p.x-other.x,ay=p.y-other.y,bx=next.x-other.x,by=next.y-other.y
+      const a=Math.hypot(ax,ay),b=Math.hypot(bx,by)
+      if(Math.min(a,b)>8){
+        zoom(b/a)
+        goalAngle+=Math.atan2(ax*by-ay*bx,ax*bx+ay*by)
+        span=goalSpan;angle=goalAngle
+        pan({x:(p.x+other.x)/2,y:(p.y+other.y)/2},{x:(next.x+other.x)/2,y:(next.y+other.y)/2})
+      }
+      return
+    }
+    if(multi)return
+    if(!dragging&&Math.hypot(origin.x-next.x,origin.y-next.y)<6)return
+    dragging=true
+    if(painting){
+      const n=floorIndex(at(next.x,next.y))
+      hoverAt(n);extend(n)
+    }else if(mode==='closet'||e.shiftKey){
+      goalAngle-=(next.x-p.x)/width*Math.PI*2;angle=goalAngle
+    }else pan(p,next)
+  }
+  function up(e:PointerEvent){
+    if(!pointers.delete(e.pointerId)||pointers.size)return
+    if(e.type==='pointerup'&&!multi){
+      if(painting&&path.size)hooks.stroke([...path])
+      else if(!dragging)pick(e.clientX,e.clientY)
+    }
+    painting=false;resetStroke()
+    if(e.pointerType!=='mouse')hoverAt(-1)
+  }
+  function leave(){hoverAt(-1)}
+  function wheel(e:WheelEvent){
+    e.preventDefault()
+    zoom(Math.exp(clamp(-e.deltaY*.0017,-.5,.5)))
+  }
+  const events=new AbortController()
+  const signal=events.signal
+  canvas.style.touchAction='none'
+  canvas.addEventListener('pointerdown',down,{signal})
+  canvas.addEventListener('pointermove',move,{signal})
+  canvas.addEventListener('pointerup',up,{signal})
+  canvas.addEventListener('lostpointercapture',up,{signal})
+  canvas.addEventListener('pointercancel',up,{signal})
+  canvas.addEventListener('pointerleave',leave,{signal})
+  canvas.addEventListener('wheel',wheel,{passive:false,signal})
+  const flakes=new T.InstancedMesh(new T.IcosahedronGeometry(.5,0),new T.MeshBasicMaterial({
+    color:0xffffff,transparent:true,opacity:.82,depthWrite:false
+  }),300)
+  flakes.frustumCulled=false
+  flakes.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  scene.add(flakes)
+  const transform=new T.Object3D()
+  const fillColor=new T.Color()
+  let shadowDirty=true,shadowHour=-1
+  const shadowCenter=new T.Vector3()
+  function light(seconds:number,hour:number){
+    // Twelve minutes per day. The simulation clock always runs, including when
+    // the household is away, unless the player chooses a fixed local time.
+    const h=Math.sin((hour-6)*Math.PI/12)
+    const d=T.MathUtils.smoothstep(h,-.3,.31)
+    const dusk=Math.max(0,1-Math.abs(h)*3.1)
+    sky.color.set('#a5baff').lerp(fillColor.set('#fffaf6'),d)
+    sky.groundColor.set('#8975c4').lerp(fillColor.set('#ffded2'),d)
+    sun.color.set('#b0cafa').lerp(fillColor.set('#fff2e2'),d).lerp(fillColor.set('#ff9b53'),dusk)
+    const clear=weather==='sun'
+    sky.intensity=1.22+d*(clear?.72:1.08)
+    sun.intensity=(.68+d*1.24)*(clear?1:.6)
+    if(shadowDirty||Math.abs(shadowHour-hour)>.25||shadowCenter.distanceToSquared(mid)>9){
+      shadowCenter.copy(mid)
+      shadowHour=hour;shadowDirty=false
+      const r=clamp(span*1.15+4,9,26)
+      Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r})
+      sun.shadow.camera.updateProjectionMatrix()
+      sun.position.set(-11+Math.cos((hour-6)*Math.PI/12)*7,16+8*h,8).multiplyScalar(1.8).add(mid)
+      sun.target.position.copy(mid)
+      renderer.shadowMap.needsUpdate=true
+    }
+    sea.material.uniforms.time.value=seconds%2000
+    sea.material.uniforms.day.value=d
+    flakes.visible=!clear
+    if(clear)return
+    const snow=weather==='snow',w=clamp(span*1.7,6,36)
+    flakes.material.color.set(snow?'#ffffff':'#b9f5ff')
+    flakes.material.opacity=snow?.9:.52
+    transform.rotation.z=snow?0:-.21
+    const scale=clamp(span/8,.6,2)
+    transform.scale.setScalar(scale*.047)
+    if(!snow)transform.scale.set(scale*.015,scale*.26,scale*.015)
+    const t=seconds%2000
+    for(let i=0;i<flakes.count;i++){
+      const y=6-(t*(snow?.97:6.15)+i*.4361)%6
+      const x=((i*31.6691)%1-.5)*w
+      const z=((i*19.5365)%1-.5)*w
+      transform.position.set(mid.x+x+(snow?.33*Math.sin(i+t):y*.21),y,mid.z+z)
+      transform.updateMatrix()
+      flakes.setMatrixAt(i,transform.matrix)
+    }
+    flakes.instanceMatrix.needsUpdate=true
+  }
+  let lastFrame=0,lastActivity='',token=0
+  const followPosition=new T.Vector3()
+  function frame(now:number){
+    token=requestAnimationFrame(frame)
+    if(document.hidden||!canvas.clientWidth||!canvas.clientHeight)return
+    if(now-lastFrame<15)return
+    const dt=Math.min(.1,(now-lastFrame)/1000)
+    lastFrame=now
+    const time=Date.now()/1000
+    if(mode==='town'){
+      const hour=(time%daySeconds)*24/daySeconds
+      life.update(time,hour)
+      animateExpress(time,fixed??hour,mid.x,mid.z,span>4)
+      if(following){
+        const p=life.people.get(following)
+        if(p){
+          p.getWorldPosition(followPosition)
+          goal.copy(followPosition);goal.y+=.23
+          if(lastActivity!==p.userData.activity){
+            lastActivity=p.userData.activity
+            hooks.activity(lastActivity)
+          }
+        }else stopFollow()
+      }else lastActivity=''
+      for(const {group} of districts.values())group.update(now/1000)
+      for(const [id,u] of remotes){
+        if(now>u.until){cursor(id,'',-1);continue}
+        const s=clamp(span*.155,.44,4.2)
+        u.tag.position.y=1.3+s*.15
+        u.tag.scale.set(s,s*76/256,1)
+      }
+      light(time,fixed??hour)
+    }else if(mode==='room'&&staged){
+      // Hide any near wall as the camera turns around the dollhouse.
+      const walls=staged.children.slice(-2)
+      walls[0].visible=Math.sin(angle)>-.03
+      walls[1].visible=Math.cos(angle)>-.03
+    }else if(mode==='closet'&&staged){
+      staged.position.y=.012+Math.sin(now*.0028)*.008
+      staged.rotation.y=.13*Math.sin(now*.0017)
+    }
+    const k=1-Math.exp(-dt*8)
+    mid.lerp(goal,k)
+    span+=(goalSpan-span)*k
+    angle+=(goalAngle-angle)*k
+    if(mode==='town')tilt+=((following?.94:.77)-tilt)*k
+    selected.scale.setScalar(.98+.041*Math.sin(now*.005))
+    applyCamera()
+    renderer.render(mode==='town'?scene:stage,camera)
+  }
+  applyCamera()
+  token=requestAnimationFrame(frame)
+  function dispose(){
+    cancelAnimationFrame(token)
+    events.abort();observer.disconnect()
+    life.dispose()
+    clearStage()
+    for(const {group} of districts.values())group.remove()
+    districts.clear()
+    terrain.remove()
+    ghost?.removeFromParent();grid.removeFromParent();grid.dispose()
+    paint.dispose()
+    sun.shadow.dispose()
+    release(scene);release(stage)
+    renderer.dispose()
+  }
+  return {sync,focus,select,follow,zoom,rotate,view,preview,drawRoad,climate,cursor,dispose}
+}
+
+// The catalogue is photographed with the actual pieces. Its single small
+// context is shared between buttons; no render loop or per-card canvas.
+const pictures=new Map<Kind,string>()
+let booth:T.WebGLRenderer|undefined
+export function thumbnail(kind:Kind):string{
+  const cached=pictures.get(kind)
+  if(cached)return cached
+  if(!booth){
+    booth=new T.WebGLRenderer({alpha:true,antialias:true})
+    booth.setSize(128,128,false)
+  }
+  const scene=new T.Scene()
+  const light=new T.DirectionalLight(0xfff4d7,2.35)
+  light.position.set(-3,5,5)
+  const obj=model(makeTile(kind,kind.length%8),5)
+  scene.add(obj,light,new T.HemisphereLight(0xfffdfa,0xffe5cf,1.93))
+  const box=new T.Box3().setFromObject(obj)
+  const target=box.getCenter(new T.Vector3())
+  const camera=new T.OrthographicCamera(-1,1,1,-1,.01,20)
+  camera.position.set(3,3,6).add(target)
+  camera.lookAt(target)
+  camera.updateMatrixWorld()
+  box.applyMatrix4(camera.matrixWorldInverse)
+  camera.zoom=1.96/Math.max(box.max.x-box.min.x,box.max.y-box.min.y)
+  camera.updateProjectionMatrix()
+  booth.render(scene,camera)
+  const image=booth.domElement.toDataURL()
+  pictures.set(kind,image)
+  return image
+}

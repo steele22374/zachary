@@ -1,0 +1,302 @@
+import {useEffect,useRef,useState,type ReactNode} from 'react'
+import {chime,note} from '../../shared/audio'
+import type {GameControls} from '../../shared/types'
+import {Icon,type SymbolName} from './icons'
+import {connect,credential,type Log,type Scope} from './session'
+import {buildings,scenery,furniture,hobbies,jobs,moods,makeTile,newPerson,palette,read,water,seed,type Person,type Tile,type Kind} from './town'
+import {createRenderer,thumbnail,type Renderer} from './render'
+import './town.css'
+
+const nav=['Build','Streets','Parks','People','Sky'] as const
+type Panel=typeof nav[number]|'Look'|'Lot'|'Paint'|'Room'|'Dress'|'Follow'|'Move'
+const styles=['Gable','Flat','Storybook','Modern'],trims=['Plain','Flowers','Fence','Lanterns','Vines','Balloons']
+const wear={
+ hairStyle:['Crop','Bob','Buns','Spikes','Curls','Ponytail'],hatStyle:['None','Cap','Beret','Crown','Bunny','Beanie'],
+ outfit:['Tee','Overalls','Dress','Stripes','Hoodie','Bow tie'],face:['Grin','Freckles','Glasses','Wink','Sunnies','Gasp'],pet:['None','Puppy','Kitten','Bunny','Duck','Panda']
+}
+const outfits={shirt:'Shirt',pants:'Bottoms',shoes:'Shoes',skin:'Skin',hair:'Hair',hat:'Hat',hairStyle:'Cut',hatStyle:'Hats',outfit:'Style',face:'Face',pet:'Pet',job:'Work',hobby:'Hobby',personality:'Mood',home:'Home'}
+const surfaces={wall:'Walls',roof:'Roof',door:'Door',trim:'Trim',style:'Style',decor:'Extras'}
+const houses=(t:Tile)=>buildings.some(k=>k===t.kind)
+const titles={family:'Family Town',mine:'My Town',guest:'Guest Town'}
+const streets=['Road','Bridge','Path'] as const
+const available=scenery.filter(k=>!streets.some(r=>r===k))
+function Button({icon,label,act,active=false,small=false,disabled=false}:{icon:SymbolName,label?:string,act:()=>void,active?:boolean,small?:boolean,disabled?:boolean}){
+ return <button type="button" className={'lt-btn lt-'+icon} title={label||icon} aria-label={label||icon} data-on={active} disabled={disabled} onClick={act}><Icon name={icon}/>{!small&&(label||icon)}</button>
+}
+function Row({children}:{children:ReactNode}){
+ return <div className="lt-row" onWheel={e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX))e.currentTarget.scrollLeft+=e.deltaY}}>{children}</div>
+}
+function Options({list,value,pick}:{list:readonly string[],value:string,pick:(s:string)=>void}){
+ return <Row>{list.map(x=><button key={x} data-on={value===x} onClick={()=>pick(x)}>{x}</button>)}</Row>
+}
+function Swatches({value,pick}:{value:string,pick:(hex:string)=>void}){
+ return <div className="lt-swatches">{palette.map(hex=><button key={hex} aria-label={'Paint '+hex} style={{background:hex}} onClick={()=>pick(hex)}>{hex===value&&<Icon name="Done"/>}</button>)}
+ <label title="Custom paint"><input type="color" defaultValue={value} key={value} ref={el=>{if(el)el.onchange=()=>pick(el.value)}}/><Icon name="Plus"/></label></div>
+}
+function Thumb({kind}:{kind:Kind}){
+ const [url,show]=useState('')
+ useEffect(()=>{let frame=requestAnimationFrame(()=>show(thumbnail(kind)));return ()=>cancelAnimationFrame(frame)},[kind])
+ return url?<img draggable={false} alt="" src={url}/>:<Icon name="Build"/>
+}
+export default function Game(props:GameControls){
+ const [scope,choose]=useState<Scope>(()=>credential()?'family':'guest')
+ return <Play key={scope} scope={scope} choose={choose} {...props}/>
+}
+function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:(s:Scope)=>void}){
+ const canvas=useRef<HTMLCanvasElement>(null),engine=useRef<Renderer|null>(null),session=useRef<ReturnType<typeof connect>|null>(null)
+ const [world,setWorld]=useState(seed),[log,setLog]=useState<Log[]>([])
+ const [status,setStatus]=useState('Connecting…'),[notice,tell]=useState(''),[activity,say]=useState('')
+ const [panel,panelTo]=useState<Panel>('Look'),[lot,setLot]=useState(-1),[who,setWho]=useState('p0')
+ const [modal,dialog]=useState<''|'town'|'map'|'remove'|'name'|'help'>(''),[name,rename]=useState('')
+ const [part,paintPart]=useState<keyof typeof surfaces>('wall'),[wearing,dressPart]=useState<keyof typeof outfits>('shirt')
+ const [kind,brush]=useState<Kind>('House'),[item,furnish]=useState<typeof furniture[number]|null>(null)
+ const [slot,setSlot]=useState(-1),[wall,setWall]=useState<'inside'|'floor'|'item'|'add'>('add')
+ const [season,seasonTo]=useState(0),[hour,hourTo]=useState<number|null>(11),[sky,skyTo]=useState<'sun'|'rain'|'snow'>('sun')
+ const [loaded,ready]=useState(false),[failed,fail]=useState(false)
+ const town=world.tiles[lot],person=world.people[who]
+ const placed=town?.items[slot]
+ const self=session.current?.actor,locked=town?.locked&&town.owner!==self
+ const personal=panel==='Dress'||panel==='Follow'
+ const build=panel==='Build'||panel==='Parks'||panel==='Streets'
+ const timer=useRef(0)
+ function message(text:string){tell(text);clearTimeout(timer.current);timer.current=window.setTimeout(()=>tell(''),2900)}
+ function sound(n=540){if(!muted)note(n,n*1.5,.12)}
+ function open(p:Panel){
+   panelTo(p);sound()
+   if(p==='Build'||p==='Streets'||p==='Parks')brush(p==='Build'?'House':p==='Streets'?'Road':'Tree')
+   if(p==='Room'){setSlot(-1);setWall('add');furnish(null)}
+   if(p==='Paint')paintPart(town&&houses(town)?'wall':'door')
+   if(p==='Look')setLot(-1)
+ }
+ function change(updates:Record<string,Tile|Person|null>){
+   const s=session.current
+   if(!s)return false
+   const ok=s.commit(Object.entries(updates).map(([key,after])=>({key,after,before:read(s.world,key)})))
+   if(ok)sound(720)
+   return ok
+ }
+ function edit(values:Partial<Tile>){if(town)change({[lot]:{...town,...values}})}
+ function dress(values:Partial<Person>){if(person)change({[who]:{...person,...values}})}
+ function decorate(values:Partial<Tile['items'][string]>){
+   if(placed)edit({items:{...town.items,[slot]:{...placed,...values}}})
+ }
+ function meet(id:string){setWho(id);open('Follow')}
+ function road(path:number[]){
+   const changes:Record<string,Tile>={}
+   for(const n of path){
+     const old=world.tiles[n]
+     if(old&&!streets.some(s=>s===old.kind))continue
+     const wet=water(n%32,Math.floor(n/32))
+     const k=wet?'Bridge':kind==='Path'?'Path':'Road'
+     if(old?.kind!==k)changes[n]={...makeTile(k),owner:old?.owner??self??''}
+   }
+   if(Object.keys(changes).length)change(changes)
+   else message('Draw across open land or water')
+ }
+ function pick(n:number,id?:string){
+   if(panel==='Room'){
+     if(!town||n<0)return
+     setSlot(n)
+     if(item&&!town.items[n]){
+       edit({items:{...town.items,[n]:{kind:item,color:palette[(n+1)%14],rotation:0}}})
+       furnish(null);setWall('item')
+     }else if(town.items[n]){setWall('item');furnish(null)}
+     else setWall('add')
+     return
+   }
+   if(panel==='Streets'){road([n]);return}
+   if(id&&!build&&panel!=='Move'){meet(id);return}
+   if(n<0)return
+   if(build||panel==='Move'){
+     if(world.tiles[n]){message('Pick an empty square');return}
+     const next=panel==='Move'?town:{...makeTile(kind),owner:self||''}
+     if(!next)return
+     const updates:Record<string,Tile|Person|null>={[n]:next}
+     if(panel==='Move'){
+       updates[lot]=null
+       for(const p of Object.values(world.people))if(p.home===lot)updates[p.id]={...p,home:n}
+     }
+     if(change(updates)){
+       if(!muted)chime(1)
+       if(panel==='Move'||houses(next)){setLot(n);open('Lot')}
+     }
+     return
+   }
+   setLot(n)
+   if(world.tiles[n])open('Lot')
+   else{open('Look');message('Pick Build, Streets or Parks below')}
+ }
+ const callbacks=useRef({pick,road})
+ callbacks.current={pick,road}
+ useEffect(()=>{
+   let r:Renderer
+   try{
+     r=createRenderer(canvas.current!,{pick:(n,id)=>callbacks.current.pick(n,id),stroke:p=>callbacks.current.road(p),activity:say,cursor:i=>session.current?.cursor(i)})
+   }catch(err){console.error(err);fail(true);return}
+   engine.current=r
+   function signOut(){choose('guest')}
+   const s=connect(scope,{world:w=>{setWorld(w);ready(true)},status:setStatus,notice:message,log:setLog,cursor:r.cursor,signOut})
+   session.current=s
+   function switched(){if(location.hash.startsWith('#little-town')&&scope!=='guest')location.reload()}
+   function storage(e:StorageEvent){if(e.key==='family-books-v1')switched()}
+   window.addEventListener('storage',storage)
+   return ()=>{window.removeEventListener('storage',storage);clearTimeout(timer.current);s.close();r.dispose();session.current=null;engine.current=null}
+ },[scope,choose])
+ useEffect(()=>{if(loaded)engine.current?.sync(world)},[world,loaded])
+ useEffect(()=>{
+   const r=engine.current
+   if(!r||!loaded)return
+   if((['Lot','Room','Paint','Move'].includes(panel)&&!world.tiles[lot])||(personal&&!world.people[who])){panelTo('Look');return}
+   const room=panel==='Room'
+   r.preview(null);r.drawRoad(panel==='Streets')
+   r.view(room?'room':panel==='Dress'?'closet':'town',room?lot:-1,panel==='Dress'?who:undefined)
+   r.follow(panel==='Follow'?who:null)
+   const inspect=panel==='Lot'||panel==='Paint'
+   r.select(room?slot<0?null:slot:inspect?lot:null)
+   if(inspect)r.focus(lot)
+   if(panel==='Move'||panel==='Parks'||panel==='Build')r.preview(panel==='Move'?world.tiles[lot]:makeTile(kind))
+ },[panel,kind,lot,slot,who,loaded,!!town,!!person])
+ useEffect(()=>{engine.current?.climate(hour,sky,season)},[hour,sky,season])
+ function done(){
+   if(panel==='Room'||panel==='Paint'||panel==='Move')open('Lot')
+   else if(panel==='Dress')open('Follow')
+   else{if(panel==='Lot'||panel==='Follow')engine.current?.zoom(.45);open('Look')}
+ }
+ function nameIt(){rename(personal?person.name:town.name||town.kind);dialog('name')}
+ const clock=['Live','Morning','Noon','Sunset','Night']
+ const times=[null,8,11,18,23]
+ const homes=Object.entries(world.tiles).filter(([,t])=>houses(t))
+ function wardrobe(){
+   if(wearing in wear){
+     const k=wearing as keyof typeof wear
+     return <Options list={wear[k]} value={wear[k][person[k]]} pick={v=>dress({[k]:wear[k].indexOf(v)})}/>
+   }
+   if(wearing==='home')return <Row>{homes.map(([n,t])=><button key={n} data-on={person.home===+n} onClick={()=>dress({home:+n})}>{t.name||t.kind} #{n}</button>)}</Row>
+   if(wearing==='job'||wearing==='hobby'||wearing==='personality')return <Options list={wearing==='job'?jobs:wearing==='hobby'?hobbies:moods} value={person[wearing]} pick={v=>dress({[wearing]:v})}/>
+   return <Swatches value={String(person[wearing])} pick={v=>dress({[wearing]:v})}/>
+ }
+ function controls(){
+   if(build)return <>
+    <b>{panel==='Streets'?'Drag to build • Water becomes a bridge':'Tap an empty square to place a '+kind.toLowerCase()}</b>
+    <Row key={panel}>{(panel==='Build'?buildings:panel==='Streets'?streets:available).map(k=><button className="lt-tile" key={k} data-on={kind===k} onClick={()=>brush(k)}><Thumb kind={k}/>{k}</button>)}</Row>
+   </>
+   if(panel==='People')return <><b>Meet your neighbors · {Object.keys(world.people).length}</b><Row>
+    {Object.keys(world.people).length<60&&<Button icon="Plus" label="New friend" act={()=>{
+      let i=0;while(world.people['p'+i])i++
+      const p=newPerson(i,+homes[0]?.[0]||0)
+      if(change({[p.id]:p})){setWho(p.id);open('Dress')}
+    }}/>}
+    {Object.values(world.people).map(p=><button className="lt-friend" key={p.id} onClick={()=>meet(p.id)}><span style={{background:p.skin,borderColor:p.hair,boxShadow:'0 6px '+p.shirt}}/>{p.name}</button>)}
+   </Row></>
+   if(panel==='Sky')return <>
+    <Options list={clock} value={clock[times.indexOf(hour)]} pick={k=>hourTo(times[clock.indexOf(k)])}/>
+    <Row>{['Spring','Summer','Autumn','Winter'].map((k,i)=><button key={k} data-on={season===i} onClick={()=>seasonTo(i)}>{k}</button>)}
+    {(['sun','rain','snow'] as const).map(k=><button key={k} data-on={sky===k} onClick={()=>skyTo(k)}>{k}</button>)}</Row>
+   </>
+   if(panel==='Follow'&&person)return <><b>{person.name} · {person.job} · {activity||person.hobby}</b><Row>
+    <Button icon="Dress" act={()=>open('Dress')}/><Button icon="Name" act={nameIt}/>
+    <Button icon="Follow" act={()=>engine.current?.follow(who)}/><Button icon="People" act={()=>open('People')}/>
+    <Button icon="Home" act={()=>{open('Look');engine.current?.focus(person.home)}}/>
+   </Row></>
+   if(panel==='Dress'&&person)return <>
+    <Row><Button icon="Name" label={person.name} act={nameIt}/>{(Object.keys(outfits) as (keyof typeof outfits)[]).map(k=><button data-on={wearing===k} key={k} onClick={()=>dressPart(k)}>{outfits[k]}</button>)}</Row>
+    {wardrobe()}
+   </>
+   if(panel==='Move')return <b>Tap an empty spot for {town?.name||town?.kind}</b>
+   if(panel==='Lot'&&town)return <>
+    <b>{town.name||town.kind} · {lot%32+1}, {Math.floor(lot/32)+1}{town.owner===self?' · Yours':''}</b>
+    {locked?<span>Protected by its builder</span>:<Row>
+     {houses(town)?<Button icon="Paint" act={()=>open('Paint')}/>:!['Road','Tree','Palm','Pine','Hedge','Lamp','Bridge','Path'].includes(town.kind)&&<Button icon="Paint" act={()=>open('Paint')}/>}{houses(town)&&<Button icon="Room" label="Inside" act={()=>open('Room')}/>}
+     {!streets.some(s=>s===town.kind)&&<Button icon="Rotate" act={()=>edit({rotation:(town.rotation+1)%4})}/>}<Button icon="Move" act={()=>open('Move')}/>
+     <Button icon="Name" act={nameIt}/>
+     {(!town.owner||town.owner===self)&&<Button icon={town.locked?'Unlock':'Lock'} act={()=>edit({owner:self!,locked:!town.locked})}/>}
+     <Button icon="Delete" act={()=>dialog('remove')}/>
+    </Row>}
+   </>
+   if(panel==='Paint'&&town)return <>
+    {!houses(town)?<b>Paint {town.kind}</b>:<Row>{(Object.keys(surfaces) as (keyof typeof surfaces)[]).map(k=><button data-on={part===k} key={k} onClick={()=>paintPart(k)}>{surfaces[k]}</button>)}</Row>}
+    {part==='style'||part==='decor'?<Options list={part==='style'?styles:trims} value={(part==='style'?styles:trims)[town[part]]} pick={s=>edit({[part]:(part==='style'?styles:trims).indexOf(s)})}/>:<Swatches value={town[part]} pick={hex=>edit(houses(town)?{[part]:hex}:{wall:hex,roof:hex,door:hex,trim:hex})}/>}
+   </>
+   if(panel==='Room'&&town)return <>
+    <Row>
+     <button data-on={wall==='add'} onClick={()=>setWall('add')}>Furniture</button>
+     <button data-on={wall==='inside'} onClick={()=>setWall('inside')}>Walls</button>
+     <button data-on={wall==='floor'} onClick={()=>setWall('floor')}>Floor</button>
+     {placed&&<><button data-on={wall==='item'} onClick={()=>setWall('item')}>{placed.kind}</button>
+     <Button small icon="Rotate" act={()=>decorate({rotation:(placed.rotation+1)%4})}/>
+     <Button small icon="Delete" act={()=>{const items={...town.items};delete items[slot];edit({items});setWall('add')}}/></>}
+    </Row>
+    {wall==='add'||(wall==='item'&&!placed)?<Row>{furniture.map(f=><button data-on={item===f} key={f} onClick={()=>{furnish(f);message('Tap an empty floor square')}}>{f}</button>)}</Row>:
+     <Swatches value={wall==='item'?placed.color:town[wall]} pick={hex=>wall==='item'?decorate({color:hex}):edit({[wall]:hex})}/>}
+   </>
+   return null
+ }
+ function switchTown(next:Scope){
+   if(session.current?.busy)return message('Wait for the save to finish')
+   dialog('');choose(next)
+ }
+ const undo=session.current
+ return <main className="lt">
+   <header>
+    <a className="lt-home" href="#hub" aria-label="Game Hub"><Icon name="Home"/></a>
+    <h1>Little <em>Town</em></h1>
+    <button className="lt-switch" onClick={()=>dialog('town')}><span>{titles[scope]}<small>{status}</small></span><Icon name="Down"/></button>
+    <button aria-label="Help" className="lt-help" onClick={()=>dialog('help')}>?</button>
+    <Button icon={muted?'Quiet':'Sound'} small label="Sound" act={toggleSound}/>
+   </header>
+   <div className="lt-scene">
+    <canvas ref={canvas} aria-label="Little Town. Drag to explore, pinch to zoom and tap to decorate."/>
+    {failed?<div className="lt-wait">This town needs WebGL 2. Try reopening in Safari or Chrome.</div>:!loaded?<div className="lt-wait"><b>Opening {titles[scope]}…</b><button onClick={()=>choose('guest')}>Play on this device</button></div>:<>
+     <aside className="lt-tools">
+      {panel!=='Room'&&panel!=='Dress'&&<Button icon="Follow" small label="Town map" act={()=>dialog('map')}/>}
+      <Button icon="Plus" small label="Zoom in"  act={()=>engine.current?.zoom(1.4)}/>
+      <Button icon="Minus" small label="Zoom out" act={()=>engine.current?.zoom(.72)}/>
+      <Button icon="Rotate" small label="Turn camera" act={()=>engine.current?.rotate(1)}/>
+     </aside>
+     <aside className="lt-history">
+      <Button icon="Undo" small disabled={!undo?.undoable} act={()=>undo?.undo()}/>
+      <Button icon="Redo" small disabled={!undo?.redoable} act={()=>undo?.undo(true)}/>
+     </aside>
+     <div role="status" className="lt-notice">{notice||(!['Saved','On device'].includes(status)?status:panel==='Look'?'Tap a building or a neighbor':null)}</div>
+    </>}
+   </div>
+   {loaded&&<footer>
+    {panel!=='Look'&&<div className="lt-drawer"><div className="lt-content">{controls()}</div>
+      <Button icon="Done" label="Done" small act={done}/></div>}
+    {(['Look','Build','Streets','Parks','People','Sky'] as Panel[]).includes(panel)&&<nav>
+      {nav.map(p=><Button key={p} icon={p} active={panel===p} act={()=>open(panel===p?'Look':p)}/>)}
+    </nav>}
+   </footer>}
+   {modal&&<div className="lt-mask" onClick={()=>dialog('')}><section role="dialog" aria-modal="true" aria-label="Town options" onClick={e=>e.stopPropagation()}>
+     <Button icon="Close" small act={()=>dialog('')}/>
+     {modal==='map'&&<>
+       <h2>Let's go!</h2>
+       {([['Town center',16,15],['Open meadows',13,5],['Mountain train & airport',17,1],['Beach & sailboats',15,28],['River crossing',5,16],['Funfair',18,17]] as const).map(([label,x,z])=>
+         <button key={label} className="lt-choice" onClick={()=>{dialog('');open('Look');engine.current?.focus(z*32+x);engine.current?.zoom(.54)}}>{label}</button>)}
+     </>}
+     {modal==='town'&&<>
+       <h2>Your towns</h2>
+       {credential()&&scope!=='guest'?<>
+         <button className="lt-choice" data-on={scope==='family'} onClick={()=>switchTown('family')}><Icon name="People"/>Family Town<small>Everyone builds here</small></button>
+         <button className="lt-choice" data-on={scope==='mine'} onClick={()=>switchTown('mine')}><Icon name="Home"/>My Town<small>Only you can build here</small></button>
+         <h3>Recent changes</h3>
+         {log.length?log.slice(0,12).map((l,i)=><p key={i}>{l.by} · {l.what} <small>{new Date(l.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</small></p>):<p>Make the first change!</p>}
+       </>:<><p>This guest town saves on this device. Sign in from the hub to visit Family Town and My Town.</p><a href="#hub">Open Game Hub</a></>}
+     </>}
+     {modal==='name'&&<form onSubmit={e=>{e.preventDefault();if(!name.trim())return;if(personal)dress({name:name.trim()});else edit({name:name.trim()});dialog('')}}>
+       <h2>Choose a name</h2><input aria-label="Name" autoFocus maxLength={24} value={name} onChange={e=>rename(e.target.value)}/><button className="lt-choice">Save</button>
+     </form>}
+     {modal==='remove'&&<><h2>Remove {town?.name||town?.kind}?</h2><p>You can undo this change.</p><button className="lt-choice" onClick={()=>{if(change({[lot]:null}))done();dialog('')}}>Remove</button></>}
+     {modal==='help'&&<>
+       <h2>Welcome to Little Town</h2>
+       <p>Drag to explore. Pinch to zoom or twist with two fingers to turn.</p>
+       <p><Icon name="Build"/> Choose a building and tap an empty spot. Everything is free!</p>
+       <p><Icon name="Streets"/> Drag a street across empty squares. Cross the river to make a bridge.</p>
+       <p><Icon name="Paint"/> Tap a building to paint it, furnish it or lock it. Tap Done to go back.</p>
+       <p><Icon name="People"/> Tap a neighbor to follow them. Choose Dress to change clothes and pick a pet.</p>
+       <p><Icon name="Sky"/> Choose Live for a 12-minute day. Weather and lighting are yours to change.</p>
+       <p>Use the town name at the top to switch towns and see who built what.</p>
+     </>}
+   </section></div>}
+ </main>
+}
