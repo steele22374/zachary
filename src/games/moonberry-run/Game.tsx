@@ -5,8 +5,29 @@ import type {GameControls} from '../../shared/types'
 import {note,chime,rumble} from '../../shared/audio'
 import {frames} from '../../engine/input'
 import {banner,board,paint,pilot,snack,cell} from './art'
-import {crew,districts,dirs,direction,start,steer,tick,W,H,type Run,type Cue} from './run'
+import {binary,crew,districts,dirs,direction,start,steer,tick,W,H,type Run,type Cue} from './run'
 import './run.css'
+
+const paths={
+  play:'M6 3L21 12L6 21Z',
+  pause:'M5 4H10V20H5ZM14 4H19V20H14Z',
+  heart:'M12 21C-9 8 6 -2 12 6C18 -2 33 8 12 21Z',
+  pad:'M3 15L12 6L21 15L18 18L12 12L6 18Z',
+  again:'M3 3L7 6A10 10 0 1 1 3 15H7A6 6 0 1 0 10 9L13 12H3Z',
+  star:'M12 2L15 9L23 10L17 15L19 22L12 18L5 22L7 15L1 10L9 9Z'
+}
+function Glyph({name,angle=0}:{name:keyof typeof paths,angle?:number}){
+  return <svg className="mr-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path transform={'rotate('+angle+' 12 12)'} d={paths[name]} fill="currentColor" stroke="currentColor" strokeLinejoin="round"/>
+  </svg>
+}
+function Register({label,value,bits}:{label:string,value:number,bits:number}){
+  const digits=binary(value,bits)
+  return <div className="mr-register" title={digits}>
+    {label} {value}
+    <div aria-hidden="true">{[...digits].map((digit,i)=><i key={i} data-bit={digit}/>)}</div>
+  </div>
+}
 
 function Marquee({hero,still=false}:{hero:number,still?:boolean}){
   const ref=useRef<HTMLCanvasElement>(null)
@@ -33,7 +54,7 @@ function Badge({hero,food=false}:{hero:number,food?:boolean}){
 }
 function sound(cue:Cue){
   switch(cue){
-    case 'berry':note(700,1120,.09,0,.045);break
+    case 'chip':note(700,1120,.09,0,.045);break
     case 'boost':note(240,1350,.29);chime(1,.16);break
     case 'pop':note(440,1700,.15);break
     case 'bump':rumble(.2,510);note(285,66,.32);break
@@ -58,8 +79,8 @@ export function Game(controls:GameControls){
           <Badge hero={i}/>{name}
         </button>)}
       </div>
-      <div className="mr-fuel"><Badge hero={hero} food/><strong>{crew[hero][2]}</strong> boosts your shield & magnet</div>
-      <button className="mr-action" onClick={()=>{chime(1);launch(start(hero))}}>▶ Start run</button>
+      <div className="mr-fuel"><Badge hero={hero} food/><strong>{crew[hero][2]}</strong> bonus at halfway (+150)</div>
+      <button className="mr-action" onClick={()=>{chime(1);launch(start(hero))}}><Glyph name="play"/> Start run</button>
     </section>}
   </main>
 }
@@ -92,7 +113,7 @@ function Thumbstick({run:s}:{run:Run}){
       move(e)
     }} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onLostPointerCapture={lift}>
     {dirs.map((d,i)=><button key={d} aria-label={arrows[i].slice(5)}
-      onClick={e=>{if(e.detail===0)steer(s,d)}}>{['▲','◀','▼','▶'][i]}</button>)}
+      onClick={e=>{if(e.detail===0)steer(s,d)}}><Glyph name="pad" angle={-90*i}/></button>)}
     <span ref={knob}/>
   </div>
 }
@@ -153,8 +174,10 @@ function Race({run:s,launch}:{run:Run,launch:(next?:Run)=>void}){
   }
   return <section className="mr-race">
     <div className="mr-hud">
-      <span>♥ {s.lives}</span><b>★ {s.points}</b><span>{s.total-s.berries.size}/{s.total} 🫐</span>
-      <button aria-label="Pause" disabled={phase!=='play'} onClick={pause}>Ⅱ</button>
+      <span aria-label={s.lives+' lives'}><Glyph name="heart"/> {s.lives}</span>
+      <Register label="Score" value={s.points} bits={16}/>
+      <Register label="Chips" value={s.chips.size} bits={8}/>
+      <button aria-label="Pause" disabled={phase!=='play'} onClick={pause}><Glyph name="pause"/></button>
     </div>
     <div className="mr-field">
       <canvas width={W*cell} height={H*cell} ref={ref} aria-label="Steer with the thumbstick, swipes or arrow keys"
@@ -165,19 +188,19 @@ function Race({run:s,launch}:{run:Run,launch:(next?:Run)=>void}){
         }} onPointerMove={e=>move(e)} onPointerUp={e=>move(e,true)} onPointerCancel={()=>{drag.current=null}}/>
       {!playing&&<div className="mr-modal">
         <h2>{phase==='pause'?'Paused':phase==='clear'?'District clear!':phase==='lost'?'Try again!':'All six lit up!'}</h2>
-        <b>★ {s.points}</b>
+        <b><Glyph name="star"/> {s.points}</b>
         <button className="mr-action" onClick={()=>{
           if(phase==='pause')pause()
           else if(phase==='clear')launch(start(hero,level+1,s.points,Math.min(5,s.lives+1)))
           else launch(start(hero))
-        }}>{phase==='pause'?'▶ Resume':phase==='clear'?'Next district ➜':'↻ Play again'}</button>
+        }}><Glyph name={phase==='lost'||phase==='won'?'again':'play'}/> {phase==='pause'?'Resume':phase==='clear'?'Next district':'Play again'}</button>
         <button onClick={()=>launch()}>Pick another pilot</button>
       </div>}
     </div>
     <div className="mr-panel">
       <div className="mr-guide">
         <strong>{level+1}/6 · {districts[level]}</strong>
-        <div aria-live="polite">{phase==='ready'?'Drag to steer or swipe':s.power?'⚡ Shield + magnet · '+Math.ceil(s.power)+'s':'Collect every berry!'}</div>
+        <div aria-live="polite">{phase==='ready'?'Drag to steer or swipe':s.power?'Stomp the clouds! '+Math.ceil(s.power)+'s':s.bonus?'Bonus at the start!':s.switches.size?'Switches freeze clouds!':'Collect every chip!'}</div>
       </div>
       {playing&&<Thumbstick run={s}/>}
     </div>
