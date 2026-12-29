@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {size,water,daySeconds,type Person,type World,type Kind} from './town.ts'
+import {buildings,size,water,daySeconds,type Person,type World,type Kind} from './town.ts'
 
 const pi = Math.PI
 const ink='#352943', milk='#fff6da', blush='#ff7e80', gold='#ffba39'
@@ -450,22 +450,28 @@ function resident(p:Person,city:City){
     bubble:null as T.Sprite|null}
 }
 type Actor=ReturnType<typeof resident>
+type Trip={
+  destination:number,visit:Plan[number],start:number,origin:T.Vector3,returning:boolean
+}
 
 // Share a sidewalk instead of piling several friends on the same point.
 // The same landing is used for arrival and departure, including overnight.
-function assignStops(city:City,actors:Map<string,Actor>){
+function assignStops(city:City,actors:Map<string,Actor>,trips:Map<string,Trip>){
   const guests=new Map<number,Actor[]>()
   for(const a of actors.values()){
     a.stops.clear()
     a.petStops.clear()
-    for(const n of new Set(a.plan.map(v=>v.spot))){
+    const stops=new Set(a.plan.map(v=>v.spot))
+    const trip=trips.get(a.p.id)
+    if(trip)stops.add(trip.visit.spot)
+    for(const n of stops){
       if(!guests.has(n))guests.set(n,[])
       guests.get(n)!.push(a)
     }
   }
   for(const [n,list] of guests){
     const kind=city.tiles[n]?.kind
-    const street=(k:number)=>city.streets.includes(k)
+    const street=(k:number)=>city.walks.includes(k)
     const north=street(n-size),south=street(n+size)
     const west=X(n)>0&&street(n-1),east=X(n)<size-1&&street(n+1)
     const vertical=north||south
@@ -508,6 +514,8 @@ export function createLife(scene:T.Scene){
   const actors=new Map<string,Actor>()
   const thoughts=new Map<Thought,T.SpriteMaterial>()
   const meetings=new Map<number,Actor>()
+  const trips=new Map<string,Trip>()
+  let clock=0
   let residents:Actor[]=[]
   let city:City
   let previousLayout=''
@@ -522,6 +530,9 @@ export function createLife(scene:T.Scene){
     const layout=JSON.stringify(Object.entries(world.tiles).map(([n,t])=>[n,t.kind,t.name]))
     const replan=previousLayout!==layout
     if(replan){
+      for(const [id,trip] of trips){
+        if(!world.tiles[trip.destination]||trip.visit.route.some(n=>city.tiles[n]?.kind!==world.tiles[n]?.kind))trips.delete(id)
+      }
       previousLayout=layout
       city=cityMap(world)
       cars.forEach(car=>release(car.model))
@@ -529,7 +540,7 @@ export function createLife(scene:T.Scene){
       cars.forEach(car=>scene.add(car.model))
     }
     let changed=replan
-    for(const a of actors.values())if(!world.people[a.p.id]){remove(a);changed=true}
+    for(const a of actors.values())if(!world.people[a.p.id]){trips.delete(a.p.id);remove(a);changed=true}
     for(const p of Object.values(world.people)){
       const prior=actors.get(p.id)
       if(prior?.signature===JSON.stringify(p)){
@@ -538,6 +549,7 @@ export function createLife(scene:T.Scene){
       }
       changed=true
       if(prior)remove(prior)
+      if(prior?.p.home!==p.home)trips.delete(p.id)
       const a=resident(p,city)
       people.set(p.id,a.model)
       actors.set(p.id,a)
@@ -545,7 +557,7 @@ export function createLife(scene:T.Scene){
       if(a.buddy)scene.add(a.buddy)
     }
     if(changed){
-      assignStops(city,actors)
+      assignStops(city,actors,trips)
       residents=[...actors.values()].sort((a,b)=>a.seed-b.seed)
     }
   }
@@ -565,7 +577,45 @@ export function createLife(scene:T.Scene){
     a.bubble.position.set(.07,.69+.016*Math.sin(t*4),0)
     a.bubble.scale.setScalar(.31)
   }
-  function update(seconds:number,hour:number){
+  // Directions are local play. Keep saved homes and the daily plan intact.
+  function send(id:string,destination:number){
+    const a=actors.get(id),tile=city.tiles[destination]
+    if(!a||!tile||!city.walks.length)return false
+    const {x,z}=a.model.position
+    const start=city.walks.reduce((best,n)=>
+      Math.hypot(X(n)-x,Z(n)-z)<Math.hypot(X(best)-x,Z(best)-z)?n:best)
+    const distance=dist(city.nearest(destination,city.walks),destination)
+    const spot=city.paths.search(start).visits.find(n=>dist(n,destination)===distance)
+    if(spot===undefined||distance>2)return false
+    const route=city.paths.path(start,spot)
+    const action=destination===a.p.home?'home':tile.name||tile.kind
+    const visit:Plan[number]={route,spot,time:0,action,icon:'heart',walkTime:Math.max(.35,(route.length-1)/1.55)}
+    trips.set(id,{destination,visit,start:clock,origin:a.model.position.clone(),returning:false})
+    assignStops(city,actors,trips)
+    return true
+  }
+  function journey(a:Actor,hour:number){
+    const usual=currentVisit(a.plan,hour,a.seed)
+    const trip=trips.get(a.p.id)
+    if(!trip)return usual
+    const elapsed=clock-trip.start
+    if(elapsed>=trip.visit.walkTime+(trip.returning?0:45)){
+      if(usual.visit.spot===trip.visit.spot){
+        if(!usual.walking){trips.delete(a.p.id);return usual}
+      }else{
+        const route=city.paths.path(trip.visit.spot,usual.visit.spot)
+        trip.visit={...usual.visit,route,walkTime:(route.length-1)/1.55}
+        trip.returning=true
+        trip.start=clock
+        trip.origin.copy(a.model.position)
+      }
+    }
+    const visit=trip.visit
+    const progress=Math.min(1,(clock-trip.start)/visit.walkTime)
+    return {visit,walking:progress<1,step:progress*(visit.route.length-1)}
+  }
+  function update(seconds:number,hour:number,following:string|null=null){
+    clock=seconds
     for(const {route,model,speed} of cars){
       const length=route.length-1
       const phase=(seconds*speed)%(length*2)
@@ -576,9 +626,17 @@ export function createLife(scene:T.Scene){
     }
     meetings.clear()
     for(const a of residents){
-      const {model,buddy,seed,plan,head,arms,legs}=a
+      const {model,buddy,seed,head,arms,legs}=a
       const t=seconds+seed%257
-      const {visit,walking,step}=currentVisit(plan,hour,seed)
+      const {visit,walking,step}=journey(a,hour)
+      const trip=trips.get(a.p.id)
+      const directed=trip&&!trip.returning
+      const door=directed?trip.destination:a.p.home
+      const inside=!walking&&(directed||visit.icon==='moon'||visit.action==='Eating at home')&&
+        buildings.some(k=>k===city.tiles[door]?.kind)
+      model.userData.inside=inside?door:null
+      model.visible=!inside||following===a.p.id
+      if(buddy)buddy.visible=model.visible
       const sleep=!walking&&visit.icon==='moon'
       const lane=(seed%2?.398:-.398)
       const spot=at(visit.route,step,lane,city,a.stops)
@@ -586,8 +644,9 @@ export function createLife(scene:T.Scene){
       const wave=!sleep&&!walking&&t%7<(a.p.personality==='Shy'?.4:1.8)
       const dance=!walking&&!sleep&&(visit.icon==='notes'||a.p.personality==='Silly')
       const seeking=visit.icon==='treat'?'Hungry · '+visit.action.replace(/^Eating(?: · | at )/,''):visit.icon==='moon'?'Sleepy · Going home':'Walking · '+visit.action
-      model.userData.activity=walking?seeking:visit.action
+      model.userData.activity=directed?(walking?(visit.action==='home'?'Going home':'Going to '+visit.action):'At '+visit.action):walking?seeking:visit.action
       model.position.set(spot.x,spot.y+(walking?.026*Math.abs(bounce):dance?.055*Math.abs(bounce):0),spot.z)
+      if(trip&&walking)model.position.lerp(trip.origin,Math.max(0,1-(clock-trip.start)/.35))
       model.rotation.y=walking?spot.yaw:sleep?.55:.62+.44*Math.sin(t*1.33)
       head.rotation.x=sleep?.37+.055*Math.sin(t*1.5):-.09+.05*Math.cos(t*3)
       head.rotation.z=.075*Math.sin(t*2.2)
@@ -615,7 +674,7 @@ export function createLife(scene:T.Scene){
       }
       bubble(a,visit.icon,t,t%17<3.4||walking&&['treat','moon'].includes(visit.icon))
       // Neighbors at the same stop greet one another in little pairs.
-      if(!walking&&!sleep&&visit.icon!=='treat'&&seconds%13<5){
+      if(!trip&&!inside&&!walking&&!sleep&&visit.icon!=='treat'&&seconds%13<5){
         const b=meetings.get(visit.spot)
         if(!b){meetings.set(visit.spot,a);continue}
         meetings.delete(visit.spot)
@@ -636,5 +695,5 @@ export function createLife(scene:T.Scene){
     thoughts.forEach(mat=>{mat.map?.dispose();mat.dispose()})
     thoughts.clear();meetings.clear();residents=[];cars=[];previousLayout=''
   }
-  return {sync,update,people,dispose}
+  return {sync,update,people,send,dispose}
 }

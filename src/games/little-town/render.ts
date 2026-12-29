@@ -7,7 +7,7 @@ import { newPerson,roomAt,makeTile,type Kind,daySeconds,key,size,water,type Worl
 type Mode='town'|'room'|'closet'
 type Weather='sun'|'rain'|'snow'
 type Hooks={
-  pick(index:number,personId?:string):void
+  pick(index:number,personId?:string,double?:boolean):void
   cursor(index:number):void
   activity(text:string):void
   stroke(indices:number[]):void
@@ -188,6 +188,12 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   renderer.shadowMap.type=T.PCFShadowMap
   const scene=new T.Scene(),stage=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.05,250)
   const life=createLife(scene)
+  const ring=new T.Mesh(new T.RingGeometry(.18,.23,36),new T.MeshBasicMaterial({color:0xffe750,side:T.DoubleSide}))
+  ring.rotation.x=-Math.PI/2
+  ring.visible=false
+  scene.add(ring)
+  let highlighted:string|null=null
+  function highlight(id:string|null){highlighted=id}
   const sky=new T.HemisphereLight(0xfffbf2,0xffddd4,1.76),sun=new T.DirectionalLight(0xfff2d5,2)
   const studioLight=new T.DirectionalLight(0xfff5df,2)
   studioLight.position.set(4,9,7)
@@ -274,7 +280,47 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   }
   stage.add(plinth)
   const stageFill=new T.Color('#b5e9f1')
+  const indoors=new T.Group()
+  stage.add(indoors)
+  let occupants=''
+  function clearResidents(){
+    for(const child of [...indoors.children])release(child)
+    occupants=''
+  }
+  function location(id:string):number|null{return life.people.get(id)?.userData.inside??null}
+  function atHome(id:string,n:number){return location(id)===n}
+  function household(now:number){
+    if(level!==1)return
+    const residents=Object.values(world.people).filter(p=>atHome(p.id,room))
+    const ids=residents.map(p=>p.id).join(',')
+    if(ids!==occupants){
+      clearResidents()
+      occupants=ids
+      const items=world.tiles[room]?.items||{}
+      const squares=Array.from({length:25},(_,i)=>i).sort((i,j)=>{
+        const cost=(n:number)=>(items[n]?100:0)+Math.abs(n%5-2)+Math.abs(Math.floor(n/5)-3)
+        return cost(i)-cost(j)
+      })
+      residents.forEach((p,i)=>{
+        const guest=personModel(p),n=squares[i%25]
+        guest.position.set(n%5-2,0,Math.floor(n/5)-2)
+        guest.scale.setScalar(2.08)
+        if(items[n]||i>=25)guest.position.set((i%9-4)*.55,0,2.5+Math.floor(i/9)*.35)
+        if(p.pet){
+          const pet=animal(p.pet)
+          pet.position.set(.2,0,.045)
+          guest.add(pet)
+        }
+        indoors.add(guest)
+      })
+    }
+    indoors.children.forEach((guest,i)=>{
+      guest.rotation.y=angle+.22*Math.sin(now*.001+i)
+      guest.position.y=.012+.013*Math.sin(now*.004+i)
+    })
+  }
   function clearStage(){
+    clearResidents()
     if(!staged)return
     if(mode==='closet')release(staged)
     else staged.removeFromParent()
@@ -314,6 +360,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   let saved={goal:goal.clone(),span,angle}
   function view(next:Mode,n:number,id?:string,floor=1){
     if(mode===next&&room===n&&who===(id||'')&&level===floor)return
+    tapped=undefined
     level=floor
     if(mode==='town')saved={goal:goal.clone(),span:goalSpan,angle:goalAngle}
     clearStage()
@@ -425,9 +472,17 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     const x=Math.round(p.x)+(side===5?2:0),z=Math.round(p.z)+(side===5?2:0)
     return x<0||z<0||x>=side||z>=side?-1:z*side+x
   }
+  let tapped:{id:string,x:number,y:number,time:number}|undefined
   function pick(x:number,y:number){
     if(mode==='closet')return
     const n=floorIndex(at(x,y))
+    const previous=tapped
+    tapped=undefined
+    const now=performance.now()
+    if(mode==='town'&&previous&&now-previous.time<400&&Math.hypot(x-previous.x,y-previous.y)<26&&life.people.has(previous.id)){
+      hooks.pick(n,previous.id,true)
+      return
+    }
     if(mode==='room'&&staged){
       const surface=cast.intersectObject(staged,true).find(hit=>hit.object.userData.lot!==undefined)
       if(surface){hooks.pick(surface.object.userData.lot);return}
@@ -446,7 +501,11 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
         const d=Math.hypot((v.x+1)*width/2-x+rect.left,(1-v.y)*height/2-y+rect.top)
         if(d<dist){dist=d;nearest=id}
       }
-      if(nearest){hooks.pick(n,nearest);return}
+      if(nearest){
+        const twice=previous?.id===nearest&&now-previous.time<400
+        if(!twice)tapped={id:nearest,x,y,time:now}
+        hooks.pick(n,nearest,twice);return
+      }
       const batches=[...districts.values()].flatMap(b=>b.group.groups)
       const hit=cast.intersectObjects(batches,false)[0]
       if(hit&&hit.instanceId!=null){
@@ -637,9 +696,12 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     const dt=Math.min(.1,(now-lastFrame)/1000)
     lastFrame=now
     const time=Date.now()/1000
+    const hour=(time%daySeconds)*24/daySeconds
+    if(mode!=='closet')life.update(time,hour,following)
     if(mode==='town'){
-      const hour=(time%daySeconds)*24/daySeconds
-      life.update(time,hour)
+      const chosen=highlighted&&life.people.get(highlighted)
+      ring.visible=!!chosen
+      if(chosen){ring.position.copy(chosen.position);ring.position.y+=.012}
       animateExpress(time,fixed??hour,mid.x,mid.z,span>4)
       if(following){
         const p=life.people.get(following)
@@ -661,6 +723,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
       }
       light(time,fixed??hour)
     }else if(mode==='room'&&staged){
+      household(now)
       // Hide any near wall as the camera turns around the dollhouse.
       const walls=staged.children.slice(-2)
       walls[0].visible=Math.sin(angle)>-.03
@@ -694,7 +757,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     release(scene);release(stage)
     renderer.dispose()
   }
-  return {sync,focus,select,follow,zoom,rotate,view,preview,drawRoad,climate,cursor,dispose}
+  return {highlight,location,send:life.send,atHome,sync,focus,select,follow,zoom,rotate,view,preview,drawRoad,climate,cursor,dispose}
 }
 
 // The catalogue is photographed with the actual pieces. Its single small
