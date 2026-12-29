@@ -53,8 +53,8 @@ export function Game(controls:GameControls){
       <div className="df-sheet df-choice">
         <div className="df-picture"><Cover/></div>
         <h2>How will you climb?</h2>
-        <button onClick={()=>setMode('solo')}>Solo<small>Collect stars on your climb</small></button>
-        <button onClick={()=>setMode('race')}>Two Players<small>Race to the top · Online or together</small></button>
+        <button onClick={()=>setMode('solo')}>Solo<small>Climb at your own pace and collect stars</small></button>
+        <button onClick={()=>setMode('race')}>Two Players<small>First to the top wins! · Online or together</small></button>
       </div>
     </div>:<div className="df-match">
       <Multiplayer initial={initialRace}>{({state,side,turn,busy,play})=><Race state={state} side={side} turn={turn} busy={busy} play={(next,nextTurn)=>{void play(next,nextTurn)}} menu={menu}/>}</Multiplayer>

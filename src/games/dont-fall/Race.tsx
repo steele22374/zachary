@@ -41,7 +41,137 @@ function simulate(m:Move,seconds:number){
 }
 export function Race(props:Props){
   if(!valid(props.state,props.turn)||(props.side!==null&&!integer(props.side,1)))return <div className="df-choose"><div className="df-sheet"><h2>Race interrupted</h2><button onClick={props.menu}>Choose mode</button></div></div>
+  if(props.side===null)return <LocalRace {...props}/>
   return <RaceTurn key={props.state.moves} {...props}/>
+}
+type LocalJump={move:Move,start:number}
+function LocalRace({state,busy,play,menu}:Props){
+  const [clock,setClock]=useState(0)
+  const [started,setStarted]=useState(false)
+  const jumps=useRef<(LocalJump|null)[]>([null,null])
+  const latest=useRef(state)
+  if(state.moves>=latest.current.moves)latest.current=state
+  const winner=state.levels.indexOf(top)
+  const winningJump=winner<0?null:jumps.current[winner]
+  const finished=winner>=0&&(!winningJump||clock-winningJump.start>=1.05)
+  const running=started&&clock>=3&&winner<0&&!busy
+  useEffect(()=>{
+    if(!started||finished)return
+    return frames(ms=>{
+      if(ms)setClock(t=>t+Math.min(ms,80)/1000)
+      return true
+    })
+  },[started,finished])
+  const countdown=Math.max(0,Math.ceil(3-clock))
+  useEffect(()=>{
+    if(!started)return
+    if(countdown)note(420,420,.12)
+    else chime(2)
+  },[started,countdown])
+  useEffect(()=>{if(finished)chime(5)},[finished])
+  function launch(i:number,x?:number,y=390){
+    if(!running||latest.current.levels.includes(top))return
+    const previous=jumps.current[i]
+    if(previous&&clock-previous.start<1.06)return
+    const current=latest.current
+    const from=current.levels[i]
+    const time=Math.max(0,clock-3)
+    const move={player:i,from,x:Math.max(0,Math.min(400,x??pad(from+1,time).x)),y:Math.max(0,Math.min(620,y)),time}
+    const outcome=simulate(move,flight)
+    const levels=[...current.levels]
+    levels[i]=outcome.s.level
+    const next={levels,moves:current.moves+1,last:move}
+    jumps.current[i]={move,start:clock}
+    latest.current=next
+    play(next,i===0?1:0)
+    note(i===0?245:330,i===0?760:950,.17,.01,.05,'triangle')
+  }
+  const launchRef=useRef(launch)
+  launchRef.current=launch
+  useEffect(()=>{
+    function keyDown(e:KeyboardEvent){
+      if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||document.querySelector('dialog[open]'))return
+      if(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable]'))return
+      if(e.code==='KeyW'||e.code==='ArrowUp'){
+        e.preventDefault();launchRef.current(e.code==='KeyW'?0:1)
+      }
+    }
+    window.addEventListener('keydown',keyDown)
+    return ()=>window.removeEventListener('keydown',keyDown)
+  },[])
+  function rematch(){
+    latest.current=initialRace()
+    jumps.current=[null,null]
+    setClock(0);setStarted(false)
+    play(latest.current,0)
+  }
+  return <div className="df-race df-duel">
+    <div className="df-duel-title">First to the trophy wins!</div>
+    <div className="df-lanes">
+      {[0,1].map(i=>{
+        const active=jumps.current[i]
+        const age=active?clock-active.start:Infinity
+        const motion=active&&age<1.06?simulate(active.move,age):null
+        const s=motion?motion.s:stand(state.levels[i],Math.max(0,clock-3))
+        const zone=Math.min(5,Math.floor(s.level/5))
+        const [a,b,c]=skies[zone]
+        const ready=running&&!motion
+        const failed=motion?.s.mode==='oops'
+        const landed=motion?.cause==='land'||motion?.cause==='flag'
+        return <div key={i} className={'df-lane df-lane'+i} style={{background:'linear-gradient('+a+','+b+' 68%,'+c+')'}}>
+          <div className={'df-racer df-racer'+i}>
+            <svg width="42" height="46" viewBox="-40 -57 70 66" aria-hidden="true"><Bot blue={i===1}/></svg>
+            <div><b>Player {i+1}</b><span>{s.level} / {top}</span>
+              <div className="df-line"><i style={{width:s.level/top*100+'%'}}/></div>
+            </div>
+          </div>
+          <div className="df-space">
+            <div className="df-board df-raceboard" role="button" tabIndex={0} aria-disabled={!ready} aria-label={'Player '+(i+1)+' jump'}
+              onPointerDown={e=>{
+                if(!ready||e.button!==0)return
+                const r=e.currentTarget.getBoundingClientRect()
+                launch(i,(e.clientX-r.left)*400/r.width,(e.clientY-r.top)*620/r.height)
+              }}
+              onKeyDown={e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();launch(i)}}}>
+              <svg viewBox="0 0 400 620" width="400" height="620" role="img" aria-label={'Player '+(i+1)+' climbing '+zones[zone]}>
+                <Backdrop zone={zone}/>
+                <Tower s={s} fall={motion?.fall||0} blue={i===1}/>
+                {landed&&Array.from({length:8},(_,j)=><g key={j} transform={'translate('+s.x+' '+(500+s.camera-s.y-28)+') rotate('+j*45+') translate(0 '+(-30-(age-flight)*165)+')'}><Star size={.48}/></g>)}
+              </svg>
+              {ready&&s.level===0&&<div className="df-tip" style={{left:pad(1,0).x/4+'%'}}>Tap! ▼</div>}
+              {failed&&<strong className="df-banner">Try again!</strong>}
+              {landed&&<strong className="df-banner">{motion?.cause==='flag'?'Flag!':'Nice!'}</strong>}
+              <div className="df-guide"><b>{zones[zone]}</b><small>{s.level===0?'Tap the next platform':'Avoid spikes and drones!'}</small></div>
+            </div>
+          </div>
+          <button className="df-jump" disabled={!ready} onPointerDown={e=>{if(e.button===0)launch(i)}} onClick={e=>{if(e.detail===0)launch(i)}}>Jump! <small>{i===0?'W':'↑'}</small></button>
+        </div>
+      })}
+    </div>
+    {!started&&<section className="df-overlay"><div className="df-sheet">
+      <svg width="190" height="100" viewBox="0 0 190 100" style={{width:190}} aria-hidden="true">
+        <g transform="translate(47 78) scale(1.2)"><Bot flying/></g>
+        <g transform="translate(147 78) scale(1.2)"><Bot flying blue/></g>
+        <g transform="translate(95 24)"><Star/></g>
+      </svg>
+      <h2>Ready to race?</h2>
+      <p>Player 1 on the left, Player 2 on the right. Climb at the same time!</p>
+      <p>Tap your next platform or press Jump. First to {top} wins!</p>
+      <button disabled={busy} onClick={()=>setStarted(true)}>Start race</button>
+      <button onClick={menu}>Choose mode</button>
+    </div></section>}
+    {started&&clock<3.65&&<div className="df-countdown" aria-live="polite">{countdown||'GO!'}</div>}
+    {finished&&<section className="df-overlay"><div className="df-sheet">
+      <svg width="180" height="110" viewBox="0 0 180 110" style={{width:180}} aria-hidden="true">
+        <g transform="translate(92 87) scale(1.4)"><Bot flying blue={winner===1}/></g>
+        <g transform="translate(28 45)"><Star/></g><g transform="translate(152 28)"><Star/></g>
+      </svg>
+      <h2>Player {winner+1} wins!</h2>
+      <p>First to the top!<br/>Player 1: {state.levels[0]} · Player 2: {state.levels[1]}</p>
+      <button disabled={busy} onClick={rematch}>Race again</button>
+      <button onClick={menu}>Choose mode</button>
+    </div></section>}
+  </div>
 }
 function RaceTurn({state,side,turn,busy,play,menu}:Props){
   const [clock,setClock]=useState(0)
