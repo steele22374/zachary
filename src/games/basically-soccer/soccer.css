@@ -23,7 +23,7 @@
 .bs-score b{color:#64efff;margin-right:3px}
 .bs-score div+div b{color:#ff99b5}
 .bs-score i{background:#fff2;width:.85em;height:.85em;border-radius:50%;font-style:normal;line-height:.77;color:#ffeb71}
-.bs-panel{display:grid;justify-items:center;align-content:center;gap:12px;margin-top:18px;font-size:clamp(16px,2.3vw,21px)}
+.bs-panel{display:grid;justify-items:center;align-content:center;gap:9px;margin-top:18px;font-size:clamp(16px,2.3vw,21px)}
 .bs-panel small{background:#111942;padding:6px 15px;border-radius:25px;font-weight:650}
 .bs-panel button{background:#ffdf55;color:#22214b;border-radius:17px;padding:13px clamp(10px,2vw,25px);font-weight:700;box-shadow:0 5px #d58742;min-height:48px}
 .bs-panel button:nth-child(2),.bs-panel button[aria-pressed=true]{background:#79f6df;box-shadow:0 5px #2799b6}
@@ -73,7 +73,7 @@
 .bs-kick .bs-leg{animation:bs-swing .36s ease-in forwards,bs-rest .38s .36s forwards}
 @keyframes bs-rest{from{transform:rotate(-56deg)}to{transform:rotate(0deg)}}
 @media(min-height:681px){
- .bs-layout{max-width:min(calc((100dvh - 375px)*1.38),850px)}
+ .bs-layout{max-width:min(calc((100dvh - 424px)*1.38),850px)}
 }
 @media(max-height:420px) and (orientation:landscape){
  .bs{padding-block:4px 8px}

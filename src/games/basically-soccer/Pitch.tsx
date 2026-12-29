@@ -1,14 +1,15 @@
 import {useId} from 'react'
 
 export function Ball({nested=false}:{nested?:boolean}){
-  return <svg style={nested?{width:102,height:102}:undefined} viewBox="-51 -51 102 102" aria-hidden="true" fill="#192244" stroke="#192244" strokeWidth="3" strokeLinejoin="round">
+  const art=<g fill="#192244" stroke="#192244" strokeWidth="3" strokeLinejoin="round">
     <circle r="48" fill="white"/>
     <path fill="#c4d9f8" stroke="none" d="M-43 16Q18 51 36-27A46 46 0 0 1-43 16"/>
     {[0,72,144,216,288].map(a=><g key={a} transform={'rotate('+a+')'}>
       <path d="M-13-45L0-33 13-45Q0-49-13-45M0-33V-17"/>
     </g>)}
     <path d="M0-17L17-5 10 14H-10L-17-5Z"/>
-  </svg>
+  </g>
+  return nested?art:<svg viewBox="-51 -51 102 102" aria-hidden="true">{art}</svg>
 }
 
 export function Keeper({blue=false}:{blue?:boolean}){
