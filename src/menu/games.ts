@@ -1,3 +1,4 @@
+import { moonberry } from '../games/moonberry-run'
 import { creation8f5fdfa63438 } from '../games/game-8f5fdfa63438'
 import { basicallySoccer } from '../games/basically-soccer'
 import { creationfadcb747b9ce } from '../games/game-fadcb747b9ce'
@@ -23,4 +24,4 @@ import { restaurant } from '../games/restaurant'
 import { zoo } from '../games/feed-the-animals'
 import { easterEggs } from '../games/easter-eggs'
 
-export const games = [gameOne, restaurant, zoo, easterEggs, frosty, dreamHouse, creation0c9a88a9d35b, ballet, creation5368b5eea0a9, creationb6f294e44d21, chipDash, signs, creation26355c2200bc, makeAndBake, sodaNinja, cleanAnimals, dontFall, shoppingList, paintSplash, cleanUp, realCleanup, creationfadcb747b9ce, basicallySoccer, creation8f5fdfa63438]
+export const games = [gameOne, restaurant, zoo, easterEggs, frosty, dreamHouse, creation0c9a88a9d35b, ballet, creation5368b5eea0a9, creationb6f294e44d21, chipDash, signs, creation26355c2200bc, makeAndBake, sodaNinja, cleanAnimals, dontFall, shoppingList, paintSplash, cleanUp, realCleanup, creationfadcb747b9ce, basicallySoccer, creation8f5fdfa63438, moonberry]
