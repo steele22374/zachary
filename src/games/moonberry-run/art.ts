@@ -1,6 +1,6 @@
 import {sparkle,type Pen} from '../chip-dash/art.ts'
 import {city} from '../chip-dash/city.ts'
-import {waking,pads,home,crew,pos,x,y,W,H,type Run} from './run.ts'
+import {hitDuration,moving,waking,pads,home,crew,pos,x,y,W,H,type Run} from './run.ts'
 
 const ink='#090e32',ice='#adcefa',white='#f6ffff'
 const neon=['#56edff','#fdab54','#ff7dc4','#c087ff','#78ffc3','#ffe56b']
@@ -20,7 +20,7 @@ function dot(c:Pen,x:number,y:number,r:number,color:string){
 function place(c:Pen,x:number,y:number,scale:number){
   c.save();c.translate(x,y);c.scale(scale,scale);c.lineJoin=c.lineCap='round'
 }
-export function pilot(c:Pen,i:number,t:number,run=false){
+export function runner(c:Pen,i:number,t:number,run=false){
   const color=crew[i][3],stride=run?Math.sin(t*18):0
   c.save()
   c.translate(0,run?-Math.abs(stride)*4:Math.sin(t*3)*1.6)
@@ -144,7 +144,7 @@ export function snack(c:Pen,i:number){
 
 export function banner(c:Pen,t:number,hero:number){
   city(c,800,276,t*32,t*50,true)
-  place(c,337,193,3.65);c.rotate(.13);pilot(c,hero,t,true);c.restore()
+  place(c,337,193,3.65);c.rotate(.13);runner(c,hero,t,true);c.restore()
   for(let i=0;i<4;i++){
     place(c,48+i*55,199-i*27,1.33-i*.10);cloud(c,i,t);c.restore()
   }
@@ -247,7 +247,7 @@ export function paint(c:Pen,s:Run,t:number){
     dot(c,a-5,b-5,2,'#a45419')
   }
   for(const n of pads){
-    // Start the flip as the pilot clears the plate. Pausing stops it too.
+    // Start the flip as the runner clears the plate. Pausing stops it too.
     const flip=Math.min(1,Math.max(0,(s.clock-s.flippedAt-.12)/.26))
     lightSwitch(c,n,s.switches.has(n)?0:n===s.lastSwitch?flip:1)
   }
@@ -276,6 +276,22 @@ export function paint(c:Pen,s:Run,t:number){
   })
   const p=pos(s.player)
   wrap(c,p.x,p.y,()=>{
+  if(s.hit){
+    const u=1-s.hit/hitDuration
+    const radius=30+80*u
+    c.globalAlpha=Math.min(1,(1-u)*3)
+    c.strokeStyle='#ff7998';c.lineWidth=6*(1-u)
+    c.beginPath();c.arc(0,0,radius,0,2*Math.PI);c.stroke()
+    for(let i=0;i<10;i++){
+      c.save();c.rotate(i*Math.PI/5+u)
+      c.translate(0,-radius)
+      shape(c,'M-6 -17H5L1 -5H9L-5 16L-2 2H-9Z',i%2?'#ff7998':'#fff370',2)
+      c.restore()
+    }
+    const size=(1+Math.sin(u*Math.PI)*.5)*(1-u**3)
+    c.translate(Math.sin(u*42)*6,-Math.sin(u*Math.PI)*28)
+    c.rotate(u*u*Math.PI*2);c.scale(size,size)
+  }
   c.scale(.91,.91)
   if(s.stomp){
     const bounce=Math.sin(Math.PI*s.stomp/.28)
@@ -287,7 +303,7 @@ export function paint(c:Pen,s:Run,t:number){
     if(s.power)for(let i=0;i<6;i++)sparkle(c,38*Math.cos(t*4+i),38*Math.sin(t*4+i),6)
   }
   if(s.player.d===-1)c.scale(-1,1)
-  pilot(c,s.hero,t,!!s.player.d)
+  runner(c,s.hero,t,!!s.player.d&&moving(s)&&!s.hit)
   })
   for(const b of s.bursts){
     for(let i=0;i<9;i++){
@@ -295,5 +311,18 @@ export function paint(c:Pen,s:Run,t:number){
       dot(c,X(b.n)+Math.cos(i*2.8)*r,Y(b.n)+Math.sin(i*2.8)*r,b.time*9,b.color)
     }
   }
+  c.save()
+  c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
+  for(const f of s.flyups){
+    const u=f.age/.72,big=f.value!==10
+    const px=Math.max(51,Math.min(W*cell-51,(f.x+.5)*cell))
+    const offset=(big?72:37)+58*u
+    const py=(f.y+.5)*cell+(f.y<2?-1:1)*-offset
+    c.globalAlpha=Math.min(1,(1-u)*2.4)
+    c.font='900 '+(big?37:29)+'px "Lilita One",sans-serif'
+    c.lineWidth=7;c.strokeStyle=ink;c.fillStyle=big?'#71ffed':'#fff29d'
+    c.strokeText('+'+f.value,px,py);c.fillText('+'+f.value,px,py)
+  }
+  c.restore()
   if(s.flash){c.fillStyle='rgba(255,60,90,'+s.flash+')';c.fillRect(0,0,W*cell,H*cell)}
 }

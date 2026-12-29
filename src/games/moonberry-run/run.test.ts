@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {binary,waking,thumbSlice,direction,crew,districts,exits,home,pos,step,start,steer,tick,x,W,type Run} from './run.ts'
+import {binary,waking,thumbSlice,direction,crew,districts,exits,home,pos,step,start,steer,release,tick,x,W,type Run} from './run.ts'
 
 const frame=(s:Run)=>tick(s,1/120,()=>{})
 function route(tiles:Set<number>,from:number,to:number){
@@ -108,7 +108,7 @@ test('all districts have connected routes, no dead ends and a playable finish',(
   }
   assert.equal(maps.size,districts.length)
 })
-test('all six pilots have different treats and can stomp switched-off clouds',()=>{
+test('all six runners have different treats and can stomp switched-off clouds',()=>{
   assert.equal(new Set(crew.map(c=>c[2])).size,6)
   for(const i of crew.keys()){
     const s=start(i)
@@ -135,20 +135,54 @@ test('reversing mid-step is continuous and pause freezes the chase',()=>{
   frame(s)
   assert.deepEqual(s,before)
 })
-test('a collision costs one heart and keeps collected chips',()=>{
+test('a hit freezes play, returns to start and preserves the board until the last life',()=>{
   const s=start(0)
-  s.chips.delete(0)
-  s.phase='play';s.safe=0
+  steer(s,1)
+  for(let i=0;i<30;i++)frame(s)
+  const before=pos(s.player)
+  s.safe=0
   s.clouds[0]={...s.player}
   frame(s)
   assert.equal(s.lives,4)
-  s.clouds[1]={...s.player}
-  frame(s)
-  assert.equal(s.lives,4)
-  assert.ok(!s.chips.has(0))
+  assert.ok(s.hit)
+  steer(s,W)
+  for(let i=0;i<60;i++)frame(s)
+  assert.ok(Math.abs(pos(s.player).x-before.x)<.1)
+  for(let i=0;i<70;i++)frame(s)
+  assert.equal(s.phase,'ready')
+  assert.equal(s.player.n,home)
+  assert.equal(s.heading,0)
+  assert.equal(s.player.d,0)
+  assert.equal(s.points,10)
+  assert.ok(!s.chips.has(home+1))
   s.safe=0;s.lives=1
+  s.clouds[0]={...s.player}
+  steer(s,1)
   frame(s)
+  assert.ok(s.hit)
+  for(let i=0;i<130;i++)frame(s)
   assert.equal(s.phase,'lost')
+})
+test('auto runs after release, hold mode stops mid-tile without freezing clouds',()=>{
+  const s=start(0)
+  assert.equal(s.auto,true)
+  steer(s,1)
+  release(s)
+  frame(s)
+  assert.ok(s.player.t>0)
+  s.auto=false
+  steer(s,-W)
+  release(s)
+  const before=pos(s.player),cloud=pos(s.clouds[0])
+  for(let i=0;i<30;i++)frame(s)
+  assert.deepEqual(pos(s.player),before)
+  assert.notDeepEqual(pos(s.clouds[0]),cloud)
+  assert.equal(s.turn,0)
+  steer(s,1)
+  for(let i=0;i<23;i++)frame(s)
+  assert.equal(s.player.n,home+1)
+  assert.equal(s.flyups[0].value,10)
+  assert.equal(s.points,10)
 })
 
 test('powered movement collects only the chip reached, with no magnet',()=>{

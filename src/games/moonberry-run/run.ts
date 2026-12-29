@@ -54,19 +54,28 @@ export type Phase='ready'|'play'|'pause'|'clear'|'won'|'lost'
 export type Cue='chip'|'boost'|'bump'|'pop'|'clear'
 export const pads=[W,2*W-1,13*W,14*W-1]
 export const binary=(value:number,bits:number)=>value.toString(2).padStart(bits,'0')
-export function start(hero:number,level=0,points=0,lives=5){
+export function start(hero:number,level=0,points=0,lives=5,auto=true){
   const tiles=district(level)
   const switches=new Set(pads)
   const chips=new Set([...tiles].filter(n=>n!==home&&!switches.has(n)&&n!==gate))
   return {hero,level,points,lives,tiles,switches,chips,total:chips.size,bonus:false,
     player:actor(home),clouds:launch(),phase:'ready' as Phase,turn:0,heading:0,
+    auto,input:'',hit:0,flyups:[] as {x:number,y:number,value:number,age:number}[],
     lastSwitch:-1,flippedAt:0,
     stomp:0,power:0,safe:2.5,clock:0,flash:0,bursts:[] as {n:number,color:string,time:number}[]}
 }
 export type Run=ReturnType<typeof start>
-export function steer(s:Run,d:number){
+export function release(s:Run,input=s.input){
+  if(s.input!==input)return
+  s.input=''
+  if(!s.auto)s.turn=0
+}
+export const moving=(s:Run)=>s.auto||!!s.input
+export function steer(s:Run,d:number,input='stick'){
+  if(s.hit)return
   if(s.phase==='ready')s.phase='play'
   if(s.phase!=='play')return
+  s.input=input
   const a=s.player
   if(a.d===-d && a.t>0){
     a.n=step(a.n,a.d)
@@ -105,8 +114,25 @@ function cloudTurn(s:Run,g:Actor,i:number){
   if(Math.random()<.2+.04*s.level+(i===0?.14:0))return nearest[0]
   return moves[Math.floor(Math.random()*moves.length)]
 }
+function award(s:Run,value:number){
+  s.points+=value
+  s.flyups.push({...pos(s.player),value,age:0})
+}
+export const hitDuration=1.05
 export function tick(s:Run,dt:number,sound:(cue:Cue)=>void){
+  if(s.phase==='pause')return
+  s.flyups=s.flyups.filter(f=>(f.age+=dt)<.72)
   if(s.phase!=='play')return
+  if(s.hit){
+    s.hit=Math.max(0,s.hit-dt)
+    s.flash=Math.max(0,s.flash-dt)
+    if(!s.hit){
+      if(!s.lives){s.phase='lost';return}
+      s.player=actor(home);s.clouds=launch();s.safe=3
+      s.heading=0;s.turn=0;s.phase='ready'
+    }
+    return
+  }
   s.clock+=dt
   s.safe=Math.max(0,s.safe-dt)
   s.power=Math.max(0,s.power-dt)
@@ -114,34 +140,34 @@ export function tick(s:Run,dt:number,sound:(cue:Cue)=>void){
   s.stomp=Math.max(0,s.stomp-dt)
   s.bursts=s.bursts.filter(b=>(b.time-=dt)>0)
   const a=s.player
-  if(a.t===0){
+  if(moving(s)&&a.t===0){
     const ways=exits(s.tiles,a.n)
     if(ways.includes(s.turn)){a.d=s.turn;s.turn=0}
     else if(!ways.includes(a.d)){a.d=0;s.turn=0}
   }
   if(a.d)s.heading=a.d
-  if(walk(a,dt*(s.power?6.6:5.4))){
+  if(moving(s)&&walk(a,dt*(s.power?6.6:5.4))){
     // Stop exactly on the tile, even if there's only one other way out.
     if(!s.tiles.has(step(a.n,a.d))&&!exits(s.tiles,a.n).includes(s.turn)){
       a.d=0;s.turn=0
     }
     if(s.switches.delete(a.n)){
       s.lastSwitch=a.n;s.flippedAt=s.clock
-      s.points+=100;s.power=5.5;sound('boost')
+      award(s,100);s.power=5.5;sound('boost')
       s.bursts.push({n:a.n,color:crew[s.hero][3],time:.55})
     }
     if(a.n===home&&s.bonus){
-      s.bonus=false;s.points+=150;sound('pop')
+      s.bonus=false;award(s,150);sound('pop')
       s.bursts.push({n:home,color:crew[s.hero][3],time:.55})
     }
     if(s.chips.delete(a.n)){
-      s.points+=10
+      award(s,10)
       s.bursts.push({n:a.n,color:'#ffe766',time:.42})
       if(s.chips.size===Math.floor(s.total/2))s.bonus=true
       if(s.chips.size)sound('chip')
     }
     if(!s.chips.size){
-      s.points+=250
+      award(s,250)
       s.phase=s.level===districts.length-1?'won':'clear'
       sound('clear')
       return
@@ -159,12 +185,11 @@ export function tick(s:Run,dt:number,sound:(cue:Cue)=>void){
     if(Math.hypot(Math.min(dx,W-dx),q.y-p.y)>.68)continue
     if(s.power){
       s.stomp=.28;s.bursts.push({n:a.n,color:'#cbfaff',time:.55})
-      s.points+=50;sound('pop')
+      award(s,50);sound('pop')
       s.clouds[i]={...actor(gate),wait:3}
     }else if(!s.safe){
       s.lives--;s.flash=.25;sound('bump')
-      s.clouds=launch();s.safe=3
-      if(!s.lives)s.phase='lost'
+      s.hit=hitDuration;s.turn=0;release(s)
       break
     }
   }
