@@ -5,7 +5,7 @@ import type {GameControls} from '../../shared/types'
 import {note,chime,rumble} from '../../shared/audio'
 import {frames} from '../../engine/input'
 import {banner,board,paint,pilot,snack,cell} from './art'
-import {aligned,binary,waking,crew,districts,dirs,direction,start,steer,tick,W,H,type Run,type Cue} from './run'
+import {thumbSlice,binary,waking,crew,districts,dirs,direction,start,steer,tick,W,H,type Run,type Cue} from './run'
 import './run.css'
 
 const paths={
@@ -89,24 +89,22 @@ const arrows=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight']
 function Thumbstick({run:s}:{run:Run}){
   const knob=useRef<HTMLSpanElement>(null)
   const held=useRef<number|null>(null)
-  const last=useRef(0)
-  const axis=useRef(0)
+  const lastSlice=useRef(-1)
   function move(e:PointerEvent<HTMLDivElement>){
     if(held.current!==e.pointerId)return
     const r=e.currentTarget.getBoundingClientRect()
     const dx=(e.clientX-r.left)*2/r.width-1,dy=(e.clientY-r.top)*2/r.height-1
-    const heading=axis.current||s.player.d
-    const stopped=!s.player.d&&s.phase==='play'&&!s.turn
-    const d=direction(dx,dy,heading,stopped,last.current)
-    axis.current=!d||aligned(dx,dy)||!heading?d:heading
-    const scale=d?r.width*.31/Math.max(.7,Math.hypot(dx,dy)):0
+    const slice=thumbSlice(dx,dy)
+    const scale=slice>=0?r.width*.31/Math.max(.7,Math.hypot(dx,dy)):0
     knob.current!.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)'
-    if(d&&d!==last.current)steer(s,d)
-    last.current=d
+    // A heading change alone must never reinterpret a held diagonal.
+    if(slice===lastSlice.current)return
+    lastSlice.current=slice
+    if(slice>=0)steer(s,direction(slice,s.heading))
   }
   function lift(e:PointerEvent<HTMLDivElement>){
     if(held.current!==e.pointerId)return
-    held.current=null;last.current=0;axis.current=0
+    held.current=null;lastSlice.current=-1
     knob.current!.style.transform=''
   }
   return <div className="mr-stick" role="group" aria-label="Steering pad"
@@ -197,7 +195,7 @@ function Race({run:s,launch}:{run:Run,launch:(next?:Run)=>void}){
           if(phase==='pause')pause()
           else if(phase==='clear')launch(start(hero,level+1,s.points,Math.min(5,s.lives+1)))
           else launch(start(hero))
-        }}><Glyph name={phase==='lost'||phase==='won'?'again':'play'}/> {phase==='pause'?'Resume':phase==='clear'?'Next district':'Play again'}</button>
+        }}><Glyph name={phase==='lost'||phase==='won'?'again':'play'}/> {phase==='pause'?'Resume':phase==='clear'?'Next Board':'Play again'}</button>
         <button onClick={()=>launch()}>Pick another pilot</button>
       </div>}
     </div>

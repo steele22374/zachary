@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {binary,waking,direction,crew,districts,exits,home,pos,step,start,steer,tick,x,W,type Run} from './run.ts'
+import {binary,waking,thumbSlice,direction,crew,districts,exits,home,pos,step,start,steer,tick,x,W,type Run} from './run.ts'
 
 const frame=(s:Run)=>tick(s,1/120,()=>{})
 function route(tiles:Set<number>,from:number,to:number){
@@ -46,23 +46,33 @@ test('a turn given slightly before an intersection takes the first available exi
   assert.equal(s.player.d,-W)
   assert.equal(x(s.player.n),12)
 })
-test('thumb has a dead zone and favors deliberate early turns',()=>{
-  assert.equal(direction(.08,.05),0)
-  assert.equal(direction(.6,.15,1),1)
-  assert.equal(direction(.6,.30,1),W)
-  assert.equal(direction(.6,.84,1),W)
-  assert.equal(direction(-1,.1),-1)
-  assert.equal(direction(0,-1),-W)
-})
-test('small thumb nudges turn at walls and stay committed across noisy moves',()=>{
-  for(const sign of [-1,1]){
-    assert.equal(direction(-.95,.06*sign,-1,true,-1),-1)
-    assert.equal(direction(-.95,.16*sign,-1,true,-1),sign*W)
-    assert.equal(direction(-.95,.15*sign,-1,false,sign*W),sign*W)
-    assert.equal(direction(.16*sign,.95,W,true,W),sign)
-    assert.equal(direction(.95,.16*sign,1,true,1),sign*W)
-    assert.equal(direction(.16*sign,-.95,-W,true,-W),sign)
+test('all twelve angular slices rotate with the actual heading',()=>{
+  const compass=[1,W,-1,-W]
+  assert.equal(thumbSlice(.08,.05),-1)
+  for(let i=0;i<4;i++){
+    const forward=compass[i],right=compass[(i+1)%4]
+    for(let angle=-14.5;angle<345;angle++){
+      const rad=(angle+i*90)*Math.PI/180
+      const slice=thumbSlice(Math.cos(rad),Math.sin(rad))
+      const moving=angle<15?forward:angle<135?right:angle<225?-forward:-right
+      assert.equal(direction(slice,forward),moving)
+      assert.equal(direction(slice,0),angle<45?forward:angle<135?right:angle<225?-forward:angle<315?-right:forward)
+    }
   }
+})
+test('wall keeps the last travel sector, including after a queued turn',()=>{
+  const s=start(0)
+  s.clouds=[]
+  assert.equal(s.heading,0)
+  steer(s,-1)
+  for(let i=0;i<220;i++)frame(s)
+  assert.equal(s.player.d,0)
+  assert.equal(s.heading,-1)
+  assert.equal(direction(thumbSlice(-1,.26),s.heading),-1)
+  steer(s,direction(thumbSlice(-1,.28),s.heading))
+  assert.equal(s.heading,-1)
+  frame(s)
+  assert.equal(s.heading,W)
 })
 test('cloud warning covers only the final two seconds of the outage',()=>{
   assert.equal(waking(2.01),false)

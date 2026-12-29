@@ -59,7 +59,8 @@ export function start(hero:number,level=0,points=0,lives=5){
   const switches=new Set(pads)
   const chips=new Set([...tiles].filter(n=>n!==home&&!switches.has(n)&&n!==gate))
   return {hero,level,points,lives,tiles,switches,chips,total:chips.size,bonus:false,
-    player:actor(home),clouds:launch(),phase:'ready' as Phase,turn:0,
+    player:actor(home),clouds:launch(),phase:'ready' as Phase,turn:0,heading:0,
+    lastSwitch:-1,flippedAt:0,
     stomp:0,power:0,safe:2.5,clock:0,flash:0,bursts:[] as {n:number,color:string,time:number}[]}
 }
 export type Run=ReturnType<typeof start>
@@ -69,30 +70,24 @@ export function steer(s:Run,d:number){
   const a=s.player
   if(a.d===-d && a.t>0){
     a.n=step(a.n,a.d)
-    a.d=d
+    a.d=d;s.heading=d
     a.t=1-a.t
   }
   s.turn=d
 }
-// Keep a diagonal committed to the chosen turn until the thumb lines up
-// with an axis. Reapplying the bias on each event would flip-flop directions.
-export function aligned(dx:number,dy:number){
-  const a=Math.abs(dx),b=Math.abs(dy)
-  return Math.min(a,b)<=.10*Math.min(1,Math.max(a,b))
+// Clockwise from right, with each cardinal direction centered in one slice.
+const compass=[1,W,-1,-W]
+export function thumbSlice(dx:number,dy:number){
+  if(Math.hypot(dx,dy)<.17)return -1
+  return (Math.round(Math.atan2(dy,dx)*6/Math.PI)+12)%12
 }
-export function direction(dx:number,dy:number,heading=0,blocked=false,previous=0){
-  if(Math.hypot(dx,dy)<.17)return 0
-  const horizontal=Math.abs(dx),vertical=Math.abs(dy)
-  const straight=horizontal>vertical?Math.sign(dx):Math.sign(dy)*W
-  const along=Math.abs(heading)===1?dx:dy
-  const across=Math.abs(heading)===1?dy:dx
-  const side=Math.sign(across)*(Math.abs(heading)===1?W:1)
-  const reach=Math.min(1,Math.abs(along))
-  const threshold=blocked?Math.max(.09,.15*reach):Math.max(.13,.46*reach)
-  if(heading&&along*Math.sign(heading)>0&&Math.abs(across)>=threshold)return side
-  if(previous&&!aligned(dx,dy)
-      &&(previous===Math.sign(dx)||previous===Math.sign(dy)*W))return previous
-  return straight
+export function direction(slice:number,heading:number){
+  if(slice<0)return 0
+  const nearest=Math.round(slice/3)
+  const cardinal=compass[nearest%4]
+  // Only the forward sector donates its two outer slices to its neighbors.
+  if(cardinal!==heading||slice===nearest*3)return cardinal
+  return compass[(nearest+Math.sign(slice-nearest*3)+4)%4]
 }
 function walk(a:Actor,amount:number){
   if(!a.d)return false
@@ -124,12 +119,14 @@ export function tick(s:Run,dt:number,sound:(cue:Cue)=>void){
     if(ways.includes(s.turn)){a.d=s.turn;s.turn=0}
     else if(!ways.includes(a.d)){a.d=0;s.turn=0}
   }
+  if(a.d)s.heading=a.d
   if(walk(a,dt*(s.power?6.6:5.4))){
     // Stop exactly on the tile, even if there's only one other way out.
     if(!s.tiles.has(step(a.n,a.d))&&!exits(s.tiles,a.n).includes(s.turn)){
       a.d=0;s.turn=0
     }
     if(s.switches.delete(a.n)){
+      s.lastSwitch=a.n;s.flippedAt=s.clock
       s.points+=100;s.power=5.5;sound('boost')
       s.bursts.push({n:a.n,color:crew[s.hero][3],time:.55})
     }
