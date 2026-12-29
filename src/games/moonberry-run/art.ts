@@ -1,6 +1,6 @@
 import {sparkle,type Pen} from '../chip-dash/art.ts'
 import {city} from '../chip-dash/city.ts'
-import {pads,home,crew,pos,x,y,W,H,type Run} from './run.ts'
+import {waking,pads,home,crew,pos,x,y,W,H,type Run} from './run.ts'
 
 const ink='#090e32',ice='#adcefa',white='#f6ffff'
 const neon=['#56edff','#fdab54','#ff7dc4','#c087ff','#78ffc3','#ffe56b']
@@ -66,18 +66,36 @@ export function pilot(c:Pen,i:number,t:number,run=false){
   if(i===3)shape(c,'M-9 -25L0 -18L9 -25Z',color)
   c.restore()
 }
-function cloud(c:Pen,i:number,t:number,off=false){
+function cloud(c:Pen,i:number,t:number,power=0,docked=false){
+  const off=power>0,warn=waking(power)
+  const flash=warn&&Math.cos(power*4*Math.PI)>.15
+  const glow=warn?'#ffbc42':'#58faff'
   c.save()
   const color=spirits[i]
   if(!off){
     c.translate(0,2*Math.sin(5*t+i))
     c.shadowColor=color;c.shadowBlur=12
   }else{
-    c.globalAlpha=.76
-    c.scale(1,.82)
+    if(!docked){
+      // Two little bolts converge on the sleeping cloud.
+      for(const d of [-1,1]){
+        c.save();c.scale(d,1)
+        c.translate(0,3*Math.sin(t*6+i))
+        c.shadowColor=glow;c.shadowBlur=8
+        shape(c,'M39 -40L23 -33L29 -30L17 -17L39 -27L33 -30Z',flash?white:glow,2)
+        if(warn)sparkle(c,36,13,flash?10:5)
+        c.restore()
+      }
+    }
+    c.shadowColor=glow;c.shadowBlur=docked?4:12
+    c.scale(1,.94)
   }
   const body='M-17 15C-37 15 -37 -10 -22 -11C-20 -23 -9 -24 -5 -21C5 -35 24 -24 22 -10C38 -8 36 15 18 15Z'
-  shape(c,body,off?'#65738a':color,3)
+  if(off){
+    c.strokeStyle=flash?white:glow;c.lineWidth=docked?7:10
+    c.stroke(new Path2D(body))
+  }
+  shape(c,body,off?(flash?color:'#384d76'):color,3)
   c.shadowBlur=0
   shape(c,'M-29 2Q-22 14 -10 8Q2 14 11 8Q24 12 30 0Q29 14 18 14H-17Q-28 14 -29 2','#270e5955')
   if(!off){
@@ -96,7 +114,8 @@ function cloud(c:Pen,i:number,t:number,off=false){
   }else{
     for(const d of [-1,1])box(c,d*10-6,-5,12,4,2,white)
     dot(c,0,5,3,ink)
-    box(c,-7,19,14,4,2,color)
+    if(warn)shape(c,'M-2 10H10L3 19H11L-7 34L-2 23H-10Z',flash?white:glow,2)
+    else box(c,-7,19,14,4,2,color)
   }
   c.restore()
 }
@@ -229,13 +248,13 @@ export function paint(c:Pen,s:Run,t:number){
   })
   s.clouds.forEach((g,i)=>{
     if(g.wait>0){
-      place(c,(6.85+i*1.1)*cell,7.5*cell,.85);cloud(c,i,t,s.power>0);c.restore()
+      place(c,(6.85+i*1.1)*cell,7.5*cell,.85);cloud(c,i,t,s.power,true);c.restore()
       return
     }
     const p=pos(g)
     wrap(c,p.x,p.y,()=>{
       c.scale(.84,.84)
-      cloud(c,i,t,s.power>0)
+      cloud(c,i,t,s.power)
     })
   })
   const p=pos(s.player)
