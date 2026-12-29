@@ -5,7 +5,7 @@ import type {GameControls} from '../../shared/types'
 import {note,chime,rumble} from '../../shared/audio'
 import {frames} from '../../engine/input'
 import {banner,board,paint,pilot,snack,cell} from './art'
-import {binary,crew,districts,dirs,direction,start,steer,tick,W,H,type Run,type Cue} from './run'
+import {aligned,binary,waking,crew,districts,dirs,direction,start,steer,tick,W,H,type Run,type Cue} from './run'
 import './run.css'
 
 const paths={
@@ -90,11 +90,15 @@ function Thumbstick({run:s}:{run:Run}){
   const knob=useRef<HTMLSpanElement>(null)
   const held=useRef<number|null>(null)
   const last=useRef(0)
+  const axis=useRef(0)
   function move(e:PointerEvent<HTMLDivElement>){
     if(held.current!==e.pointerId)return
     const r=e.currentTarget.getBoundingClientRect()
     const dx=(e.clientX-r.left)*2/r.width-1,dy=(e.clientY-r.top)*2/r.height-1
-    const d=direction(dx,dy,last.current)
+    const heading=axis.current||s.player.d
+    const stopped=!s.player.d&&s.phase==='play'&&!s.turn
+    const d=direction(dx,dy,heading,stopped,last.current)
+    axis.current=!d||aligned(dx,dy)||!heading?d:heading
     const scale=d?r.width*.31/Math.max(.7,Math.hypot(dx,dy)):0
     knob.current!.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)'
     if(d&&d!==last.current)steer(s,d)
@@ -102,7 +106,7 @@ function Thumbstick({run:s}:{run:Run}){
   }
   function lift(e:PointerEvent<HTMLDivElement>){
     if(held.current!==e.pointerId)return
-    held.current=null;last.current=0
+    held.current=null;last.current=0;axis.current=0
     knob.current!.style.transform=''
   }
   return <div className="mr-stick" role="group" aria-label="Steering pad"
@@ -200,7 +204,7 @@ function Race({run:s,launch}:{run:Run,launch:(next?:Run)=>void}){
     <div className="mr-panel">
       <div className="mr-guide">
         <strong>{level+1}/6 · {districts[level]}</strong>
-        <div aria-live="polite">{phase==='ready'?'Drag to steer or swipe':s.power?'Stomp the clouds! '+Math.ceil(s.power)+'s':s.bonus?'Bonus at the start!':s.switches.size?'Switches freeze clouds!':'Collect every chip!'}</div>
+        <div aria-live="polite">{phase==='ready'?'Drag to steer or swipe':s.power?(waking(s.power)?'Get away! ':'Stomp the clouds! ')+Math.ceil(s.power)+'s':s.bonus?'Bonus at the start!':s.switches.size?'Switches freeze clouds!':'Collect every chip!'}</div>
       </div>
       {playing&&<Thumbstick run={s}/>}
     </div>

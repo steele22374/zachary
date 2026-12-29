@@ -9,6 +9,8 @@ export const crew=[
 export const districts=['Sky Garden','Sunset Station','Candy Comet','Orbit Plaza','Aurora Park','Lunar Heights']
 export const W=17,H=15,home=11*W+8,gate=5*W+8
 export const x=(n:number)=>n%W,y=(n:number)=>Math.floor(n/W)
+export const warningSeconds=2
+export const waking=(power:number)=>power>0&&power<=warningSeconds
 export const dirs=[-W,-1,W,1]
 const left=7*W,right=left+W-1
 export function step(n:number,d:number){
@@ -72,15 +74,25 @@ export function steer(s:Run,d:number){
   }
   s.turn=d
 }
-// A small dead zone and angular hysteresis keep a resting thumb or
-// a slight diagonal wobble from sending unwanted turns.
-export function direction(dx:number,dy:number,previous=0){
+// Keep a diagonal committed to the chosen turn until the thumb lines up
+// with an axis. Reapplying the bias on each event would flip-flop directions.
+export function aligned(dx:number,dy:number){
+  const a=Math.abs(dx),b=Math.abs(dy)
+  return Math.min(a,b)<=.10*Math.min(1,Math.max(a,b))
+}
+export function direction(dx:number,dy:number,heading=0,blocked=false,previous=0){
   if(Math.hypot(dx,dy)<.17)return 0
   const horizontal=Math.abs(dx),vertical=Math.abs(dy)
-  if(previous&&Math.max(horizontal,vertical)<1.22*Math.min(horizontal,vertical)){
-    return Math.abs(previous)===1?Math.sign(dx):Math.sign(dy)*W
-  }
-  return horizontal>vertical?Math.sign(dx):Math.sign(dy)*W
+  const straight=horizontal>vertical?Math.sign(dx):Math.sign(dy)*W
+  const along=Math.abs(heading)===1?dx:dy
+  const across=Math.abs(heading)===1?dy:dx
+  const side=Math.sign(across)*(Math.abs(heading)===1?W:1)
+  const reach=Math.min(1,Math.abs(along))
+  const threshold=blocked?Math.max(.09,.15*reach):Math.max(.13,.46*reach)
+  if(heading&&along*Math.sign(heading)>0&&Math.abs(across)>=threshold)return side
+  if(previous&&!aligned(dx,dy)
+      &&(previous===Math.sign(dx)||previous===Math.sign(dy)*W))return previous
+  return straight
 }
 function walk(a:Actor,amount:number){
   if(!a.d)return false

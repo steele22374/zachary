@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {binary,direction,crew,districts,exits,home,pos,step,start,steer,tick,x,W,type Run} from './run.ts'
+import {binary,waking,direction,crew,districts,exits,home,pos,step,start,steer,tick,x,W,type Run} from './run.ts'
 
 const frame=(s:Run)=>tick(s,1/120,()=>{})
 function route(tiles:Set<number>,from:number,to:number){
@@ -46,12 +46,29 @@ test('a turn given slightly before an intersection takes the first available exi
   assert.equal(s.player.d,-W)
   assert.equal(x(s.player.n),12)
 })
-test('thumb has a dead zone and resists accidental diagonals',()=>{
+test('thumb has a dead zone and favors deliberate early turns',()=>{
   assert.equal(direction(.08,.05),0)
-  assert.equal(direction(.6,.64,1),1)
+  assert.equal(direction(.6,.15,1),1)
+  assert.equal(direction(.6,.30,1),W)
   assert.equal(direction(.6,.84,1),W)
   assert.equal(direction(-1,.1),-1)
   assert.equal(direction(0,-1),-W)
+})
+test('small thumb nudges turn at walls and stay committed across noisy moves',()=>{
+  for(const sign of [-1,1]){
+    assert.equal(direction(-.95,.06*sign,-1,true,-1),-1)
+    assert.equal(direction(-.95,.16*sign,-1,true,-1),sign*W)
+    assert.equal(direction(-.95,.15*sign,-1,false,sign*W),sign*W)
+    assert.equal(direction(.16*sign,.95,W,true,W),sign)
+    assert.equal(direction(.95,.16*sign,1,true,1),sign*W)
+    assert.equal(direction(.16*sign,-.95,-W,true,-W),sign)
+  }
+})
+test('cloud warning covers only the final two seconds of the outage',()=>{
+  assert.equal(waking(2.01),false)
+  assert.equal(waking(2),true)
+  assert.equal(waking(.01),true)
+  assert.equal(waking(0),false)
 })
 test('the side tunnel connects both ways without wrapping other rows',()=>{
   const s=start(0)
