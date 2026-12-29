@@ -70,6 +70,7 @@ export default function Hub() {
       <Device account={favorites.name} onChange={favorites.refresh}/>
       <Transfer/>
       <div className="hub-library">
+        <MysteryGame/>
         <div className="hub-tools">
           <div className="creator-tabs" role="group" aria-label="Filter by creator">
             {creators.map(creator =>
@@ -146,4 +147,27 @@ function ShareHub() {
       <form method="dialog"><button>Done</button></form>
     </dialog>
   </>
+}
+
+let lastMystery = ''
+function MysteryGame() {
+  function surprise() {
+    const choices = games.length > 1 ? games.filter(game => game.id !== lastMystery) : games
+    lastMystery = choices[Math.floor(Math.random() * choices.length)].id
+    location.hash = lastMystery
+  }
+  return <button type="button" className="hub-mystery" onClick={surprise} aria-label="Mystery Game, play a random game">
+    <svg viewBox="0 0 86 72" aria-hidden="true">
+      <g fill="#fff7a5"><path d="M11 16l3 9 8 3-8 3-3 9-3-9-8-3 8-3zM73 3l3 9 8 3-8 3-3 9-3-9-8-3 8-3z"/></g>
+      <g transform="rotate(-10 44 38)" stroke="#251657" strokeWidth="4" strokeLinejoin="round">
+        <rect x="20" y="14" width="50" height="52" rx="12" fill="#ef7a2a"/>
+        <rect x="20" y="8" width="50" height="51" rx="12" fill="#ffda43"/>
+        <path d="M27 25q0-10 9-10h15" fill="none" stroke="white" strokeLinecap="round"/>
+        <path d="M35 29c0-13 22-13 21-1 0 7-11 6-11 13" fill="none" strokeWidth="7" strokeLinecap="round"/>
+        <circle cx="45" cy="49" r="4" fill="#251657" stroke="none"/>
+      </g>
+    </svg>
+    Mystery Game
+    <Icon name="play"/>
+  </button>
 }

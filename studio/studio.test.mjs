@@ -1170,3 +1170,38 @@ test('Cloudflare fallback builds a missing release once and verifies the publish
   assert.equal(await syncPages(config,main),true)
   assert.equal(calls,1)
 })
+
+test('parent can recheck a timed-out PR without generating a duplicate',async t=>{
+  const DB=db(),config={...env,DB},pin='132546'
+  function call(route,fields){
+    const body=JSON.stringify(fields)
+    return worker.fetch(new Request('https://example.org/'+route,{method:'POST',body,
+      headers:{Origin:'https://example.org','Content-Type':'application/json','Content-Length':String(body.length)}}),config)
+  }
+  await call('parent-setup',{pin,key:config.PARENT_KEY})
+  await enqueue(DB,draft,id)
+  DB.exec("UPDATE jobs SET state='Timed out',pr=117,sha='head',payload=NULL")
+  DB.prepare("INSERT INTO build_steps(id,restarted) VALUES(?,1)").bind(id).run()
+  const data={action:'recheck',target:id}
+  let conflict=true,merged=false
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    calls.push(url)
+    if(url.endsWith('/pulls/117'))return Response.json({base:{ref:'main'},state:'open',head:{sha:'head'},mergeable:!conflict,merged,merge_commit_sha:'merged'})
+    if(url.includes('/actions/workflows/'))return Response.json({workflow_runs:[{id:123,status:'completed',conclusion:'success'}]})
+    throw Error('No generation allowed')
+  })
+  assert.equal((await call('parent-data',data)).status,403)
+  assert.equal(calls.length,0)
+  assert.equal((await call('parent-data',{...data,pin})).status,409)
+  conflict=false
+  assert.equal((await call('parent-data',{...data,pin})).status,200)
+  assert.equal(DB.prepare('SELECT state FROM jobs').first().state,'Testing')
+  assert.ok(DB.prepare('SELECT restarted FROM build_steps').first().restarted>1)
+  assert.equal((await call('parent-data',{...data,pin})).status,409)
+  DB.exec("UPDATE jobs SET state='Timed out'")
+  merged=true
+  assert.equal((await call('parent-data',{...data,pin})).status,200)
+  assert.equal(DB.prepare("SELECT count(*) n FROM jobs WHERE state='Publishing' AND sha='merged'").first().n,1)
+  assert.equal(DB.prepare('SELECT count(*) n FROM charges').first().n,1)
+})

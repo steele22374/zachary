@@ -10,7 +10,7 @@ import { family } from './family.mjs'
 import { guidance, ledger, parent, preferences, limitError } from './parents.mjs'
 import { dashboard } from './dashboard.mjs'
 import { authorize } from './device.mjs'
-import { build, check, validate } from './agent.mjs'
+import { build, check, validate, github } from './agent.mjs'
 import { page } from './page.mjs'
 
 const schema = `CREATE TABLE IF NOT EXISTS jobs (
@@ -117,7 +117,7 @@ export default {
       const data=await request.json()
       if (url.pathname.startsWith('/parent-')) {
         await env.DB.exec(schema.replace(/\n/g,' '))
-        return await parent(request,env,url.pathname,data,reply,enqueue)
+        return await parent(request,env,url.pathname,data,reply,enqueue,github)
       }
       const {key,draft,id}=data
       if (['/album-pass','/session','/forget','/trust','/build'].includes(url.pathname)) {
