@@ -27,6 +27,29 @@ function Toy({id=0,x=0,y=0,s=1}:{id?:number,x?:number,y?:number,s?:number}){
   <path d='M-14 34L0 40L14 34V49L0 43L-14 49Z' fill='#ff5e71' strokeWidth='2'/><circle cy='41' r='4' fill='#ffda52' strokeWidth='2'/>
  </g>
 }
+const riders=[
+ {name:'Max',skin:'#ffca99',hair:'#854629',shirt:'#428cff',style:0},
+ {name:'Jay',skin:'#a85e3d',hair:'#382b39',shirt:'#ff764f',style:1},
+ {name:'Leo',skin:'#f5aa72',hair:'#302d48',shirt:'#32c7ac',style:2},
+ {name:'Finn',skin:'#ffdbb4',hair:'#e99b38',shirt:'#9067e8',style:0},
+ {name:'Mia',skin:'#c47b51',hair:'#4a3040',shirt:'#f65996',style:3},
+ {name:'Zoe',skin:'#ffceab',hair:'#b34d32',shirt:'#18b9da',style:4},
+ {name:'Kai',skin:'#8c5038',hair:'#302638',shirt:'#ffbd36',style:2},
+ {name:'Luna',skin:'#efad83',hair:'#372943',shirt:'#ae75ee',style:3}
+]
+function Rider({id,x=0,y=0,s=1,tilt=0}:{id:number,x?:number,y?:number,s?:number,tilt?:number}){
+ const {skin,hair,shirt,style}=riders[id]
+ return <g transform={`translate(${x} ${y}) scale(${s}) rotate(${tilt})`} stroke={ink} strokeWidth='3' strokeLinejoin='round' strokeLinecap='round'>
+ <ellipse cy='43' rx='59' ry='20' fill={shirt}/><ellipse cy='40' rx='40' ry='12' fill='#35527c'/>
+ {[-1,1].map(d=><g key={d} transform={`scale(${d} 1)`}><path d='M17 35Q43 30 51 3' strokeWidth='19' fill='none'/><path d='M17 35Q43 30 51 3' stroke={shirt} strokeWidth='13' fill='none'/><circle cx='52' cy='1' r='9' fill={skin}/>{style===3&&<circle cx='34' cy='-29' r='17' fill={hair}/>}{style===4&&<path d='M29 -24Q62 -12 39 25L21 14Z' fill={hair}/>}</g>)}
+ <path d='M-26 45L-22 18Q0 7 22 18L26 45Z' fill={shirt}/><path d='M-20 33H20' stroke='white' strokeWidth='6'/>
+ <rect x='-37' y='-37' width='74' height='63' rx='29' fill={skin}/>
+ {style===1?<g fill={hair}>{range(7).map(i=><circle key={i} cx={-31+i*10.3} cy={-21-Math.sin(i*Math.PI/6)*15} r='12'/>)}</g>:<path fill={hair} d={style===2?'M-36 -6Q-48 -24 -30 -36L-33 -46L-13 -41L-5 -53L6 -42L24 -49L22 -39Q47 -32 36 -5L24 -22Q3 -12 -21 -21Z':style===0?'M-36 -6Q-48 -30 -24 -39Q-7 -48 9 -40L29 -46L24 -36Q45 -32 36 -7L25 -19Q4 -9 -14 -19L-26 -13L-24 -24Z':'M-36 -3Q-48 -43 0 -44Q47 -42 36 -3L25 -21Q14 -13 2 -25Q-13 -10 -28 -16Z'}/>}
+ <g transform='translate(0 -3) scale(.83)'><Face/></g>
+ <path d='M-53 42Q0 73 53 42' fill='none' strokeWidth='21'/><path d='M-53 42Q0 73 53 42' fill='none' stroke={shirt} strokeWidth='15'/><path d='M-53 42Q0 73 53 42' fill='none' stroke='white' strokeWidth='15' strokeDasharray='13 33' strokeLinecap='butt'/>
+ {[-1,1].map(d=><ellipse key={d} cx={d*15} cy='51' rx='10' ry='13' fill={skin} transform={`rotate(${d*14} ${d*15} 51)`}/>)}
+ </g>
+}
 function Cloud({x,y,s=1}:{x:number,y:number,s?:number}){return <path transform={`translate(${x} ${y}) scale(${s})`} d='M0 0C-27 0 -22 -29 2 -27C7 -65 59 -64 67 -32C99 -45 117 0 86 0Z' fill='white' opacity='.91'/>}
 function Tree({x,y,s,p}:{x:number,y:number,s:number,p:number}){
  const t=parks[p]
@@ -40,19 +63,21 @@ function Wheel({p}:{p:number}){
  <g className='ww-spin'><circle r='112' fill='none' strokeWidth='12'/><circle r='112' fill='none' stroke='white' strokeWidth='6'/><circle r='87' fill='none' stroke='#fff6d7' strokeWidth='5'/>{range(10).map(i=><g key={i} transform={`rotate(${36*i})`}><path d='M0 0V-112' strokeWidth='3'/><g transform={`translate(0 -112) rotate(${-36*i})`}><g className='ww-unspin'><rect x='-18' y='-5' width='36' height='33' rx='10' fill={colors[i%6]}/><rect x='-14' y='-2' width='28' height='15' rx='5' fill='#e6fbff' strokeWidth='2'/><path d='M-22 0Q0 -26 22 0Z' fill={i%2?parks[p].accent:'#ffcf43'}/></g></g></g>)}</g>
  <circle r='32' fill='#ffda4c'/><Face y={-3}/></g>
 }
-function Slide({p}:{p:number}){
+const slidePaths=['M535 114C598 101 706 132 669 181S467 172 466 228S696 233 681 294Q677 326 593 350','M515 124C422 125 388 180 457 202S635 207 586 260S423 259 411 342']
+function Slide({p,rider}:{p:number,rider:number}){
  const t=parks[p]
  return <g stroke={ink} strokeWidth='4' strokeLinejoin='round'>
  {[509,564,638].map(x=><path key={x} d={`M${x} 342V144`} stroke='#5474a2' strokeWidth='12'/>)}
  <path d='M487 108H586V151H487Z' fill='#fcac61'/><path d='M496 112V66H578V112' fill='#665486'/><path d='M478 74L537 31L596 74Z' fill={t.accent}/><path d='M537 34V7L575 17L537 26' fill='#ffe252'/>
- {['M535 114C598 101 706 132 669 181S467 172 466 228S696 233 681 294Q677 326 593 350','M515 124C422 125 388 180 457 202S635 207 586 260S423 259 411 342'].map((d,i)=><g key={d} fill='none' strokeLinecap='round'><path d={d} strokeWidth='44'/><path d={d} stroke={i?t.accent:t.slide} strokeWidth='36'/><path d={d} transform='translate(0 -7)' stroke='#fff9d6' strokeOpacity='.82' strokeWidth='7'/></g>)}
+ {slidePaths.map((d,i)=><g key={d} fill='none' strokeLinecap='round'><path d={d} strokeWidth='44'/><path d={d} stroke={i?t.accent:t.slide} strokeWidth='36'/><path d={d} transform='translate(0 -7)' stroke='#fff9d6' strokeOpacity='.82' strokeWidth='7'/></g>)}
+ {slidePaths.map((path,i)=><g key={i} className='ww-slidingPal'><animateMotion path={path} dur={i?'5.2s':'6.4s'} begin={i?'-2.6s':'-.7s'} repeatCount='indefinite'/><Rider id={i?(rider===1?0:1):rider} y={-15} s={.39} tilt={i?-9:9}/></g>)}
  <path d='M379 355Q338 327 380 333Q348 291 403 325Q425 279 430 332Q470 307 455 351M555 356Q518 332 565 333Q542 296 591 329Q615 293 621 329Q670 310 642 355' fill='white' stroke='#8ce9ff'/></g>
 }
 function Booth({p}:{p:number}){return <g transform='translate(300 274)' stroke={ink} strokeWidth='4' strokeLinejoin='round'>
  <rect x='5' y='28' width='186' height='109' rx='10' fill='#58457d'/><Toy id={p*2} x={55} y={70} s={.65}/><Toy id={p*2+1} x={137} y={70} s={.65}/>
  <path d='M0 99H196V151H0Z' fill='#ffab48'/><rect x='-8' y='91' width='211' height='16' rx='7' fill='#fff6d9'/>
  {range(7).map(i=><path key={i} d={`M${i*24+14} 0h24l${(i-2)*5} 34q-14 23 -29 0Z`} fill={i%2?'#fff8e8':parks[p].accent}/>)}<rect x='9' y='-12' width='178' height='20' rx='10' fill='#ffd34f'/>{range(8).map(i=><circle key={i} cx={23+i*21} cy='-2' r='5' fill='white' stroke='none'/>)}</g>}
-function MapArt({p}:{p:number}){
+function MapArt({p,rider=0}:{p:number,rider?:number}){
  const t=parks[p]
  return <svg className='ww-art' viewBox='0 0 800 500' width='800' height='500' aria-hidden='true'>
  <circle cx='365' cy='89' r='62' fill='#fff6b2' opacity='.45'/><circle cx='365' cy='89' r='47' fill='#ffe578' stroke='#fff5bf' strokeWidth='6'/><Face x={365} y={88}/>
@@ -61,17 +86,17 @@ function MapArt({p}:{p:number}){
  <path d='M-400 317H1200V515H-400Z' fill={t.sea}/>
  {range(33).map(i=><path key={i} d={`M${(i*137)%980-90} ${330+(i*29)%165}q11 7 29 0`} stroke='white' strokeWidth='4' opacity='.6' strokeLinecap='round' fill='none'/>)}
  <ellipse cx='401' cy='383' rx='367' ry='66' fill={t.deep} opacity='.45'/><ellipse cx='401' cy='369' rx='364' ry='69' fill={t.land} stroke='#fff' strokeWidth='8'/>
- <Tree x={111} y={344} s={1.02} p={p}/><Tree x={706} y={342} s={1.05} p={p}/><Wheel p={p}/><Slide p={p}/>
+ <Tree x={111} y={344} s={1.02} p={p}/><Tree x={706} y={342} s={1.05} p={p}/><Wheel p={p}/><Slide p={p} rider={rider}/>
  <ellipse cx='531' cy='358' rx='158' ry='27' fill={t.sea} stroke='white' strokeWidth='5'/><Booth p={p}/>
  <Tree x={35} y={445} s={1.22} p={p}/><Tree x={774} y={454} s={1.25} p={p}/>
- <g className='ww-bob'><ellipse cx='153' cy='464' rx='82' ry='14' fill={t.deep} opacity='.54'/><Toy id={p*2} x={154} y={390} s={1.14}/><ellipse cx='154' cy='441' rx='71' ry='21' fill='none' stroke={ink} strokeWidth='26'/><ellipse cx='154' cy='441' rx='71' ry='21' fill='none' stroke='#ff664e' strokeWidth='19'/><ellipse cx='154' cy='441' rx='71' ry='21' fill='none' stroke='white' strokeDasharray='29 68' strokeWidth='19'/></g>
+ <g className='ww-bob'><ellipse cx='153' cy='464' rx='82' ry='14' fill={t.deep} opacity='.54'/><Rider id={rider} x={154} y={390} s={1.24} tilt={-6}/></g>
  <g transform='translate(654 427) rotate(22)' stroke={ink} strokeWidth='3'><circle r='38' fill='#fff7cf'/><path d='M0 -38Q-32 0 0 38Q34 0 0 -38Z' fill={t.accent}/><path d='M0 -38Q-39 -20 -38 0Q-12 -8 0 -38M0 -38Q39 -20 38 0Q12 -8 0 -38' fill='#56c9fa'/><circle cy='-30' r='9' fill='white'/></g>
  </svg>
 }
 export function Cover(){return <div className='ww-cover'><div><MapArt p={0}/></div><strong>Water World</strong></div>}
 
-type Screen='pick'|'park'|'wheel'|'slide'|'booth'|'pop'|'pairs'|'won'|'bag'
-function Ride({p,slide,back}:{p:number,slide:boolean,back:()=>void}){
+type Screen='pick'|'riders'|'park'|'wheel'|'slide'|'booth'|'pop'|'pairs'|'won'|'bag'
+function Ride({p,slide,back,rider,change}:{p:number,slide:boolean,back:()=>void,rider:number,change:()=>void}){
  const [time,setTime]=useState(0)
  const [look,setLook]=useState(0)
  const [lap,setLap]=useState(0)
@@ -86,14 +111,17 @@ function Ride({p,slide,back}:{p:number,slide:boolean,back:()=>void}){
  <path d='M-500 180Q-30 -72 192 180Q452 6 567 180Q852 -70 1250 180' fill={t.hill}/><rect x='-500' width='1800' y='180' height='750' fill={t.sea}/>
  {range(40).map(i=><path key={i} d={`M${i*113%1200-200} ${188+i*53%365}h${10+i%4*8}`} stroke='white' strokeOpacity='.65' strokeWidth='4' strokeLinecap='round'/>)}
  {[-1,1].map(d=><g key={d} transform={`translate(${400+d*(205+(slide?time*100:25*Math.cos(time*6)))} ${218+high*33}) scale(.55)`}><ellipse rx='212' ry='46' fill={t.land} stroke='white' strokeWidth='6'/><Tree x={-111} y={0} s={1.1} p={p}/><Tree x={111} y={0} s={1} p={p}/><g transform='translate(-390 -382)'>{d===1?<Booth p={p}/>:<g transform='translate(173 35)'><Wheel p={p}/></g>}</g></g>)}</g>
- {slide?<><polygon points={track(390)} fill={t.slide} stroke={ink} strokeWidth='5'/><polygon points={track(329)} fill='#fff6bf'/><polygon points={track(302)} fill={t.deep}/><polygon points={track(260)} fill='#58e4ff'/>{range(13).map(i=>{const z=(i/13+time*4)%1;return <path key={i} d={`M${bend(z)-z*z*231} ${horizon+z*365}q${z*z*231} ${z*30} ${z*z*462} 0`} stroke='white' strokeWidth={z*8} fill='none' opacity='.7'/>})}<path d='M148 579Q400 339 652 579' fill='none' stroke={t.accent} strokeWidth='79'/>{time>.88&&range(24).map(i=><circle key={i} cx={400+Math.sin(i*12)*360} cy={545-(time-.88)*(1700+i%5*540)} r={10+i%6*5} fill='white' opacity='.85'/>)}</>:<><path d='M22 520V117Q22 16 124 16H676Q778 16 778 117V520' fill='none' stroke={ink} strokeWidth='55'/><path d='M22 520V117Q22 16 124 16H676Q778 16 778 117V520' fill='none' stroke={t.accent} strokeWidth='43'/><rect y='400' width='800' height='160' fill={t.accent} stroke={ink} strokeWidth='7'/><Toy id={p*2} x={492} y={384} s={1.7}/><rect y='453' width='800' height='31' rx='12' fill='#fff5d6' stroke={ink} strokeWidth='6'/></>}
- </svg><div className='ww-rideTitle'>{time===1?(slide?'Splashdown!':'Back at the dock!'):slide?'Super Slide':'Sky Wheel'}<progress value={time} max={1}/></div>
- <div className='ww-row ww-rideBar'>{time<1?<><button className='ww-btn' onClick={()=>setLook(Math.max(-1,look-1))} disabled={look===-1}>← Look</button><button className='ww-btn ww-yellow' onClick={back}>Park</button><button className='ww-btn' onClick={()=>setLook(Math.min(1,look+1))} disabled={look===1}>Look →</button></>:<><button className='ww-btn' onClick={()=>{setTime(0);setLook(0);setLap(lap+1)}}>Ride again</button><button className='ww-btn ww-yellow' onClick={back}>Back to park</button></>}</div></div>
+ {slide?<><polygon points={track(390)} fill={t.slide} stroke={ink} strokeWidth='5'/><polygon points={track(329)} fill='#fff6bf'/><polygon points={track(302)} fill={t.deep}/><polygon points={track(260)} fill='#58e4ff'/>{range(13).map(i=>{const z=(i/13+time*4)%1;return <path key={i} d={`M${bend(z)-z*z*231} ${horizon+z*365}q${z*z*231} ${z*30} ${z*z*462} 0`} stroke='white' strokeWidth={z*8} fill='none' opacity='.7'/>})}{[.24,.5].map((base,i)=>{const z=base+.035*Math.sin(time*19+i)+Math.max(0,time-.88)*.55;const x=bend(z)+Math.sin(time*16+z*3)*z*20;const y=horizon+z*365+Math.sin(time*45+i)*4;const size=i?1.18:.52;return <g key={i} transform={`translate(${x} ${y}) scale(${size})`}><ellipse cy='58' rx='74' ry='14' fill={t.deep} opacity='.45'/>{range(12).map(j=><circle key={j} cx={(j%2?1:-1)*(52+(j*7+time*165)%36)} cy={52-Math.abs(Math.sin(time*36+j))*28} r={3+j%5} fill='white' opacity='.85'/>)}<Rider id={i?rider:rider===1?0:1} tilt={Math.cos(time*16+z*3)*12}/></g>})}{time>.88&&range(24).map(i=><circle key={i} cx={400+Math.sin(i*12)*360} cy={545-(time-.88)*(1700+i%5*540)} r={10+i%6*5} fill='white' opacity='.85'/>)}</>:<><path d='M22 520V117Q22 16 124 16H676Q778 16 778 117V520' fill='none' stroke={ink} strokeWidth='55'/><path d='M22 520V117Q22 16 124 16H676Q778 16 778 117V520' fill='none' stroke={t.accent} strokeWidth='43'/><rect y='400' width='800' height='160' fill={t.accent} stroke={ink} strokeWidth='7'/><Rider id={rider} x={400} y={350} s={1.65} tilt={-5}/><rect y='453' width='800' height='31' rx='12' fill='#fff5d6' stroke={ink} strokeWidth='6'/></>}
+ </svg><div className='ww-rideTitle'>{time===1?(slide?'Splashdown!':'Back at the dock!'):slide?`${riders[rider].name}’s Super Slide`:'Sky Wheel'}<progress value={time} max={1}/></div>
+ <div className='ww-row ww-rideBar'>{time<1?<><button className='ww-btn' onClick={()=>setLook(Math.max(-1,look-1))} disabled={look===-1}>← Look</button><button className='ww-btn ww-yellow' onClick={back}>Park</button><button className='ww-btn' onClick={()=>setLook(Math.min(1,look+1))} disabled={look===1}>Look →</button></>:<><button className='ww-btn' onClick={()=>{setTime(0);setLook(0);setLap(lap+1)}}>Ride again</button><button className='ww-btn' onClick={change}>Switch rider</button><button className='ww-btn ww-yellow' onClick={back}>Park</button></>}</div></div>
 }
 function shuffle(){const a=[0,1,2,3,0,1,2,3];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 export function Game(props:GameControls){
  const [p,setP]=useState(0)
  const [screen,setScreen]=useState<Screen>('pick')
+ const [rider,setRider]=useState(0)
+ const [riderNext,setRiderNext]=useState<'park'|'slide'|'wheel'>('park')
+ const [riderBack,setRiderBack]=useState<'pick'|'park'>('pick')
  const [money,setMoney]=useState(40)
  const [toys,setToys]=useState<number[]>([])
  const [hits,setHits]=useState<number[]>([])
@@ -107,6 +135,9 @@ export function Game(props:GameControls){
  function ping(n=0){if(props.muted||typeof AudioContext==='undefined')return;try{const a=audio.current??(audio.current=new AudioContext());if(a.state==='suspended')void a.resume();const o=a.createOscillator(),g=a.createGain();o.frequency.value=370*Math.pow(2,n/12);o.type='sine';g.gain.setValueAtTime(.09,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.25);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.26)}catch{return}}
  useEffect(()=>{if(open.length===2){const timer=setTimeout(()=>setOpen([]),850);return()=>clearTimeout(timer)}},[open])
  const go=(s:Screen)=>{ping(3);setScreen(s);setReset(false)}
+ function chooseRider(next:'park'|'slide'|'wheel'){
+  setRiderNext(next);setRiderBack(screen==='pick'?'pick':'park');go('riders')
+ }
  function play(s:'pop'|'pairs'){if(money<5)return;setMoney(money-5);setHits([]);setOpen([]);setDeck(shuffle());go(s)}
  function win(id:number){setToys([...toys,id]);setScreen('won');ping(17)}
  function flip(i:number){if(open.length===2||open.includes(i)||hits.includes(i))return;ping(i);if(!open.length){setOpen([i]);return}if(deck[open[0]]===deck[i]){const next=[...hits,open[0],i];setHits(next);setOpen([]);if(next.length===8)win(p*2+1)}else setOpen([...open,i])}
@@ -115,13 +146,14 @@ export function Game(props:GameControls){
  const prize=toys[toys.length-1]??0
  return <main className='ww-root' style={{background:`linear-gradient(${t.sky} 0%,${t.sky} 50%,${t.sea} 62%,${t.deep})`}}>
  <header className='ww-header'><a href='#hub' aria-label='Home' className='circle'><svg viewBox='0 0 32 32' width='30' height='30'><path d='M3 15L16 4L29 15M7 13V28H13V19H19V28H25V13' fill='none' stroke='currentColor' strokeWidth='3.5' strokeLinecap='round' strokeLinejoin='round'/></svg></a><div className='ww-wallet'><span>$</span>${money}</div>{!riding&&screen!=='pop'&&screen!=='pairs'&&screen!=='bag'&&<button className='ww-wallet' onClick={()=>{setOrigin(screen);go('bag')}} aria-label={`My plushies, ${toys.length}`}><svg width='36' height='36' viewBox='-55 -54 110 132'><Toy id={2}/></svg>{toys.length}</button>}<div className='ww-space'/><SoundButton {...props}/></header>
- {riding?<Ride p={p} slide={screen==='slide'} back={()=>go('park')}/>:<>
+ {riding?<Ride p={p} rider={rider} slide={screen==='slide'} back={()=>go('park')} change={()=>chooseRider(screen==='slide'?'slide':'wheel')}/>:<>
  <div className={'ww-world '+(map?'':'ww-blur')}>
  <div className='ww-top'><h1>{screen==='pick'?'Water World':t.name}</h1><div className='ww-sub'>{screen==='pick'?'Pick a park to explore!':'Tap a ride or visit the games!'}</div></div>
- <div className='ww-map' key={p}><MapArt p={p}/>{screen==='park'&&<><button className='ww-pin' style={{left:'26%',top:'29%'}} onClick={()=>go('wheel')}>Sky Wheel<small>FREE</small></button><button className='ww-pin' style={{left:'72%',top:'35%'}} onClick={()=>go('slide')}>Super Slide<small>FREE</small></button><button className='ww-pin ww-gamepin' style={{left:'49%',top:'75%'}} onClick={()=>go('booth')}>Games<small>$5</small></button></>}</div>
- {screen==='pick'?<div className='ww-bottom'><div className='ww-row'><button aria-label='Previous park' className='ww-btn ww-arrow' onClick={()=>{setP((p+2)%3);ping()}}>‹</button><div className='ww-name'>{t.name}<div>{parks.map((park,i)=><i key={park.name} className={i===p?'ww-current':''}/>)}</div></div><button aria-label='Next park' className='ww-btn ww-arrow' onClick={()=>{setP((p+1)%3);ping()}}>›</button></div><button className='ww-btn ww-yellow ww-enter' onClick={()=>go('park')}>Enter park →</button></div>:screen==='park'?<div className='ww-row ww-bottom'><button className='ww-btn' onClick={()=>go('pick')}>← Change park</button><button className='ww-btn ww-yellow' onClick={()=>go('booth')}>Win a plush!</button></div>:null}
+ <div className='ww-map' key={p}><MapArt p={p} rider={rider}/>{screen==='park'&&<><button className='ww-pin' style={{left:'26%',top:'29%'}} onClick={()=>go('wheel')}>Sky Wheel<small>FREE</small></button><button className='ww-pin' style={{left:'72%',top:'35%'}} onClick={()=>go('slide')}>Super Slide<small>FREE</small></button><button className='ww-pin ww-gamepin' style={{left:'49%',top:'75%'}} onClick={()=>go('booth')}>Games<small>$5</small></button></>}</div>
+ {screen==='pick'?<div className='ww-bottom'><div className='ww-row'><button aria-label='Previous park' className='ww-btn ww-arrow' onClick={()=>{setP((p+2)%3);ping()}}>‹</button><div className='ww-name'>{t.name}<div>{parks.map((park,i)=><i key={park.name} className={i===p?'ww-current':''}/>)}</div></div><button aria-label='Next park' className='ww-btn ww-arrow' onClick={()=>{setP((p+1)%3);ping()}}>›</button></div><button className='ww-btn ww-yellow ww-enter' onClick={()=>chooseRider('park')}>Pick your rider →</button></div>:screen==='park'?<div className='ww-row ww-bottom ww-parkBar'><button className='ww-btn' onClick={()=>go('pick')}>← Parks</button><button className='ww-btn ww-switch' onClick={()=>chooseRider('park')} aria-label={`Switch rider, now ${riders[rider].name}`}><svg width='40' height='40' viewBox='-66 -56 132 126'><Rider id={rider}/></svg>Switch rider</button><button className='ww-btn ww-yellow' onClick={()=>go('booth')}>Win a plush!</button></div>:null}
  </div>
  {!map&&<div className='ww-overlay'><section className='ww-panel' aria-live='polite'>
+ {screen==='riders'&&<><h2>Pick your rider!</h2><p>Tap a friend to {riderNext==='park'?'enter the park':riderNext==='slide'?'zoom down the slide':'ride the wheel'}!</p><div className='ww-riders'>{riders.map((person,i)=><button key={person.name} className='ww-riderCard' aria-pressed={rider===i} onClick={()=>{setRider(i);go(riderNext)}}><svg width='110' height='112' viewBox='-70 -61 140 136' aria-hidden='true'><ellipse cy='59' rx='58' ry='9' fill='#3889bd' opacity='.25'/><g className='ww-bob' style={{animationDelay:`-${i*.38}s`}}><Rider id={i} tilt={i%2?5:-5}/></g></svg><b>{person.name}</b></button>)}</div><button className='ww-btn' onClick={()=>go(riderBack)}>← Back</button></>}
  {screen==='booth'&&<><h2>Prize Pier</h2><p>{money>=5?'Play a game to win its giant plush!':'All spent! Your rides are still free.'}</p><div className='ww-choices'>{(['pop','pairs'] as const).map((s,i)=><button key={s} className='ww-choice' disabled={money<5} onClick={()=>play(s)}><svg viewBox='-65 -80 130 160' width='130' height='160'><Toy id={p*2+i}/></svg><b>{i?'Plush Pairs':'Balloon Pop'}</b><span>{i?'Find 4 matches':'Pop 6 balloons'}</span><strong>{money>=5?'Play • $5':'$5'}</strong></button>)}</div><button className='ww-btn' onClick={()=>go('park')}>← Back to park</button>{money<5&&<button className='ww-btn ww-yellow' onClick={()=>{setOrigin('booth');go('bag')}}>My plushies</button>}</>}
  {screen==='pop'&&<><h2>Balloon Pop</h2><p>Tap every balloon! • {hits.length} / 6</p><div className='ww-balloons'>{range(6).map(i=><button key={i} aria-label={`Pop balloon ${i+1}`} disabled={hits.includes(i)} style={{animationDelay:`-${i*.47}s`,animationDuration:`${2.1+i*.23}s`}} onClick={()=>{ping(hits.length*2);setHits([...hits,i]);if(hits.length===5)win(p*2)}}><svg viewBox='-53 -60 106 151' width='106' height='151'>{hits.includes(i)?<g className='ww-burst'>{range(8).map(j=><path key={j} transform={`rotate(${j*45})`} d='M0 -18V-42' stroke={colors[i]} strokeWidth='8' strokeLinecap='round'/>)}</g>:<><path d='M0 35Q-14 53 0 65T0 88' stroke={ink} strokeWidth='2' fill='none'/><path d='M0 33L-8 48H8Z' fill={colors[i]} stroke={ink} strokeWidth='3'/><ellipse cy='-6' rx='41' ry='47' fill={colors[i]} stroke={ink} strokeWidth='3'/><Face/><path d='M-26 -24Q-21 -35 -9 -37' stroke='white' strokeWidth='7' strokeLinecap='round' fill='none'/></>}</svg></button>)}</div></>}
  {screen==='pairs'&&<><h2>Plush Pairs</h2><p>Turn over two matching pals! • {hits.length/2} / 4</p><div className='ww-cards'>{deck.map((id,i)=><button key={i} aria-label={open.includes(i)||hits.includes(i)?names[id]:`Turn card ${i+1}`} className={hits.includes(i)?'ww-match':''} onClick={()=>flip(i)}>{open.includes(i)||hits.includes(i)?<svg width='110' height='155' viewBox='-55 -80 110 155'><Toy id={id}/></svg>:'?'}</button>)}</div></>}
