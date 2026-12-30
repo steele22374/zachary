@@ -425,6 +425,7 @@ function ride(g:G,t:Tile){
 }
 
 function slide(g:G,t:Tile){
+  g.userData.equipment="Slide"
   for(const d of sides){
     box(g,wood,d*.143,.277,-.269,.038,.554,.047)
     box(g,t.door,d*.143,.279,.037,.044,.756,.109,true).rotation.x=-.929
@@ -433,12 +434,15 @@ function slide(g:G,t:Tile){
   for(let i=0;i<4;i++)box(g,t.trim,0,.064+i*.115,-.258,.246,.033,.048)
 }
 function swing(g:G,t:Tile){
+  g.userData.equipment="Swing"
+  const pivot=group(g,0,.674,0)
+  pivot.userData.swing=true
   for(const d of sides){
     for(const a of sides)box(g,t.roof,d*.336,.333,a*.154,.046,.746,.043).rotation.x=-a*.425
-    post(g,ink,d*.163,.469,0,.02,.451)
+    post(pivot,ink,d*.163,-.215,0,.02,.451)
   }
   box(g,t.trim,0,.674,0,.814,.077,.077,true)
-  box(g,t.door,0,.226,0,.422,.049,.191,true)
+  box(pivot,t.door,0,-.448,0,.422,.049,.191,true)
 }
 function garden(g:G,t:Tile){
   for(let j=0;j<3;j++){
