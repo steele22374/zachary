@@ -5,6 +5,7 @@ import {Icon,type SymbolName} from './icons'
 import {connect,credential,type Log,type Scope} from './session'
 import {editRoom,floorCount,roomAt,type Room,buildings,scenery,furniture,hobbies,jobs,moods,makeTile,newPerson,palette,read,water,seed,type Person,type Tile,type Kind} from './town'
 import {propIcon,styleIcon,petIcon,lookIcon,createRenderer,thumbnail,type Renderer} from './render'
+import {equipment,type Action,type Ride} from './play'
 import {Activities} from './Activities'
 import {games,loadPocket,menus,pocket,type Pocket} from './role'
 import './town.css'
@@ -96,6 +97,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  const [slot,setSlot]=useState(-1),[wall,setWall]=useState<'inside'|'floor'|'item'|'add'>('add')
  const [season,seasonTo]=useState(0),[hour,hourTo]=useState<number|null>(11),[sky,skyTo]=useState<'sun'|'rain'|'snow'>('sun')
  const [loaded,ready]=useState(false),[failed,fail]=useState(false)
+ const [action,acting]=useState<{n:number,kind:Action}|null>(null)
  const [hero,setHero]=useState('')
  const [wallet,pack]=useState(pocket)
  const restored=useRef(false)
@@ -152,8 +154,8 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    if(Object.keys(changes).length)change(changes)
    else message('Draw across open land or water')
  }
- function direct(id:string,n:number){
-   if(!engine.current?.send(id,n)){message('Connect this spot with a road or path');return false}
+ function direct(id:string,n:number,ride?:Ride){
+   if(!engine.current?.send(id,n,ride)){message('Connect this spot with a road or path');return false}
    message(world.people[id].name+' → '+(world.tiles[n].name||world.tiles[n].kind))
    return true
  }
@@ -177,11 +179,11 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    engine.current?.leave()
    setLot(-1);say('');open('Play')
  }
- function travel(n:number){
+ function travel(n:number,ride?:Ride){
    dialog('')
    if(!world.tiles[n])return message('Tap a road or a building')
    setSlot(-1)
-   if(direct(hero,n))engine.current?.follow(hero)
+   if(direct(hero,n,ride))engine.current?.follow(hero)
  }
  function finish(next:Pocket,label:string){
    pack(next)
@@ -189,20 +191,21 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    dialog('');message(label);engine.current?.cheer()
    if(!muted)chime(1)
  }
- function pick(n:number,id?:string,double=false){
+ function pick(n:number,id?:string,double=false,ride?:Ride){
    if(panel==='Play'){
      if(id===hero&&double){dressPart('shirt');open('Dress')}
      else if(id)message('Hello, '+world.people[id].name+'!')
-     else travel(n)
+     else travel(n,ride)
      return
    }
    if(panel==='Visit'){
      if(n<0||!town)return
-     const furniture=town.items[n]
+     const furniture=room.items[n]
+     if(engine.current?.useFurniture(n)){sound(440);return}
      if(!furniture||furniture.kind==='Rug')engine.current?.walk(n)
      else{
        engine.current?.cheer()
-       message(({Bed:'Nap time!',Sofa:'So cozy!',TV:'Movie time!',Piano:'Time to play!',Kitchen:'Yum!',Bath:'Splish splash!',Books:'Story time!' } as Record<string,string>)[furniture.kind]||furniture.kind+'!')
+       message(({TV:'Movie time!',Piano:'Time to play!',Kitchen:'Yum!',Bath:'Splish splash!',Books:'Story time!' } as Record<string,string>)[furniture.kind]||furniture.kind+'!')
        sound(660)
      }
      return
@@ -253,7 +256,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  useEffect(()=>{
    let r:Renderer
    try{
-     r=createRenderer(canvas.current!,{pick:(n,id,double)=>callbacks.current.pick(n,id,double),stroke:p=>callbacks.current.road(p),activity:say,cursor:i=>session.current?.cursor(i)})
+     r=createRenderer(canvas.current!,{action:acting,pick:(n,id,double,ride)=>callbacks.current.pick(n,id,double,ride),stroke:p=>callbacks.current.road(p),activity:say,cursor:i=>session.current?.cursor(i)})
    }catch(err){console.error(err);fail(true);return}
    engine.current=r
    function signOut(){choose('guest')}
@@ -335,7 +338,10 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
      const job=town&&games[town.kind as keyof typeof games]
      return <>
        <div className="lt-hero"><span>{person.name} · {panel==='Visit'?(town?.name||town?.kind):activity||'Tap a place to go'}</span><Icon name="Coin"/>{wallet.coins}<Icon name="Star"/>{wallet.stars}</div>
-       <Row>{panel==='Visit'&&town?<>
+       <Row key={action?.kind||'free'}>
+       {action&&<Button icon="Move" label={action.kind==='Bed'?'Wake up':action.kind==='Slide'||action.kind==='Swing'?'Hop off':'Stand up'} act={()=>engine.current?.stop()}/>}
+       {panel==='Play'&&action&&world.tiles[action.n]?.kind==='Playground'&&<Button icon="Parks" label={action.kind==='Slide'?'Swing':'Slide'} act={()=>travel(action.n,action.kind==='Slide'?'Swing':'Slide')}/>}
+       {panel==='Visit'&&town?<>
          {menus[town.kind]&&<Button icon="Bag" label="Buy" act={()=>dialog('shop')}/>}
          <Button icon={job?.[1]||'Book'} label={job?.[0]||'Math class'} act={()=>dialog('play')}/>
          <Button icon="Bag" label="My bag" act={()=>dialog('bag')}/>
@@ -436,8 +442,8 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
       <Button icon="Minus" small label="Zoom out" act={()=>engine.current?.zoom(.72)}/>
       <Button icon="Rotate" small label="Turn camera" act={()=>engine.current?.rotate(1)}/>
      </aside>
-     {panel==='Room'&&town&&<aside className="lt-levels" aria-label="Building floors">
-       {[3,2,1,0].filter(n=>n<=upper+1).map(n=>{
+     {town&&(panel==='Room'||(panel==='Visit'&&(upper>1||town.levels?.[0])))&&<aside className="lt-levels"  aria-label="Building floors">
+       {[3,2,1,0].filter(n=>panel==='Room'?n<=upper+1:n===0?!!town.levels?.[0]:n<=upper).map(n=>{
          const add=n===0?!town.levels?.[0]:n>upper
          const label=(add?'Add ':'')+(n?'Floor '+n:'Basement')
          return <button key={n} title={label} aria-label={label} data-on={floor===n} onClick={()=>switchFloor(n)}>
@@ -465,7 +471,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
      {(modal==='shop'||modal==='play'||modal==='bag')&&<Activities kind={town?.kind||'House'} page={modal} pocket={wallet} finish={finish}/>}
      {modal==='places'&&<>
        <h2>Where to?</h2>
-       <div className="lt-places">{homes.sort(([,a],[,b])=>a.kind.localeCompare(b.kind)).map(([n,t])=>
+       <div className="lt-places">{Object.entries(world.tiles).filter(([,t])=>houses(t)||equipment(t.kind)).sort(([,a],[,b])=>Number(!!equipment(b.kind))-Number(!!equipment(a.kind))||a.kind.localeCompare(b.kind)).map(([n,t])=>
          <Place key={n} n={+n} t={t} home={+n===person?.home} go={()=>travel(+n)}/>)}</div>
      </>}
      {modal==='household'&&<>
@@ -517,6 +523,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
        <p><Icon name="Levels"/> Inside a building, tap +2 or +3 for another floor. Tap +B for a basement.</p>
        <p><Icon name="People"/> Double tap a neighbor to dress them. Tap once, then tap a place to send them there.</p>
        <p><Icon name="Control"/> Choose Take Control. Tap a building or Go to. Play inside for coins, shop and use your bag. Leave walks outside. Release goes back to building.</p>
+       <p><Icon name="Parks"/> While in control, tap a swing, slide or bench. Inside, tap a chair or sofa to sit, or a bed for a nap. Tap the floor to get up.</p>
        <p><Icon name="Home"/> Choose Home, then Inside. Tap Family to call someone home.</p>
        <p><Icon name="Sky"/> Choose Live for a 12-minute day. Weather and lighting are yours to change.</p>
        <p>Use the town name at the top to switch towns and see who built what.</p>

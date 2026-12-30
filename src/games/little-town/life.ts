@@ -48,7 +48,7 @@ function part(root:T.Group, name:string,x=0,y=0,z=0){
   return {oval:add(sphere),box:add(block),flare:add(cone),cylinder:add(tube),finish}
 }
 
-function headModel(root:T.Group,p:Person){
+export function headModel(root:T.Group,p:Person,asleep=false){
   const {oval,flare,cylinder,box,finish}=part(root,'head',0,.3,0)
   const {hair,skin,hairStyle:style,hat,hatStyle,face}=p
   oval(skin,0,0,0,.238,.216,.214)
@@ -78,6 +78,8 @@ function headModel(root:T.Group,p:Person){
     }
     if(face===4){
       oval('#b9f4ff',.047*d-.006,.008,.119,.035,.007,.008,.78)
+    }else if(asleep){
+      oval(ink,.044*d,0,face===2?.119:.102,.037,.008,.011)
     }else if(face===3&&d===1){
       oval(ink,.044,0,.102,.038,.009,.007,.18)
     }else{
@@ -663,6 +665,7 @@ export function createLife(scene:T.Scene){
       const door=directed?trip.destination:a.p.home
       const inside=!(outside&&a.p.id===player)&&!walking&&(directed||visit.icon==='moon'||visit.action==='Eating at home')&&
         buildings.some(k=>k===city.tiles[door]?.kind)
+      model.userData.arrived=directed&&!walking?door:null
       model.userData.inside=inside?door:null
       model.visible=!inside||following===a.p.id||player===a.p.id
       if(buddy)buddy.visible=model.visible

@@ -1,13 +1,15 @@
+import {equipment,pose,rest,ride,swingAngle,type Ride,type Action} from './play'
 import {express} from './express'
 import * as T from 'three'
 import { model,roomModel,furnitureIcon } from './models'
-import { animal,createLife,personModel } from './life'
+import { animal,createLife,personModel,headModel } from './life'
 import { newPerson,roomAt,makeTile,type Kind,daySeconds,key,size,water,type World,type Tile } from './town'
 
 type Mode='town'|'room'|'closet'
 type Weather='sun'|'rain'|'snow'
 type Hooks={
-  pick(index:number,personId?:string,double?:boolean):void
+  pick(index:number,personId?:string,double?:boolean,ride?:Ride):void
+  action(value:{n:number,kind:Action}|null):void
   cursor(index:number):void
   activity(text:string):void
   stroke(indices:number[]):void
@@ -43,15 +45,17 @@ function release(root:T.Object3D){
 function district(objects:T.Object3D[],paint:T.MeshLambertMaterial){
   const root=new T.Group()
   const buckets=new Map<T.BufferGeometry,T.Mesh[]>()
+  const swings=new Map<number,T.Object3D>()
   const motion:{pivot:T.Object3D,axis:'y'|'z',base:number,speed:number}[]=[]
   function collect(o:T.Object3D){
-    if(o.userData.spin||o.userData.wheel){
+    if(o.userData.swing||o.userData.spin||o.userData.wheel){
       const axis=o.userData.spin?'y':'z'
       const frame=new T.Group()
       frame.matrixAutoUpdate=false
       if(o.parent)frame.matrix.copy(o.parent.matrixWorld)
       const pivot=o.clone()
-      motion.push({pivot,axis,base:pivot.rotation[axis],speed:o.userData.spin||o.userData.wheel})
+      if(o.userData.swing)swings.set(o.userData.lot,pivot)
+      else motion.push({pivot,axis,base:pivot.rotation[axis],speed:o.userData.spin||o.userData.wheel})
       frame.add(pivot)
       root.add(frame)
       return
@@ -75,10 +79,13 @@ function district(objects:T.Object3D[],paint:T.MeshLambertMaterial){
       lots.push(part.userData.lot)
     })
     batch.userData.lots=lots
+    batch.userData.equipment=parts.map(p=>p.userData.equipment)
     groups.push(batch)
     root.add(batch)
   }
-  return {root,groups,update(t:number){for(const a of motion)a.pivot.rotation[a.axis]=a.base+t*a.speed},
+  return {root,groups,swings,update(t:number,active:number,elapsed:number){
+      for(const [n,p] of swings)p.rotation.x=n===active?swingAngle(elapsed):0
+      for(const a of motion)a.pivot.rotation[a.axis]=a.base+t*a.speed},
     remove(){root.removeFromParent();groups.forEach(g=>g.dispose())}}
 }
 
@@ -263,7 +270,10 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
         const root=model(tile,links)
         root.position.copy(center(n))
         if(!road(tile))root.rotation.y=tile.rotation*half
-        root.traverse(o=>{if(o instanceof T.Mesh)o.userData.lot=n})
+        root.traverse(o=>{
+          o.userData.lot=n
+          o.userData.equipment??=o.parent?.userData.equipment
+        })
         return root
       }),paint)
       districts.set(id,{stamp,group})
@@ -290,17 +300,60 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   function location(id:string):number|null{return life.people.get(id)?.userData.inside??null}
   function atHome(id:string,n:number){return location(id)===n}
   let hero:string|null=null,walkTo=-1,cheerUntil=0
-  function control(id:string|null){hero=id;life.control(id)}
-  function walk(n:number){walkTo=n}
+  let outdoor:{n:number,kind:Ride,start:number,from:T.Vector3}|null=null
+  let resting:{n:number,start:number,from:T.Vector3}|null=null
+  function furnishings(w=world){
+    const tile=w.tiles[room]
+    return tile?roomAt(tile,level).items:{}
+  }
+  function stop(){
+    if(!outdoor&&!resting)return
+    const actor=hero&&life.people.get(hero)
+    if(actor&&outdoor){
+      if(outdoor.start)actor.position.copy(outdoor.from)
+      actor.scale.setScalar(1)
+      actor.rotation.set(0,0,0)
+    }
+    if(resting){
+      const n=resting.n
+      const items=furnishings()
+      walkTo=[n+5,n+1,n-1,n-5].find(i=>i>=0&&i<25&&!items?.[i]&&Math.abs(i%5-n%5)<=1)??-1
+    }
+    if(outdoor?.start&&following)goalSpan=2.65
+    outdoor=null;resting=null;hooks.action(null)
+  }
+  function control(id:string|null){stop();hero=id;life.control(id)}
+  function walk(n:number){stop();walkTo=n}
+  function useFurniture(n:number){
+    const item=furnishings()[n]
+    const guest=indoors.children.find(g=>g.userData.resident===hero)
+    if(!guest||!item||!(item.kind==='Chair'||item.kind==='Sofa'||item.kind==='Bed'))return false
+    if(resting?.n===n){stop();return true}
+    walkTo=-1;cheerUntil=0
+    resting={n,start:0,from:guest.position.clone()}
+    hooks.action({n,kind:item.kind})
+    return true
+  }
+  function send(id:string,n:number,requested?:Ride){
+    if(!hero||id!==hero)return life.send(id,n)
+    const kind=requested??equipment(world.tiles[n].kind)
+    const actor=life.people.get(id)!
+    const last=actor.position.clone()
+    if(outdoor?.start)actor.position.copy(outdoor.from)
+    if(!life.send(id,n)){actor.position.copy(last);return false}
+    stop()
+    if(kind)outdoor={n,kind,start:0,from:new T.Vector3()}
+    return true
+  }
   function cheer(){cheerUntil=performance.now()+1250}
   function household(now:number){
-    if(level!==1)return
-    const residents=Object.values(world.people).filter(p=>atHome(p.id,room))
+    if(level!==1&&!hero)return
+    const residents=Object.values(world.people).filter(p=>atHome(p.id,room)&&(level===1||hero===p.id))
     const ids=residents.map(p=>p.id).join(',')
     if(ids!==occupants){
       clearResidents()
       occupants=ids
-      const items=world.tiles[room]?.items||{}
+      const items=furnishings()
       const squares=Array.from({length:25},(_,i)=>i).sort((i,j)=>{
         const cost=(n:number)=>(items[n]?100:0)+Math.abs(n%5-2)+Math.abs(Math.floor(n/5)-3)
         return cost(i)-cost(j)
@@ -314,6 +367,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
         if(p.pet){
           const pet=animal(p.pet)
           pet.position.set(.2,0,.045)
+          pet.name="companion"
           guest.add(pet)
         }
         indoors.add(guest)
@@ -323,6 +377,53 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
       guest.rotation.y=angle+.22*Math.sin(now*.001+i)
       guest.position.y=.012+.013*Math.sin(now*.004+i)
       if(hero===guest.userData.resident){
+        const pet=guest.getObjectByName('companion')
+        const awake=guest.getObjectByName('head')!
+        let asleep=guest.getObjectByName('asleep')
+        awake.visible=true
+        if(asleep)asleep.visible=false
+        if(resting){
+          if(!resting.start)resting.start=now
+          const {n,from,start}=resting
+          const item=furnishings()[n]
+          if(item){
+            const dest=center(n,true)
+            const elapsed=(now-start)/1000
+            const reach=Math.max(.22,from.distanceTo(dest)/4)
+            const f=T.MathUtils.smoothstep(elapsed,0,reach)
+            const settle=T.MathUtils.smoothstep(f,.52,1)
+            rest(guest,item,dest,elapsed)
+            const height=guest.position.y
+            guest.position.lerp(from,1-f)
+            guest.position.y=height*settle+.1*Math.sin(Math.PI*settle)+.05*(1-settle)*Math.abs(Math.sin(elapsed*14))
+            guest.rotation.x*=settle
+            if(f<.52){
+              guest.rotation.y=Math.atan2(dest.x-from.x,dest.z-from.z)
+              pose(guest,0,0,.55*Math.sin(elapsed*14))
+            }
+            if(item.kind==='Bed'&&settle>.8){
+              if(!asleep){
+                asleep=headModel(guest as T.Group,world.people[hero!],true)
+                asleep.name='asleep'
+              }
+              awake.visible=false
+              asleep.visible=true
+              asleep.rotation.copy(awake.rotation)
+            }
+            if(pet){
+              pet.position.set(.46,0,.35).applyAxisAngle(new T.Vector3(0,1,0),item.rotation*half)
+              pet.position.y=-guest.position.y
+              pet.quaternion.copy(guest.quaternion).invert()
+              pet.position.applyQuaternion(pet.quaternion).divideScalar(guest.scale.x)
+              pet.rotateY(angle)
+            }
+            return
+          }
+        }
+        guest.scale.setScalar(2.08)
+        guest.rotation.x=0
+        pose(guest)
+        if(pet){pet.position.set(.2,0,.045);pet.rotation.set(0,0,0)}
         if(walkTo>=0){
           const dx=walkTo%5-2-guest.position.x,dz=Math.floor(walkTo/5)-2-guest.position.z
           const d=Math.hypot(dx,dz)
@@ -368,6 +469,8 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     if(staged)stage.add(staged)
   }
   function sync(w:World){
+    if(outdoor&&w.tiles[outdoor.n]?.kind!==world.tiles[outdoor.n]?.kind)stop()
+    if(resting&&furnishings(w)[resting.n]?.kind!==furnishings()[resting.n]?.kind)stop()
     world=w
     updateGhost()
     syncDistricts()
@@ -382,6 +485,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   let saved={goal:goal.clone(),span,angle}
   function view(next:Mode,n:number,id?:string,floor=1){
     if(mode===next&&room===n&&who===(id||'')&&level===floor)return
+    stop()
     tapped=undefined
     level=floor
     if(mode==='town')saved={goal:goal.clone(),span:goalSpan,angle:goalAngle}
@@ -529,9 +633,13 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
         hooks.pick(n,nearest,twice);return
       }
       const batches=[...districts.values()].flatMap(b=>b.group.groups)
-      const hit=cast.intersectObjects(batches,false)[0]
+      const seats=[...districts.values()].flatMap(b=>[...b.group.swings.values()])
+      const hit=cast.intersectObjects<T.Object3D>([...batches,...seats],true)[0]
+      if(hit?.object.userData.equipment==='Swing'){
+        hooks.pick(hit.object.userData.lot,undefined,false,'Swing');return
+      }
       if(hit&&hit.instanceId!=null){
-        hooks.pick(hit.object.userData.lots[hit.instanceId]);return
+        hooks.pick(hit.object.userData.lots[hit.instanceId],undefined,false,hit.object.userData.equipment?.[hit.instanceId]);return
       }
     }
     if(n>=0)hooks.pick(n)
@@ -721,22 +829,46 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     const hour=(time%daySeconds)*24/daySeconds
     if(mode!=='closet')life.update(time,hour,following)
     if(mode==='town'){
+      let elapsed=0
+      const rider=hero&&life.people.get(hero)
+      if(outdoor&&rider&&rider.userData.arrived===outdoor.n){
+        const {n,kind}=outdoor
+        if(!outdoor.start){
+          outdoor.start=now
+          outdoor.from.copy(rider.position)
+          hooks.action({n,kind})
+          if(following)goalSpan=kind==="Swing"&&world.tiles[n].kind==="Playground"?1.12:1.5
+        }
+        elapsed=(now-outdoor.start)/1000
+        ride(rider,world.tiles[n],kind,elapsed,center(n))
+        rider.position.lerp(outdoor.from,1-T.MathUtils.smoothstep(elapsed,0,.36))
+        rider.userData.activity=kind==='Swing'?'Swinging!':kind==='Slide'?'Wheee!':'Taking a break'
+      }else if(outdoor?.start)stop()
       const chosen=highlighted&&life.people.get(highlighted)
-      ring.visible=!!chosen
+      ring.visible=!!chosen&&!outdoor?.start
       if(chosen){ring.position.copy(chosen.position);ring.position.y+=.012}
       animateExpress(time,fixed??hour,mid.x,mid.z,span>4)
       if(following){
         const p=life.people.get(following)
         if(p){
           p.getWorldPosition(followPosition)
-          goal.copy(followPosition);goal.y+=.23
+          if(outdoor?.start){
+            goal.copy(center(outdoor.n));goal.y=.32
+            if(outdoor.kind==='Swing'&&world.tiles[outdoor.n].kind==='Playground'){
+              const yaw=world.tiles[outdoor.n].rotation*half
+              goal.x-=.26*Math.cos(yaw)
+              goal.z+=.26*Math.sin(yaw)
+              goal.y=.19
+            }
+          }
+          else{goal.copy(followPosition);goal.y+=.23}
           if(lastActivity!==p.userData.activity){
             lastActivity=p.userData.activity
             hooks.activity(lastActivity)
           }
         }else stopFollow()
       }else lastActivity=''
-      for(const {group} of districts.values())group.update(now/1000)
+      for(const {group} of districts.values())group.update(now/1000,outdoor?.kind==="Swing"&&outdoor.start?outdoor.n:-1,elapsed)
       for(const [id,u] of remotes){
         if(now>u.until){cursor(id,'',-1);continue}
         const s=clamp(span*.155,.44,4.2)
@@ -758,7 +890,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     mid.lerp(goal,k)
     span+=(goalSpan-span)*k
     angle+=(goalAngle-angle)*k
-    if(mode==='town')tilt+=((following?.94:.77)-tilt)*k
+    if(mode==='town')tilt+=((following?(outdoor?.start&&outdoor.kind!=='Slide'?.46:.94):.77)-tilt)*k
     selected.scale.setScalar(.98+.041*Math.sin(now*.005))
     applyCamera()
     renderer.render(mode==='town'?scene:stage,camera)
@@ -779,7 +911,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     release(scene);release(stage)
     renderer.dispose()
   }
-  return {control,leave:life.leave,walk,cheer,highlight,location,send:life.send,atHome,sync,focus,select,follow,zoom,rotate,view,preview,drawRoad,climate,cursor,dispose}
+  return {control,stop,useFurniture,leave:life.leave,walk,cheer,highlight,location,send,atHome,sync,focus,select,follow,zoom,rotate,view,preview,drawRoad,climate,cursor,dispose}
 }
 
 // The catalogue is photographed with the actual pieces. Its single small
