@@ -2,7 +2,8 @@ import {playgroundSwing,equipment,playAlong,pose,rest,ride,swingAngle,type Ride,
 import {express} from './express'
 import * as T from 'three'
 import { model,roomModel,furnitureIcon } from './models'
-import { animal,createLife,personModel,headModel } from './life'
+import {cyclist,starter,type Bike} from "./bike"
+import { releaseSeconds,animal,createLife,personModel,headModel } from './life'
 import { newPerson,roomAt,makeTile,type Kind,daySeconds,key,size,wet,type World,type Tile } from './town'
 
 type Mode='town'|'room'|'closet'
@@ -83,8 +84,8 @@ function district(objects:T.Object3D[],paint:T.MeshLambertMaterial){
     groups.push(batch)
     root.add(batch)
   }
-  return {root,groups,swings,update(t:number,active:number,elapsed:number){
-      for(const [n,p] of swings)p.rotation.x=n===active?swingAngle(elapsed):0
+  return {root,groups,swings,update(t:number,active:number,elapsed:number,swingsAt:Map<number,number>){
+      for(const [n,p] of swings)p.rotation.x=n===active?swingAngle(elapsed):swingAngle(swingsAt.get(n)??0)
       for(const a of motion)a.pivot.rotation[a.axis]=a.base+t*a.speed},
     remove(){root.removeFromParent();groups.forEach(g=>g.dispose())}}
 }
@@ -324,7 +325,60 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     if(outdoor?.start&&following)goalSpan=2.65
     outdoor=null;resting=null;hooks.action(null)
   }
-  function control(id:string|null){stop();hero=id;life.control(id)}
+  const lingering=new Map<string,{n:number,kind:Ride,start:number,until:number}>()
+  const swingsAt=new Map<number,number>()
+  let releasedGuest='',releasedFloor=1
+  let design=starter,showBike=false
+  let mount:ReturnType<typeof cyclist>|undefined
+  function dismount(){
+    if(!mount)return
+    for(const child of mount.model.parent?.children??[])if(child instanceof T.Mesh)child.visible=true
+    release(mount.model)
+    mount=undefined
+  }
+  function bike(next:Bike,preview:boolean){
+    if(next===design&&showBike===preview)return
+    dismount()
+    design=next
+    showBike=preview
+    if(mode==='closet'&&preview)refreshStage()
+  }
+  function control(id:string|null){
+    dismount()
+    if(hero&&outdoor?.start){
+      const {n,kind,start,transfer,from}=outdoor
+      lingering.set(hero,{n,kind,start:start+(transfer?620:360),until:Date.now()/1000+releaseSeconds})
+      life.buddy(hero)?.position.copy(from)
+    }
+    if(hero&&mode==='room'){releasedGuest=hero;releasedFloor=level}
+    if(id)lingering.delete(id)
+    stop();hero=id;life.control(id)
+  }
+  function finishPlay(now:number,time:number){
+    swingsAt.clear()
+    for(const [id,r] of lingering){
+      const actor=life.people.get(id),tile=world.tiles[r.n]
+      if(!actor?.userData.released||!tile||!equipment(tile.kind)){
+        lingering.delete(id);continue
+      }
+      const elapsed=Math.max(0,(now-r.start)/1000)
+      const exit=T.MathUtils.smoothstep(time-r.until,-.8,0)
+      const curb=actor.position.clone()
+      ride(actor,tile,r.kind,elapsed,center(r.n))
+      if(r.kind==='Swing')swingsAt.set(r.n,elapsed)
+      const pet=life.buddy(id)
+      if(pet){
+        const end=pet.position.clone()
+        playAlong(pet,actor,r.kind,elapsed,1)
+        pet.position.lerp(end,exit)
+        pet.scale.lerp(new T.Vector3(1,1,1),exit)
+      }
+      actor.position.lerp(curb,exit)
+      actor.scale.lerp(new T.Vector3(1,1,1),exit)
+      actor.quaternion.slerp(new T.Quaternion(),exit)
+      actor.position.y+=.14*Math.sin(exit*Math.PI)
+    }
+  }
   function walk(n:number){stop();walkTo=n}
   function useFurniture(n:number){
     const item=furnishings()[n]
@@ -357,8 +411,8 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   }
   function cheer(){cheerUntil=performance.now()+1250}
   function household(now:number){
-    if(level!==1&&!hero)return
-    const residents=Object.values(world.people).filter(p=>atHome(p.id,room)&&(level===1||hero===p.id))
+    const paused=level===releasedFloor&&life.people.get(releasedGuest)?.userData.released?releasedGuest:null
+    const residents=Object.values(world.people).filter(p=>atHome(p.id,room)&&(level===1||hero===p.id||paused===p.id))
     const ids=residents.map(p=>p.id).join(',')
     if(ids!==occupants){
       clearResidents()
@@ -384,6 +438,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
       })
     }
     indoors.children.forEach((guest,i)=>{
+      if(paused===guest.userData.resident)return
       guest.rotation.y=angle+.22*Math.sin(now*.001+i)
       guest.position.y=.012+.013*Math.sin(now*.004+i)
       if(hero===guest.userData.resident){
@@ -467,8 +522,8 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     if(mode==='room'&&tile)staged=roomModel({...tile,...roomAt(tile,level)},level===0)
     if(mode==='closet'&&world.people[who]){
       const p=world.people[who]
-      staged=personModel(p)
-      if(p.pet){
+      staged=showBike?cyclist(personModel({...p,hatStyle:0}),design).model:personModel(p)
+      if(!showBike&&p.pet){
         const friend=animal(p.pet)
         friend.position.set(.204,0,.092)
         friend.rotation.y=-.25
@@ -487,6 +542,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
       scene.add(terrain.root)
       shadowDirty=true
     }
+    if(hero&&w.people[hero]!==world.people[hero])dismount()
     world=w
     updateGhost()
     syncDistricts()
@@ -516,9 +572,9 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
       syncDistricts()
     }else{
       const closet=mode==='closet'
-      goal.set(0,closet?.235:.67,0)
+      goal.set(0,closet?(showBike?.31:.235):.67,0)
       span=closet?.79:7.48
-      angle=closet?.1:.46
+      angle=closet?(showBike?-1.04:.1):.46
       tilt=closet?.16:.66
       refreshStage()
     }
@@ -852,6 +908,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     const hour=(time%daySeconds)*24/daySeconds
     if(mode!=='closet')life.update(time,hour,following)
     if(mode==='town'){
+      finishPlay(now,time)
       let elapsed=0
       const rider=hero&&life.people.get(hero)
       if(outdoor&&rider&&rider.userData.arrived===outdoor.n){
@@ -890,6 +947,18 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
         if(pet)pet.position.y+=hop
         rider.userData.activity=kind==='Swing'?'Swinging!':kind==='Slide'?'Wheee!':'Taking a break'
       }else if(outdoor?.start)stop()
+      if(hero&&rider&&design.riding&&!outdoor?.start&&location(hero)===null){
+        if(!mount){
+          mount=cyclist(personModel({...world.people[hero],hatStyle:0}),design)
+          for(const child of rider.children)if(child instanceof T.Mesh)child.visible=false
+          rider.add(mount.model)
+        }
+        rider.position.y=rider.userData.groundY
+        if(rider.userData.distance!=null){
+          mount.pedal(rider.userData.distance)
+          rider.userData.activity='Riding my bike'
+        }else rider.rotation.y=-.65
+      }else dismount()
       const chosen=highlighted&&life.people.get(highlighted)
       ring.visible=!!chosen&&!outdoor?.start
       if(chosen){ring.position.copy(chosen.position);ring.position.y+=.012}
@@ -914,7 +983,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
           }
         }else stopFollow()
       }else lastActivity=''
-      for(const {group} of districts.values())group.update(now/1000,outdoor?.kind==="Swing"&&outdoor.start?outdoor.n:-1,elapsed)
+      for(const {group} of districts.values())group.update(now/1000,outdoor?.kind==="Swing"&&outdoor.start?outdoor.n:-1,elapsed,swingsAt)
       for(const [id,u] of remotes){
         if(now>u.until){cursor(id,'',-1);continue}
         const s=clamp(span*.155,.44,4.2)
@@ -957,7 +1026,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     release(scene);release(stage)
     renderer.dispose()
   }
-  return {previewErase,control,stop,useFurniture,leave:life.leave,walk,cheer,highlight,location,send,atHome,sync,focus,select,follow,zoom,rotate,view,preview,drawRoad,climate,cursor,dispose}
+  return {bike,previewErase,control,stop,useFurniture,leave:life.leave,walk,cheer,highlight,location,send,atHome,sync,focus,select,follow,zoom,rotate,view,preview,drawRoad,climate,cursor,dispose}
 }
 
 // The catalogue is photographed with the actual pieces. Its single small

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {sidewalks,along,type Walk} from './sidewalks.ts'
-import {buildings,size,wet,daySeconds,type Person,type World,type Kind} from './town.ts'
+import {cyclist,extras,starter} from "./bike.ts"
+import {newPerson,buildings,size,wet,daySeconds,type Person,type World,type Kind} from './town.ts'
 
 const pi = Math.PI
 const ink='#352943', milk='#fff6da', blush='#ff7e80', gold='#ffba39'
@@ -218,27 +219,6 @@ export function animal(kind:number){
   return g
 }
 
-function car(color:string){
-  const g=new T.Group()
-  const {box,oval,cylinder,finish}=part(g,'car')
-  box(color,0,.122,0,.277,.128,.458)
-  oval(color,0,.159,-.017,.295,.175,.457)
-  box('#71c6db',0,.214,-.024,.244,.106,.274)
-  oval(milk,0,.273,-.024,.328,.061,.394)
-  box(milk,0,.086,.231,.275,.028,.018)
-  for(const d of [-1,1]){
-    box(milk,d*.12,.221,0,.015,.1,.028)
-    oval('#fff677',d*.089,.144,.231,.059,.059,.026)
-    oval('#fa345d',d*.089,.144,-.231,.059,.048,.026)
-    for(const z of [-.135,.135]){
-      cylinder(ink,d*.132,.063,z,.124,.048,.124,pi/2)
-      cylinder(milk,d*.158,.063,z,.064,.012,.064,pi/2)
-    }
-  }
-  finish()
-  return g
-}
-
 // Addresses are tile indices. Build a navigation graph only when streets or
 // destinations change. No timers, per-frame searches, or networked positions.
 const X=(n:number)=>n%size,Z=(n:number)=>Math.floor(n/size)
@@ -379,7 +359,7 @@ function currentVisit(plan:Plan,hour:number,seed:number){
 // Offset lanes in both straight runs and at corners. Blend the corner
 // offsets into the next segment rather than snapping sideways at a bend.
 type Stops=Map<number,{x:number,z:number}>
-function carPosition(route:number[],step:number,lane:number,city:City){
+function bikePosition(route:number[],step:number,lane:number,city:City){
   const end=route.length-1
   const i=Math.min(Math.max(0,Math.floor(step)),Math.max(0,end-1))
   const f=Math.max(0,Math.min(1,step-i))
@@ -452,7 +432,10 @@ function resident(p:Person,city:City){
     bubble:null as T.Sprite|null}
 }
 type Actor=ReturnType<typeof resident>
+export const releaseSeconds=6
 type Trip={
+  pauseAfterArrival?:boolean
+  released?:{until:number,inside:number|null,pet?:T.Vector3}
   destination:number,visit:Plan[number],start:number,origin:T.Vector3,returning:boolean
 }
 
@@ -503,7 +486,7 @@ function assignStops(city:City,actors:Map<string,Actor>,trips:Map<string,Trip>){
 function traffic(city:City){
   if(city.streets.length<4)return []
   const {drives,streets}=city
-  const cars=[]
+  const bikes=[]
   const paints=['#ff6a66','#ffb130','#5d90f3','#8c5dec','#3cdfbd','#ff83a9']
   const count=Math.min(paints.length,Math.ceil(streets.length/30))
   for(let i=0;i<count;i++){
@@ -512,9 +495,11 @@ function traffic(city:City){
     if(visits.length<4)continue
     const end=visits[visits.length-1]
     const route=drives.path(start,end)
-    cars.push({route,model:car(paints[i]),delay:0,speed:1.18+i*.07})
+    const kid=personModel({...newPerson(30+i,-1),hatStyle:0})
+    const bike=cyclist(kid,{...starter,frame:paints[i],rims:paints[(i+2)%6],extra:extras[i%4]})
+    bikes.push({route,...bike,delay:0,speed:1.18+i*.07})
   }
-  return cars
+  return bikes
 }
 export function createLife(scene:T.Scene){
   const people=new Map<string,T.Group>()
@@ -527,10 +512,37 @@ export function createLife(scene:T.Scene){
   let outside=false
   function control(id:string|null){
     if(id===player)return
-    if(player)trips.delete(player)
+    if(player){
+      const actor=actors.get(player)
+      if(actor&&city.walks.length){
+        const {model,buddy}=actor
+        const origin=model.position.clone()
+        const tile=Math.round(origin.z)*size+Math.round(origin.x)
+        const spot=city.nearest(tile,city.walks)
+        const inside=model.userData.inside??null
+        const visit:Plan[number]={spot,route:[spot],walkTime:0,time:0,action:'Taking a break',icon:'sun'}
+        // The player may release halfway across a street. Clear the crossing
+        // before pausing rather than waiting in the traffic lane.
+        const dx=Math.abs(origin.x-X(spot)),dz=Math.abs(origin.z-Z(spot))
+        const crossing=city.tiles[spot]?.kind==='Road'&&((dx<.345&&dz<.345)||
+          (dx<.345&&city.walks.includes(spot+Math.sign(origin.z-Z(spot))*size))||
+          (dz<.345&&city.walks.includes(spot+Math.sign(origin.x-X(spot)))))
+        const current=trips.get(player)
+        if(crossing&&current&&clock-current.start<current.visit.walkTime){
+          current.pauseAfterArrival=true
+        }else{
+          trips.set(player,{destination:inside??spot,visit,start:clock,origin,returning:false,
+            released:{until:clock+releaseSeconds,inside,pet:buddy?.position.clone()}})
+        }
+      }else trips.delete(player)
+    }
     player=id
     outside=false
-    if(id){trips.delete(id);const model=people.get(id);if(model)model.userData.inside=null}
+    if(id){
+      const model=people.get(id)
+      trips.delete(id)
+      if(model){model.userData.inside=null;model.userData.released=false}
+    }
     assignStops(city,actors,trips)
   }
   function leave(){
@@ -543,7 +555,7 @@ export function createLife(scene:T.Scene){
   let residents:Actor[]=[]
   let city:City
   let previousLayout=''
-  let cars:ReturnType<typeof traffic>=[]
+  let bikes:ReturnType<typeof traffic>=[]
   function remove(a:Actor){
     release(a.model)
     if(a.buddy)release(a.buddy)
@@ -559,9 +571,9 @@ export function createLife(scene:T.Scene){
       }
       previousLayout=layout
       city=cityMap(world)
-      cars.forEach(car=>release(car.model))
-      cars=traffic(city)
-      cars.forEach(car=>scene.add(car.model))
+      bikes.forEach(bike=>release(bike.model))
+      bikes=traffic(city)
+      bikes.forEach(bike=>scene.add(bike.model))
     }
     let changed=replan
     for(const a of actors.values())if(!world.people[a.p.id]){trips.delete(a.p.id);remove(a);changed=true}
@@ -641,8 +653,21 @@ export function createLife(scene:T.Scene){
       assignStops(city,actors,trips)
     }
     if(!trip)return usual
+    if(trip.released){
+      // Join the current schedule on foot from the exact release position.
+      const target=usual.visit.spot
+      const offset=a.stops.get(target)!
+      const path=city.walk(trip.visit.spot,target,trip.origin,{
+        x:X(target)+offset.x,z:Z(target)+offset.z,y:city.tiles[target]?.kind==='Bridge'?.1:.025
+      })
+      trip.start=trip.released.until
+      trip.released=undefined
+      trip.returning=true
+      trip.visit={...usual.visit,route:city.paths.path(trip.visit.spot,target),walkTime:Math.max(.15,path.length/1.1)}
+      a.walks.set(trip.visit,path)
+    }
     const elapsed=clock-trip.start
-    if(player!==a.p.id&&elapsed>=trip.visit.walkTime+(trip.returning?0:45)){
+    if(player!==a.p.id&&elapsed>=trip.visit.walkTime+(trip.returning?0:trip.pauseAfterArrival?releaseSeconds:45)){
       if(usual.visit.spot===trip.visit.spot){
         if(!usual.walking){trips.delete(a.p.id);return usual}
       }else{
@@ -665,6 +690,23 @@ export function createLife(scene:T.Scene){
     for(const a of residents){
       const {model,buddy,seed,head,arms,legs}=a
       const t=seconds+seed%257
+      const pause=trips.get(a.p.id)?.released
+      model.userData.released=!!pause&&pause.until>seconds
+      if(pause&&pause.until>seconds){
+        model.position.copy(trips.get(a.p.id)!.origin)
+        model.userData.inside=pause.inside
+        model.userData.activity='Taking a break'
+        model.visible=pause.inside===null||following===a.p.id
+        if(buddy&&pause.pet){
+          buddy.position.copy(pause.pet)
+          buddy.visible=model.visible
+        }
+        head.rotation.y=.2*Math.sin(t*2)
+        bubble(a,'heart',t,pause.until-seconds>4.6)
+        continue
+      }
+      model.scale.setScalar(1)
+      model.rotation.x=model.rotation.z=0
       const {visit,walking,progress}=journey(a,hour)
       const trip=trips.get(a.p.id)
       const directed=trip&&!trip.returning
@@ -689,10 +731,12 @@ export function createLife(scene:T.Scene){
         a.walks.set(visit,walk)
       }
       const traveled=progress*walk.length
+      model.userData.distance=walking?traveled:null
       const spot=along(walk,traveled)
+      model.userData.groundY=spot.y
       // Reserve the whole crossing before stepping off the curb. Keep it
       // reserved until the pet has made it to the far sidewalk too.
-      if(walking&&cars.length){
+      if(walking&&bikes.length){
         const lookAhead=traveled+walk.length/visit.walkTime*1.2
         for(let i=1;i<walk.points.length&&walk.distances[i-1]<=lookAhead;i++){
           if(walk.distances[i]<traveled-(buddy?.25:0))continue
@@ -755,38 +799,39 @@ export function createLife(scene:T.Scene){
         bubble(b,'heart',t,false)
       }
     }
-    for(const car of cars){
-      const {route,model,speed}=car
+    for(const bike of bikes){
+      const {route,model,speed}=bike
       const length=route.length-1
       function drive(time:number){
         const phase=(time*speed)%(length*2)
         const back=phase>length
-        const pos=carPosition(route,back?length*2-phase:phase,back?-.155:.155,city)
+        const pos=bikePosition(route,back?length*2-phase:phase,back?-.155:.155,city)
         if(back)pos.yaw+=pi
         return pos
       }
-      let point=drive(seconds-car.delay)
+      let point=drive(seconds-bike.delay)
       if(reserved.size){
-        const ahead=drive(seconds-car.delay+.24)
+        const ahead=drive(seconds-bike.delay+.24)
         let wait=false
         for(const [n,clearance] of reserved){
           const d=Math.hypot(point.x-X(n),point.z-Z(n))
           if(d<clearance+.27&&d>clearance&&Math.hypot(ahead.x-X(n),ahead.z-Z(n))<d)wait=true
         }
         if(wait){
-          car.delay+=dt
-          point=drive(seconds-car.delay)
+          bike.delay+=dt
+          point=drive(seconds-bike.delay)
         }
       }
       model.position.set(point.x,point.y,point.z)
       model.rotation.y=point.yaw
+      bike.pedal((seconds-bike.delay)*speed)
     }
   }
   function dispose(){
     actors.forEach(remove)
-    cars.forEach(car=>release(car.model))
+    bikes.forEach(bike=>release(bike.model))
     thoughts.forEach(mat=>{mat.map?.dispose();mat.dispose()})
-    thoughts.clear();meetings.clear();residents=[];cars=[];previousLayout=''
+    thoughts.clear();meetings.clear();residents=[];bikes=[];previousLayout=''
   }
   return {sync,update,people,send,control,leave,dispose,buddy:(id:string)=>actors.get(id)?.buddy}
 }

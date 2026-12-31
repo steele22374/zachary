@@ -125,3 +125,7 @@
  .lt-content[data-panel=Streets] .lt-row:last-child{display:grid;grid-template-columns:1.31fr 1.18fr 1fr 1fr 1fr;align-items:stretch;gap:3px}
  .lt-content[data-panel=Streets] .lt-row .lt-btn{white-space:normal;min-width:0;font-size:clamp(10px,3vw,13px);line-height:1.04;padding:4px 1px;gap:3px}
 }
+@media(max-width:540px){
+ .lt-content[data-panel=Bike] .lt-row{gap:3px}
+ .lt-content[data-panel=Bike] .lt-row .lt-btn{min-width:0;flex:1;padding:4px 1px;font-size:clamp(10px,3.1vw,13px)}
+}
