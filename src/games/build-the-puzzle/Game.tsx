@@ -2,8 +2,13 @@ import {useState,useRef,useId,useEffect,type PointerEvent,type CSSProperties} fr
 import {chime,note} from '../../shared/audio'
 import {SoundButton} from '../../shared/SoundButton'
 import type {GameControls} from '../../shared/types'
-import {names,photo,sizes,edge,shuffle,shape,fits,readBook,type RecordBook} from './puzzle'
+import {names,sizes,edge,shuffle,shape,fits,readBook,type RecordBook} from './puzzle'
 import './puzzle.css'
+
+// Bundle the photos with the lazy game chunk. SVG and HTML can share the
+// same JPEG even offline or when the hub runs under a project subpath.
+const images=import.meta.glob<string>('./photos/[0-9]*.jpg',{eager:true,import:'default',query:'?inline'})
+const photo=(id:number)=>images['./photos/'+id+'.jpg']
 
 const paths={
  home:'M3 11L12 3L21 11M5 10V21H10V14H14V21H19V10',
@@ -26,7 +31,7 @@ function Piece({i,n,url}:{i:number,n:number,url:string}){
  const id=useId()
  return <svg viewBox={[(i%n)*100-28,Math.floor(i/n)*100-28,156,156].join(' ')} aria-hidden="true">
   <defs><clipPath id={id}><path d={shape(i,n)}/></clipPath></defs>
-  <image href={url} width={n*100} height={n*100} clipPath={'url(#'+id+')'}/>
+  <image xlinkHref={url} width={n*100} height={n*100} clipPath={'url(#'+id+')'}/>
   <path fill="none" d={shape(i,n)} stroke="#fff9ec" strokeWidth="2"/>
  </svg>
 }
@@ -171,8 +176,8 @@ export default function Game(props:GameControls){
     <div className="bp-area"><div className="bp-board" ref={board}>
      <svg viewBox={`0 0 ${100*n} ${100*n}`} aria-hidden="true">
       <defs><clipPath id={id}>{placed.map(i=><path key={i} d={shape(i,n)}/>)}</clipPath></defs>
-      {guide&&<image href={url} width={n*100} height={n*100} opacity=".32"/>}
-      <image href={url} width={n*100} height={n*100} clipPath={'url(#'+id+')'}/>
+      {guide&&<image xlinkHref={url} width={n*100} height={n*100} opacity=".32"/>}
+      <image xlinkHref={url} width={n*100} height={n*100} clipPath={'url(#'+id+')'}/>
       {ids.map(i=><path key={i} d={shape(i,n)} fill="none" stroke={placed.includes(i)?'#fff8':'#25446766'} strokeWidth="1.25" vectorEffect="non-scaling-stroke"/>)}
       {hint>=0&&<path className="bp-glow" d={shape(hint,n)}/>}
      </svg>
