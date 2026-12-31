@@ -75,4 +75,16 @@ test('two editors see updates, backups restore, durable storage survives a resta
  await manageTowns(env,backups[0],Response.json)
  assert.equal(room.state.world.tiles[0].kind,'House')
  assert.equal(b.at(-1).world.tiles[0].kind,'House')
+ const edits=[
+   {key:'g1',before:null,after:{kind:'Water'}},
+   {key:'1',before:null,after:makeTile('Bridge')},
+   {key:'2',before:null,after:{...makeTile('Road'),crossing:true}}
+ ]
+ room.webSocketMessage(one,JSON.stringify({nonce:3,changes:edits}))
+ assert.equal(a.at(-1).ack,3)
+ assert.deepEqual(b.at(-1).changes,edits)
+ const saved=new Town(ctx,env).state.world
+ assert.equal(saved.ground.g1.kind,'Water')
+ assert.equal(saved.tiles[2].crossing,true)
+ await Promise.all(writes)
 })

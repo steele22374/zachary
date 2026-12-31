@@ -3,8 +3,9 @@ import {chime,note} from '../../shared/audio'
 import type {GameControls} from '../../shared/types'
 import {Icon,type SymbolName} from './icons'
 import {connect,credential,type Log,type Scope} from './session'
-import {editRoom,floorCount,roomAt,type Room,buildings,scenery,furniture,hobbies,jobs,moods,makeTile,newPerson,palette,read,water,seed,type Person,type Tile,type Kind} from './town'
+import {editRoom,floorCount,roomAt,type Room,buildings,scenery,furniture,hobbies,jobs,moods,makeTile,newPerson,palette,read,wet,type Change,seed,type Person,type Tile,type Kind} from './town'
 import {propIcon,styleIcon,petIcon,lookIcon,createRenderer,thumbnail,type Renderer} from './render'
+import {brushes,paintSquares,type Brush} from './brushes'
 import {equipment,type Action,type Ride} from './play'
 import {Activities} from './Activities'
 import {games,loadPocket,menus,pocket,type Pocket} from './role'
@@ -91,8 +92,10 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  const [world,setWorld]=useState(seed),[log,setLog]=useState<Log[]>([])
  const [status,setStatus]=useState('Connecting…'),[notice,tell]=useState(''),[activity,say]=useState('')
  const [panel,panelTo]=useState<Panel>('Look'),[lot,setLot]=useState(-1),[who,setWho]=useState('p0')
- const [modal,dialog]=useState<''|'town'|'map'|'remove'|'household'|'moveIn'|'name'|'help'|'places'|'play'|'shop'|'bag'>(''),[name,rename]=useState('')
+ const [modal,dialog]=useState<''|'town'|'map'|'erase'|'remove'|'household'|'moveIn'|'name'|'help'|'places'|'play'|'shop'|'bag'>(''),[name,rename]=useState('')
  const [part,paintPart]=useState<keyof typeof surfaces>('wall'),[wearing,dressPart]=useState<keyof typeof outfits>('shirt')
+ const [tool,setTool]=useState<Brush|null>(null)
+ const [erase,confirmErase]=useState<Change[]>([])
  const [kind,brush]=useState<Kind>('House'),[item,furnish]=useState<typeof furniture[number]|null>(null)
  const [slot,setSlot]=useState(-1),[wall,setWall]=useState<'inside'|'floor'|'item'|'add'>('add')
  const [season,seasonTo]=useState(0),[hour,hourTo]=useState<number|null>(11),[sky,skyTo]=useState<'sun'|'rain'|'snow'>('sun')
@@ -116,7 +119,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  function message(text:string){tell(text);clearTimeout(timer.current);timer.current=window.setTimeout(()=>tell(''),2900)}
  function sound(n=540){if(!muted)note(n,n*1.5,.12)}
  function open(p:Panel){
-   panelTo(p);sound()
+   panelTo(p);setTool(null);sound()
    if(p==='Build'||p==='Streets'||p==='Parks')brush(p==='Build'?'House':p==='Streets'?'Road':'Tree')
    if(p==='Room'){changeLevel(1);setSlot(-1);setWall('add');furnish(null)}
    if(p==='Paint')paintPart(town&&houses(town)?'wall':'door')
@@ -143,12 +146,23 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  }
  function meet(id:string){setWho(id);open('Follow')}
  function road(path:number[]){
+   if(tool){
+     const edits=paintSquares(world,path,tool)
+     if(!edits.length){
+       message(tool==='Erase'?'Drag across unlocked lots':tool==='Land'||tool==='Water'?'Paint empty squares only':'Drag across roads')
+     }else if(edits.length>128||JSON.stringify(edits).length>79500){
+       message('Select a smaller area')
+     }else if(tool==='Erase'){
+       confirmErase(edits);dialog('erase')
+     }else if(session.current?.commit(edits))sound(720)
+     return
+   }
    const changes:Record<string,Tile>={}
    for(const n of path){
      const old=world.tiles[n]
      if(old&&!streets.some(s=>s===old.kind))continue
-     const wet=water(n%32,Math.floor(n/32))
-     const k=wet?'Bridge':kind==='Path'?'Path':'Road'
+     const watery=wet(world,n%32,Math.floor(n/32))
+     const k=watery?'Bridge':kind==='Path'?'Path':'Road'
      if(old?.kind!==k)changes[n]={...makeTile(k),owner:old?.owner??self??''}
    }
    if(Object.keys(changes).length)change(changes)
@@ -273,7 +287,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    if(!r||!loaded)return
    if((['Lot','Room','Paint','Move'].includes(panel)&&!world.tiles[lot])||(personal&&!world.people[who])){panelTo('Look');return}
    const room=panel==='Room'||panel==='Visit'
-   r.preview(null);r.drawRoad(panel==='Streets')
+   r.preview(null);r.drawRoad(panel==='Streets',tool==='Erase')
    r.view(room?'room':panel==='Dress'?'closet':'town',room?lot:-1,panel==='Dress'?who:undefined,room?floor:1)
    r.follow(panel==='Follow'||panel==='Play'?who:null)
    r.highlight(panel==='Direct'||panel==='Play'?who:null)
@@ -281,7 +295,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    r.select(room?slot<0?null:slot:inspect?lot:null)
    if(inspect)r.focus(lot)
    if(panel==='Move'||panel==='Parks'||panel==='Build')r.preview(panel==='Move'?world.tiles[lot]:makeTile(kind))
- },[panel,kind,lot,slot,who,floor,loaded,!!town,!!person])
+ },[panel,kind,lot,slot,who,floor,loaded,!!town,!!person,tool])
  useEffect(()=>{
    if(!loaded||restored.current||!self)return
    restored.current=true
@@ -303,6 +317,11 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    },120)
    return ()=>clearInterval(timer)
  },[hero,panel,world,lot])
+ useEffect(()=>{
+   if(modal!=='erase')return
+   engine.current?.previewErase(erase.filter(e=>!e.after).map(e=>Number(e.key)))
+   return ()=>engine.current?.previewErase([])
+ },[modal,erase])
  useEffect(()=>{engine.current?.climate(hour,sky,season)},[hour,sky,season])
  function done(){
    if(hero&&panel==='Dress'){open('Play');return}
@@ -329,7 +348,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
      const k=wearing as keyof typeof wear
      return <Options icon={i=>k==='pet'&&!i?<Icon name="Close"/>:<Picture code={k+i} make={()=>k==='pet'?petIcon(i):lookIcon(k,i)}/>} list={wear[k]} value={wear[k][person[k]]} pick={v=>dress({[k]:wear[k].indexOf(v)})}/>
    }
-   if(wearing==='home')return <Row>{homes.map(([n,t])=><button key={n} className="lt-option" data-on={person.home===+n} onClick={()=>dress({home:+n})}><Thumb kind={t.kind}/>{t.name||t.kind} #{n}</button>)}</Row>
+   if(wearing==='home')return <Row>{[...residences,...homes.filter(h=>!residences.includes(h))].map(([n,t])=><button key={n} className="lt-option" data-on={person.home===+n} onClick={()=>dress({home:+n})}><Thumb kind={t.kind}/>{t.name||t.kind} · {+n%32+1}, {Math.floor(+n/32)+1}</button>)}</Row>
    if(wearing==='job'||wearing==='hobby'||wearing==='personality')return <Options icon={()=> <Icon name={lookSymbols[wearing]}/>} list={wearing==='job'?jobs:wearing==='hobby'?hobbies:moods} value={person[wearing]} pick={v=>dress({[wearing]:v})}/>
    return <Swatches value={String(person[wearing])} pick={v=>dress({[wearing]:v})}/>
  }
@@ -357,9 +376,14 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
        </>}</Row>
      </>
    }
+   if(panel==='Streets')return <>
+    <b>{tool==='Erase'?'Drag across lots to remove • Locked lots stay':tool==='Water'||tool==='Land'?'Drag across empty squares':tool?'Drag across roads':'Drag to build • Water becomes a bridge'}</b>
+    <Row>{streets.map(k=><button key={k} className="lt-tile" data-on={!tool&&kind===k} onClick={()=>{setTool(null);brush(k)}}><Thumb kind={k}/>{k}</button>)}</Row>
+    <Row>{brushes.map(k=><Button key={k} icon={k==='Erase'?'Delete':k==='Water'?'Water':k==='Land'?'Tree':k==='Crosswalk'?'Crosswalk':'Unmark'} label={k} active={tool===k} act={()=>setTool(k)}/>)}</Row>
+   </>
    if(build)return <>
-    <b>{panel==='Streets'?'Drag to build • Water becomes a bridge':'Tap an empty square to place a '+kind.toLowerCase()}</b>
-    <Row key={panel}>{(panel==='Build'?buildings:panel==='Streets'?streets:available).map(k=><button className="lt-tile" key={k} data-on={kind===k} onClick={()=>brush(k)}><Thumb kind={k}/>{k}</button>)}</Row>
+    <b>{'Tap an empty square to place a '+kind.toLowerCase()}</b>
+    <Row key={panel}>{(panel==='Build'?buildings:available).map(k=><button className="lt-tile" key={k} data-on={kind===k} onClick={()=>brush(k)}><Thumb kind={k}/>{k}</button>)}</Row>
    </>
    if(panel==='People')return <><b>Meet your neighbors · {Object.keys(world.people).length}</b><Row>
     {Object.keys(world.people).length<60&&<Button icon="Plus" label="New friend" act={()=>{
@@ -377,6 +401,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    if((panel==='Follow'||panel==='Direct')&&person)return <><b>{person.name} · {panel==='Direct'?'Tap a place to go':activity||person.hobby}</b><Row>
     <Button icon="Control" label="Take Control" act={()=>start(who)}/>
     {here!=null&&world.tiles[here]&&(!world.tiles[here].locked||world.tiles[here].owner===self)&&<Button icon="Room" label="Inside" act={()=>{setLot(here);open('Room')}}/>}
+    <Button icon="Home" label="Set home" act={()=>{dressPart('home');open('Dress')}}/>
     <Button icon="Dress" act={()=>{dressPart('shirt');open('Dress')}}/><Button icon="Pet" label="Pets" act={()=>{dressPart('pet');open('Dress')}}/><Button icon="Name" act={nameIt}/>
     <Button icon="Follow" act={()=>{open('Follow');engine.current?.follow(who)}}/><Button icon="People" act={()=>open('People')}/>
     <Button icon="Home" act={()=>{
@@ -466,7 +491,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
       {nav.map(p=><Button key={p} icon={p} active={panel===p} act={()=>open(panel===p?'Look':p)}/>)}
     </nav>}
    </footer>}
-   {modal&&<div className="lt-mask" onClick={()=>dialog('')}><section role="dialog" aria-modal="true" aria-label="Town options" onClick={e=>e.stopPropagation()}>
+   {modal&&<div className="lt-mask" data-erase={modal==='erase'} onClick={()=>dialog('')}><section role="dialog" aria-modal="true" aria-label="Town options" onClick={e=>e.stopPropagation()}>
      <Button icon="Close" small act={()=>dialog('')}/>
      {(modal==='shop'||modal==='play'||modal==='bag')&&<Activities kind={town?.kind||'House'} page={modal} pocket={wallet} finish={finish}/>}
      {modal==='places'&&<>
@@ -511,6 +536,12 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
      {modal==='name'&&<form onSubmit={e=>{e.preventDefault();if(!name.trim())return;if(personal)dress({name:name.trim()});else edit({name:name.trim()});dialog('')}}>
        <h2>Choose a name</h2><input aria-label="Name" autoFocus maxLength={24} value={name} onChange={e=>rename(e.target.value)}/><button className="lt-choice">Save</button>
      </form>}
+     {modal==='erase'&&<>
+       <h2>Remove {erase.filter(e=>!e.after).length} lots?</h2>
+       <p>{erase.filter(e=>e.after).length>0?'Residents will move to remaining homes where available. ':''}Undo brings everything back.</p>
+       <button className="lt-choice lt-Delete" onClick={()=>{if(session.current?.commit(erase))sound(320);dialog('')}}><Icon name="Delete"/>Remove selected</button>
+       <button className="lt-choice" onClick={()=>dialog('')}>Cancel</button>
+     </>}
      {modal==='remove'&&<><h2>Remove {town?.name||town?.kind}?</h2><p>You can undo this change.</p><button className="lt-choice" onClick={()=>{const updates:Record<string,Person|null>={[lot]:null}
        for(const p of household)updates[p.id]={...p,home:freeHome(lot)}
        if(change(updates))done();dialog('')}}>Remove</button></>}
@@ -519,6 +550,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
        <p>Drag to explore. Pinch to zoom or twist with two fingers to turn.</p>
        <p><Icon name="Build"/> Choose a building and tap an empty spot. Everything is free!</p>
        <p><Icon name="Streets"/> Drag a street across empty squares. Cross the river to make a bridge.</p>
+       <p><Icon name="Crosswalk"/> In Streets, drag to add or remove crossings, paint land or water, or erase several lots. Use two fingers to move the map.</p>
        <p><Icon name="Paint"/> Tap a building to paint it, furnish it or lock it. Tap Done to go back.</p>
        <p><Icon name="Levels"/> Inside a building, tap +2 or +3 for another floor. Tap +B for a basement.</p>
        <p><Icon name="People"/> Double tap a neighbor to dress them. Tap once, then tap a place to send them there.</p>

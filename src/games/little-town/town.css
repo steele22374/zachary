@@ -113,3 +113,15 @@
 .lt-drawer>.lt-Exit{border-radius:15px;padding:8px 6px;flex-direction:column;min-width:62px;font-size:14px}
 .lt .lt-release .lt-btn{width:auto;height:auto;border-radius:16px;background:#ffe07e;padding:9px 12px;font-size:14px}
 .lt-places button{min-height:112px}
+.lt-content[data-panel=Streets] .lt-row .lt-btn{font-size:13px;min-width:55px;padding:4px 6px}
+.lt-content[data-panel=Streets] .lt-row{gap:4px}
+.lt-content[data-panel=Streets] .lt-row .lt-btn[data-on=true]{background:#096c5e;color:white}
+.lt-content[data-panel=Streets] .lt-row .lt-Delete[data-on=true]{background:#bc263f}
+.lt-mask[data-erase=true]{place-items:end center;background:#16314919;backdrop-filter:none}
+.lt-mask[data-erase=true] section{padding:12px 18px;margin-bottom:6px}
+.lt-mask[data-erase=true] h2{font-size:24px;margin:0 0 4px}
+.lt-mask[data-erase=true] p{margin:6px 0}
+@media(max-width:540px){
+ .lt-content[data-panel=Streets] .lt-row:last-child{display:grid;grid-template-columns:1.31fr 1.18fr 1fr 1fr 1fr;align-items:stretch;gap:3px}
+ .lt-content[data-panel=Streets] .lt-row .lt-btn{white-space:normal;min-width:0;font-size:clamp(10px,3vw,13px);line-height:1.04;padding:4px 1px;gap:3px}
+}
