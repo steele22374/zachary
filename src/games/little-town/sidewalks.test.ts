@@ -22,11 +22,11 @@ test('opposite sidewalks detour to a painted crossing and respect moving it',()=
  }
 })
 
-test('starter town residents and pets stay on painted crossings, and cars yield',()=>{
+test('starter town residents and pets stay on painted crossings, and bikes yield',()=>{
  const scene=new Scene(),life=createLife(scene),w=seed()
  life.sync(w)
- const cars=scene.children.filter(o=>o.getObjectByName('car'))
- assert.ok(cars.length)
+ const bikes=scene.children.filter(o=>o.getObjectByName('cyclist'))
+ assert.ok(bikes.length)
  let crossingsSeen=0
  for(let t=0;t<daySeconds;t+=.125){
    life.update(t,t*24/daySeconds)
@@ -40,7 +40,7 @@ test('starter town residents and pets stay on painted crossings, and cars yield'
      if(!asphalt)continue
      const {arms,middle,vertical}=crossings(links,n,w.tiles[n].crossing)
      assert.ok((arms&&Math.abs(Math.max(dx,dz)-.425)<.07)||(middle&&(vertical?dz:dx)<.12),'Unmarked crossing at '+x+', '+z)
-     for(const car of cars)assert.ok(car.position.distanceTo(o.position)>.235,'Car on crossing at '+t)
+     for(const bike of bikes)assert.ok(bike.position.distanceTo(o.position)>.235,'Bike on crossing at '+t)
      crossingsSeen++
    }
  }

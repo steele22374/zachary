@@ -1,7 +1,8 @@
+import {loadBike,starter,cyclist,extras} from './bike.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene} from 'three'
-import {createLife} from './life.ts'
+import {createLife,releaseSeconds,personModel} from './life.ts'
 import {daySeconds,key,makeTile,newPerson,seed} from './town.ts'
 
 test('residents agree across devices and keep their location through wardrobe changes',()=>{
@@ -176,7 +177,48 @@ test('control waits for the player, leaves the building and releases back to the
  update(565)
  assert.equal(person().userData.inside,w.people.p0.home)
  life.control(null)
+ update(567)
+ assert.equal(person().userData.inside,w.people.p0.home)
+ assert.equal(person().userData.released,true)
  update(daySeconds)
  assert.equal(person().userData.activity,'Sweet dreams')
  life.dispose()
+})
+
+test('release holds the neighbor and pet in place then walks away from that curb',()=>{
+ const life=createLife(new Scene()),w=seed()
+ w.people={p0:w.people.p0}
+ life.sync(w)
+ const update=(t:number)=>life.update(t,t/30)
+ update(0)
+ life.control('p0')
+ update(1)
+ assert.ok(life.send('p0',key(12,11)))
+ update(40)
+ life.leave()
+ update(41)
+ const actor=life.people.get('p0')!,pet=life.buddy('p0')!
+ const start=actor.position.clone(),tail=pet.position.clone()
+ life.control(null)
+ update(41+releaseSeconds-.01)
+ assert.ok(actor.visible&&pet.visible)
+ assert.ok(actor.position.equals(start)&&pet.position.equals(tail))
+ update(41+releaseSeconds+.05)
+ assert.ok(actor.position.distanceTo(start)<.12)
+ update(41+releaseSeconds+1)
+ assert.ok(actor.position.distanceTo(start)>.3)
+ life.dispose()
+})
+
+test('bike decorations survive saving and pedals move with distance',()=>{
+ assert.deepEqual(loadBike('broken'),starter)
+ for(const extra of extras){
+   const paint={...starter,riding:true,extra,frame:'#ff4567'}
+   assert.deepEqual(loadBike(JSON.stringify(paint)),paint)
+   const child=personModel(newPerson(1,0)),bike=cyclist(child,paint)
+   const leg=child.getObjectByName('leg1')!
+   const start=leg.rotation.x
+   bike.pedal(.3)
+   assert.notEqual(leg.rotation.x,start)
+ }
 })

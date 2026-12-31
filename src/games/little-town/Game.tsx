@@ -1,3 +1,4 @@
+import {starter,extras,loadBike,type Bike} from './bike'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {chime,note} from '../../shared/audio'
 import type {GameControls} from '../../shared/types'
@@ -12,7 +13,7 @@ import {games,loadPocket,menus,pocket,type Pocket} from './role'
 import './town.css'
 
 const nav=['Build','Streets','Parks','People','Sky'] as const
-type Panel=typeof nav[number]|'Look'|'Lot'|'Paint'|'Room'|'Dress'|'Follow'|'Direct'|'Move'|'Play'|'Visit'
+type Panel=typeof nav[number]|'Look'|'Lot'|'Paint'|'Room'|'Dress'|'Follow'|'Direct'|'Move'|'Play'|'Visit'|'Bike'
 const styles=['Gable','Flat','Storybook','Modern'],trims=['Plain','Flowers','Fence','Lanterns','Vines','Balloons']
 const wear={
  hairStyle:['Crop','Bob','Buns','Spikes','Curls','Ponytail'],hatStyle:['None','Cap','Beret','Crown','Bunny','Beanie'],
@@ -112,7 +113,9 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  const room=town&&roomAt(town,floor)
  const placed=room?.items[slot]
  const self=session.current?.actor,locked=town?.locked&&town.owner!==self
- const personal=panel==='Dress'||panel==='Follow'||panel==='Direct'
+ const [bike,setBike]=useState(starter)
+ const [partBike,paintBike]=useState<'frame'|'rims'|'extra'>('frame')
+ const personal=panel==='Bike'||panel==='Dress'||panel==='Follow'||panel==='Direct'
  const build=panel==='Build'||panel==='Parks'||panel==='Streets'
  const profile='lt-role-v1-'+scope+'-'+self
  const playing=panel==='Play'||panel==='Visit'
@@ -174,11 +177,18 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    message(world.people[id].name+' → '+(world.tiles[n].name||world.tiles[n].kind))
    return true
  }
+ function customize(edit:Partial<Bike>){
+   const next={...bike,...edit}
+   setBike(next)
+   try{localStorage.setItem(profile+'-'+hero+'-bike',JSON.stringify(next))}catch{message('Bike not saved')}
+ }
  function start(id:string){
    if(!world.people[id])return
+   setBike(starter)
    let saved=null
    try{
      localStorage.setItem(profile,id)
+     setBike(loadBike(localStorage.getItem(profile+'-'+id+'-bike')))
      saved=localStorage.getItem(profile+'-'+id)
    }catch{message('Playing without saving')}
    pack(loadPocket(saved))
@@ -188,7 +198,9 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  function release(){
    try{localStorage.removeItem(profile)}catch{message('Device storage unavailable')}
    engine.current?.control(null)
-   setHero('');say('');open('Look');engine.current?.zoom(.4)
+   setHero('');say('')
+   if(panel==='Visit'&&town&&!locked){panelTo('Room');setSlot(-1);setWall('add');furnish(null)}
+   else{open('Look');engine.current?.zoom(.72)}
  }
  function leave(){
    engine.current?.leave()
@@ -292,14 +304,16 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    if((['Lot','Room','Paint','Move'].includes(panel)&&!world.tiles[lot])||(personal&&!world.people[who])){panelTo('Look');return}
    const room=panel==='Room'||panel==='Visit'
    r.preview(null);r.drawRoad(panel==='Streets',tool==='Erase')
-   r.view(room?'room':panel==='Dress'?'closet':'town',room?lot:-1,panel==='Dress'?who:undefined,room?floor:1)
+   const closet=panel==='Dress'||panel==='Bike'
+   r.bike(bike,panel==='Bike')
+   r.view(room?'room':closet?'closet':'town',room?lot:-1,closet?who:undefined,room?floor:1)
    r.follow(panel==='Follow'||panel==='Play'?who:null)
    r.highlight(panel==='Direct'||panel==='Play'?who:null)
    const inspect=panel==='Lot'||panel==='Paint'
    r.select(room?slot<0?null:slot:inspect?lot:null)
    if(inspect)r.focus(lot)
    if(panel==='Move'||panel==='Parks'||panel==='Build')r.preview(panel==='Move'?world.tiles[lot]:makeTile(kind))
- },[panel,kind,lot,slot,who,floor,loaded,!!town,!!person,tool])
+ },[panel,kind,lot,slot,who,floor,loaded,!!town,!!person,tool,bike])
  useEffect(()=>{
    if(!loaded||restored.current||!self)return
    restored.current=true
@@ -328,7 +342,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  },[modal,erase])
  useEffect(()=>{engine.current?.climate(hour,sky,season)},[hour,sky,season])
  function done(){
-   if(hero&&panel==='Dress'){open('Play');return}
+   if(hero&&(panel==='Dress'||panel==='Bike')){open('Play');return}
    if(panel==='Visit'){leave();return}
    if(panel==='Play'){release();return}
    if(panel==='Room'||panel==='Paint'||panel==='Move')open('Lot')
@@ -357,6 +371,16 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    return <Swatches value={String(person[wearing])} pick={v=>dress({[wearing]:v})}/>
  }
  function controls(){
+   if(panel==='Bike')return <>
+     <Row>
+       <Button icon="Bike" label="Ride" active={bike.riding} act={()=>{customize({riding:true});open('Play')}}/>
+       <Button icon="Shoe" label="Walk" active={!bike.riding} act={()=>{customize({riding:false});open('Play')}}/>
+       <Button icon="Paint" label="Frame" active={partBike==='frame'} act={()=>paintBike('frame')}/>
+       <Button icon="Rotate" label="Rims" active={partBike==='rims'} act={()=>paintBike('rims')}/>
+       <Button icon="Extras" active={partBike==='extra'} act={()=>paintBike('extra')}/>
+     </Row>
+     {partBike==='extra'?<Row>{extras.map(extra=><Button key={extra} icon={extra==='Flowers'?'Flower':extra==='Plain'?'Close':extra} label={extra} active={bike.extra===extra} act={()=>customize({extra})}/>)}</Row>:<Swatches value={bike[partBike]} pick={c=>customize({[partBike]:c})}/>}
+   </>
    if(playing&&person){
      const job=town&&games[town.kind as keyof typeof games]
      return <>
@@ -369,6 +393,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
          <Button icon={job?.[1]||'Book'} label={job?.[0]||'Math class'} act={()=>dialog('play')}/>
          <Button icon="Bag" label="My bag" act={()=>dialog('bag')}/>
        </>:<>
+         <Button icon="Bike" active={bike.riding} act={()=>open('Bike')}/>
          <Button icon="Streets" label="Go to" act={()=>dialog('places')}/>
          <Button icon="Home" act={()=>{
            if(world.tiles[person.home]&&houses(world.tiles[person.home]))travel(person.home)
@@ -466,7 +491,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
     <canvas ref={canvas} aria-label="Little Town. Drag to explore, pinch to zoom and tap to decorate."/>
     {failed?<div className="lt-wait">This town needs WebGL 2. Try reopening in Safari or Chrome.</div>:!loaded?<div className="lt-wait"><b>Opening {titles[scope]}…</b><button onClick={()=>choose('guest')}>Play on this device</button></div>:<>
      <aside className="lt-tools">
-      {!playing&&panel!=='Room'&&panel!=='Dress'&&<Button icon="Follow" small label="Town map" act={()=>dialog('map')}/>}
+      {!playing&&panel!=='Room'&&panel!=='Dress'&&panel!=='Bike'&&<Button icon="Follow" small label="Town map" act={()=>dialog('map')}/>}
       <Button icon="Plus" small label="Zoom in"  act={()=>engine.current?.zoom(1.4)}/>
       <Button icon="Minus" small label="Zoom out" act={()=>engine.current?.zoom(.72)}/>
       <Button icon="Rotate" small label="Turn camera" act={()=>engine.current?.rotate(1)}/>
@@ -565,7 +590,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
        <p><Icon name="Paint"/> Tap a building to paint it, furnish it or lock it. Tap Done to go back.</p>
        <p><Icon name="Levels"/> Inside a building, tap +2 or +3 for another floor. Tap +B for a basement.</p>
        <p><Icon name="People"/> Double tap a neighbor to dress them. Tap once, then tap a place to send them there.</p>
-       <p><Icon name="Control"/> Choose Take Control. Tap a building or Go to. Play inside for coins, shop and use your bag. Leave walks outside. Release goes back to building.</p>
+       <p><Icon name="Control"/> Choose Take Control. Use Bike to decorate your wheels and choose Ride or Walk. Tap a building or Go to. Play inside for coins, shop and use your bag. Leave walks outside. Release goes back to building.</p>
        <p><Icon name="Parks"/> While in control, tap a swing, slide or bench. Inside, tap a chair or sofa to sit, or a bed for a nap. Tap the floor to get up.</p>
        <p><Icon name="Home"/> Choose Home, then Inside. Tap Family to call someone home.</p>
        <p><Icon name="Sky"/> Choose Live for a 12-minute day. Weather and lighting are yours to change.</p>
