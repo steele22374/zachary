@@ -93,3 +93,35 @@ export function rest(body:T.Object3D,item:Tile['items'][string],origin:T.Vector3
   pose(body,sleep?0:.92,sleep?.36:.13)
   body.getObjectByName('head')!.rotation.z=.05*breath
 }
+
+// Pets share the seat or ride on the resident's lap. Use the same local
+// frame as the equipment so the pair stay together when a lot is rotated.
+export function playAlong(pet:T.Object3D,rider:T.Object3D,action:Ride,seconds:number){
+  const blend=smooth(seconds/.4)
+  const start=pet.position.clone()
+  pet.quaternion.copy(rider.quaternion)
+  if(action==='Bench'){
+    pet.scale.setScalar(1)
+    pet.position.set(-.198,.066,0)
+    pet.rotateY(.68+.34*Math.sin(seconds*2))
+    pet.rotateZ(.1*Math.sin(seconds*3))
+  }else{
+    const slide=action==='Slide'
+    const loop=seconds%5
+    const lap=slide?smooth((loop-1.35)/.85)*(1-smooth((loop-3.22)/.36)):1
+    const scale=rider.scale.x
+    pet.scale.setScalar(.76*scale)
+    pet.position.set(0,.159,.141)
+    if(slide){
+      // Ride piggyback up the ladder, then come around to the lap.
+      pet.position.z=.141*lap-.114*(1-lap)
+      pet.position.x=-.162*Math.sin(lap*Math.PI)
+      pet.position.y+=.074*(1-lap)
+    }
+    pet.position.multiplyScalar(scale)
+    pet.rotateY(.17*Math.sin(seconds*4))
+  }
+  pet.position.applyQuaternion(rider.quaternion).add(rider.position)
+  pet.position.lerp(start,1-blend)
+  pet.position.y+=Math.sin(Math.PI*blend)*.22
+}

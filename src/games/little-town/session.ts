@@ -96,10 +96,11 @@ export function connect(scope:Scope,h:Hooks){
    undo(redo=false){
      const source=redo?future:past,target=redo?past:future
      const changes=source.at(-1)
-     if(changes&&!redo&&changes.length===1&&changes[0].after===null){
-       const before=changes[0].before
+     if(changes&&!redo&&!changes.some(c=>c.after&&'owner' in c.after))for(const c of changes){
+       if(c.after!==null)continue
+       const before=c.before
        if(before&&'owner' in before&&before.owner&&before.owner!==actor)
-         changes[0]={...changes[0],before:{...before,owner:actor}}
+         c.before={...before,owner:actor}
      }
      if(changes&&post(redo?changes:inverse(changes))){source.pop();target.push(changes);return true}
      return false

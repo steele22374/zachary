@@ -5,11 +5,17 @@ export const kinds=[...buildings,...scenery] as const
 export const furniture=['Bed','Sofa','Table','Chair','Rug','Lamp','Plant','Books','TV','Desk','Bath','Kitchen','Toy','Piano','Wardrobe'] as const
 export type Kind=typeof kinds[number]
 export type Room={floor:string,inside:string,items:Record<string,{kind:typeof furniture[number],color:string,rotation:number}>}
-export type Tile=Room&{kind:Kind,wall:string,roof:string,door:string,trim:string,style:number,rotation:number,decor:number,name:string,owner:string,locked:boolean,levels?:Record<string,Room>}
+export type Tile=Room&{kind:Kind,wall:string,roof:string,door:string,trim:string,style:number,rotation:number,decor:number,name:string,owner:string,locked:boolean,crossing?:boolean,levels?:Record<string,Room>}
 export type Person={id:string,name:string,skin:string,hair:string,shirt:string,pants:string,shoes:string,hat:string,hairStyle:number,hatStyle:number,outfit:number,pet:number,face:number,job:string,hobby:string,home:number,personality:string}
-export type World={tiles:Record<string,Tile>,people:Record<string,Person>}
+export type Ground={kind:'Land'|'Water'}
+export type World={ground?:Record<string,Ground>,tiles:Record<string,Tile>,people:Record<string,Person>}
 export const key=(x:number,z:number)=>z*size+x
 export const water=(x:number,z:number)=>x===5+Math.round(Math.sin(z*.26))||z>=30
+export function wet(w:World,x:number,z:number){
+ if(x<0||x>=size||z<0||z>=size)return true
+ const value=w.ground?.['g'+key(x,z)]
+ return value?value.kind==='Water':water(x,z)
+}
 export const daySeconds=720
 
 export const palette=['#ff686e','#ff9056','#ffbe42','#ffe87e','#aad954','#3ab883','#55e5c6','#69d6ff','#4383dd','#5356ab','#9865d6','#e296fc','#fa88be','#ffc3c2','#fff6d8','#ffffff','#bbd5dc','#5c7798','#263453','#7f5043','#c3855a','#e7a86e','#f5c5a6','#945c43']
@@ -88,9 +94,9 @@ export function seed():World{
  return {tiles,people}
 }
 
-export type Change={key:string,before:Tile|Person|null,after:Tile|Person|null}
+export type Change={key:string,before:Tile|Person|Ground|null,after:Tile|Person|Ground|null}
 export const isPerson=(k:string)=>/^p\d+$/.test(k)
-export const read=(w:World,k:string):Tile|Person|null=>(isPerson(k)?w.people:w.tiles)[k]??null
+export const read=(w:World,k:string):Change['after']=>k.startsWith('g')?w.ground?.[k]??null:(isPerson(k)?w.people:w.tiles)[k]??null
 export const inverse=(changes:Change[])=>changes.map(({key,before,after})=>({key,before:after,after:before}))
 const int=(x:number,max:number)=>Number.isInteger(x)&&x>=0&&x<max
 const color=(x:string)=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)
@@ -119,7 +125,8 @@ function validTile(t:Tile){
    if(!Object.entries(extra).every(([k,r])=>['0','2','3'].includes(k)&&Object.keys(r).length===3&&validRoom(r)))return false
    if(extra[3]&&floorCount({...t,levels:undefined})<2&&!extra[2])return false
  }
- return Object.keys(t).length===(extra?15:14)&&kinds.includes(t.kind)&&[t.wall,t.roof,t.door,t.trim].every(color)&&int(t.style,4)&&int(t.rotation,4)&&int(t.decor,6)&&typeof t.locked==='boolean'&&label(t.name)&&typeof t.owner==='string'&&t.owner.length<=32&&validRoom(t)
+ if(t.crossing!==undefined&&(t.kind!=='Road'||typeof t.crossing!=='boolean'))return false
+ return Object.keys(t).length===(extra?15:14)+(t.crossing===undefined?0:1)&&kinds.includes(t.kind)&&[t.wall,t.roof,t.door,t.trim].every(color)&&int(t.style,4)&&int(t.rotation,4)&&int(t.decor,6)&&typeof t.locked==='boolean'&&label(t.name)&&typeof t.owner==='string'&&t.owner.length<=32&&validRoom(t)
 }
 function validPerson(p:Person){
  return Object.keys(p).length===17&&[p.skin,p.hair,p.shirt,p.pants,p.shoes,p.hat].every(color)&&
@@ -129,11 +136,21 @@ function validPerson(p:Person){
 export function apply(w:World,changes:Change[],actor:string):World{
  if(!Array.isArray(changes)||!changes.length||changes.length>128)throw Error('Choose a shorter route')
  const tiles={...w.tiles},people={...w.people}
+ let ground=w.ground
  for(const {key:k,before,after} of changes){
-   if(typeof k!=='string'||!/^(p)?(0|[1-9]\d{0,3})$/.test(k))throw Error('Invalid address')
-   const old=read({tiles,people},k)
+   if(typeof k!=='string'||!/^[pg]?(0|[1-9]\d{0,3})$/.test(k))throw Error('Invalid address')
+   const old=read({tiles,people,ground},k)
    if(JSON.stringify(old)!==JSON.stringify(before))throw Error('That spot has changed. Try again!')
-   if(isPerson(k)){
+   if(k.startsWith('g')){
+     const n=+k.slice(1)
+     if(!int(n,1024)||tiles[n])throw Error('Paint empty ground only')
+     if(!ground||ground===w.ground)ground={...ground}
+     if(after===null)delete ground[k]
+     else{
+       if(!('kind' in after)||Object.keys(after).length!==1||!['Land','Water'].includes(after.kind))throw Error('Invalid terrain')
+       ground[k]=after as Ground
+     }
+   }else if(isPerson(k)){
      if(!int(+k.slice(1),60))throw Error('Town is full')
      if(after===null){delete people[k];continue}
      if(!('id' in after)||after.id!==k||!validPerson(after))throw Error('Check your resident')
@@ -143,16 +160,16 @@ export function apply(w:World,changes:Change[],actor:string):World{
      if(!int(n,1024))throw Error('Outside town')
      if(t?.locked&&t.owner!==actor)throw Error('Protected by its builder')
      if(after===null){delete tiles[k];continue}
-     if(!('kind' in after)||!validTile(after))throw Error('Check your building')
+     if(!('owner' in after)||!validTile(after))throw Error('Check your building')
      if(t&&t.owner!==actor&&(after.owner!==t.owner||after.locked)&&!(t.owner===''&&after.owner===actor&&after.locked))throw Error('Only the builder can lock it')
      if(t?.owner===actor&&after.owner!==actor&&after.owner!=='')throw Error('Builder mismatch')
      if(!t&&after.owner!==actor&&after.owner!==''){
        const moved=changes.some(c=>c.after===null&&JSON.stringify(c.before)===JSON.stringify(after))
        if(!moved)throw Error('Builder mismatch')
      }
-     if(water(n%32,Math.floor(n/32))!==['Bridge','Sailboat'].includes(after.kind))throw Error('Try a bridge or boat on water')
+     if(wet({tiles,people,ground},n%32,Math.floor(n/32))!==['Bridge','Sailboat'].includes(after.kind))throw Error('Try a bridge or boat on water')
      tiles[k]=after
    }
  }
- return {tiles,people}
+ return ground&&Object.keys(ground).length?{tiles,people,ground}:{tiles,people}
 }

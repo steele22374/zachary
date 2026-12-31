@@ -1,9 +1,9 @@
-import {equipment,pose,rest,ride,swingAngle,type Ride,type Action} from './play'
+import {equipment,playAlong,pose,rest,ride,swingAngle,type Ride,type Action} from './play'
 import {express} from './express'
 import * as T from 'three'
 import { model,roomModel,furnitureIcon } from './models'
 import { animal,createLife,personModel,headModel } from './life'
-import { newPerson,roomAt,makeTile,type Kind,daySeconds,key,size,water,type World,type Tile } from './town'
+import { newPerson,roomAt,makeTile,type Kind,daySeconds,key,size,wet,type World,type Tile } from './town'
 
 type Mode='town'|'room'|'closet'
 type Weather='sun'|'rain'|'snow'
@@ -89,7 +89,8 @@ function district(objects:T.Object3D[],paint:T.MeshLambertMaterial){
     remove(){root.removeFromParent();groups.forEach(g=>g.dispose())}}
 }
 
-function landscape(season:number,paint:T.MeshLambertMaterial){
+function landscape(season:number,paint:T.MeshLambertMaterial,w:World={tiles:{},people:{}}){
+  const water=(x:number,z:number)=>wet(w,x,z)
   const grass=palettes[season]||palettes[0]
   let seed=14
   const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -104,6 +105,7 @@ function landscape(season:number,paint:T.MeshLambertMaterial){
     return m
   }
   for(let z=0;z<size;z++)for(let x=0;x<size;x++){
+    seed=14+key(x,z)*193
     if(water(x,z))continue
     const sandy=z>=28
     const base=sandy?['#ffe2a1','#ffdda1','#ffde91']:grass.slice(0,3)
@@ -267,7 +269,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
       if(old?.stamp===stamp)continue
       old?.group.remove()
       const group=district(entries.map(({tile,n,links})=>{
-        const root=model(tile,links)
+        const root=model(tile,links,n)
         root.position.copy(center(n))
         if(!road(tile))root.rotation.y=tile.rotation*half
         root.traverse(o=>{
@@ -471,6 +473,12 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   function sync(w:World){
     if(outdoor&&w.tiles[outdoor.n]?.kind!==world.tiles[outdoor.n]?.kind)stop()
     if(resting&&furnishings(w)[resting.n]?.kind!==furnishings()[resting.n]?.kind)stop()
+    if(w.ground!==world.ground){
+      terrain.remove()
+      terrain=landscape(season,paint,w)
+      scene.add(terrain.root)
+      shadowDirty=true
+    }
     world=w
     updateGhost()
     syncDistricts()
@@ -575,7 +583,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     fixed=hour;weather=skyMode
     if(s!==season){
       season=s;terrain.remove()
-      terrain=landscape(s,paint)
+      terrain=landscape(s,paint,world)
       scene.add(terrain.root)
     }
   }
@@ -673,7 +681,14 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   function resetStroke(){
     path.clear();brush.count=0;last=-1
   }
-  function drawRoad(on:boolean){roadMode=on;updateGhost();if(!on)resetStroke()}
+  function previewErase(indices:number[]){
+    resetStroke()
+    for(const n of indices)addStep(n)
+    brush.computeBoundingSphere()
+  }
+  function drawRoad(on:boolean,erase=false){
+    brush.material.color.set(erase?'#ff565c':'#ffe169')
+    roadMode=on;updateGhost();if(!on)resetStroke()}
 
   type Point={x:number,y:number}
   const pointers=new Map<number,Point>()
@@ -842,6 +857,8 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
         elapsed=(now-outdoor.start)/1000
         ride(rider,world.tiles[n],kind,elapsed,center(n))
         rider.position.lerp(outdoor.from,1-T.MathUtils.smoothstep(elapsed,0,.36))
+        const pet=life.buddy(rider.userData.person)
+        if(pet)playAlong(pet,rider,kind,elapsed)
         rider.userData.activity=kind==='Swing'?'Swinging!':kind==='Slide'?'Wheee!':'Taking a break'
       }else if(outdoor?.start)stop()
       const chosen=highlighted&&life.people.get(highlighted)
@@ -911,7 +928,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     release(scene);release(stage)
     renderer.dispose()
   }
-  return {control,stop,useFurniture,leave:life.leave,walk,cheer,highlight,location,send,atHome,sync,focus,select,follow,zoom,rotate,view,preview,drawRoad,climate,cursor,dispose}
+  return {previewErase,control,stop,useFurniture,leave:life.leave,walk,cheer,highlight,location,send,atHome,sync,focus,select,follow,zoom,rotate,view,preview,drawRoad,climate,cursor,dispose}
 }
 
 // The catalogue is photographed with the actual pieces. Its single small

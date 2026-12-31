@@ -98,7 +98,7 @@ function lamp(g:G,x:number,z:number){
   part(g,cone,ink,x,.836,z,.22,.108,.22)
   ball(g,lemon,x,.899,z,.046)
 }
-function road(g:G,links:number){
+function road(g:G,links:number,n:number,crossing?:boolean){
   const gray='#646f88'
   box(g,'#e4dcd1',0,.009,0,.999,.018,.999)
   box(g,gray,0,.019,0,.69,.005,.69)
@@ -110,11 +110,17 @@ function road(g:G,links:number){
       box(arm,milk,0,.022,-.405,.025,.003,.154)
     }else box(arm,'#fff1db',0,.029,-.35,.69,.022,.037)
   }
-  if(links===5||links===10)box(g,milk,0,.022,0,.025,.003,.28).rotation.y=links===5?0:quarter
-  if([7,11,13,14,15].includes(links)){
-    const strip=group(g)
-    if(!(links&1))strip.rotation.y=Math.PI
-    for(let i=-2;i<=2;i++)box(strip,milk,i*.12,.023,-.28,.068,.004,.105)
+  const junction=[7,11,13,14,15].includes(links)
+  const northSouth=!!(links&5)
+  const marked=crossing??(junction||((links===5||links===10)&&(northSouth?Math.floor(n/32):n%32)%6===0))
+  if(!marked&&(links===5||links===10))box(g,milk,0,.022,0,.025,.003,.28).rotation.y=links===5?0:quarter
+  if(marked){
+    const directions=junction?[0,1,2,3].filter(i=>links&(1<<i)):[northSouth?0:1]
+    for(const i of directions){
+      const strip=group(g)
+      strip.rotation.y=-i*quarter
+      for(let j=-2;j<=2;j++)box(strip,milk,j*.118,.025,junction?-.292:0,.074,.005,junction?.101:.237)
+    }
   }
 }
 function windowPane(g:G,x:number,y:number,z:number,c:string,w=.154,h=.172){
@@ -513,7 +519,7 @@ function path(g:G,t:Tile,links:number){
     box(g,'#fff2d1',0,.028,0,.309,.013,.257,true)
   }
 }
-export function model(t:Tile,links:number):G{
+export function model(t:Tile,links:number,n=-1):G{
   const g=new T.Group()
   const {kind,wall,roof,trim,door}=t
   // A windowed podium raises landmarks without stretching their silhouette.
@@ -549,7 +555,7 @@ export function model(t:Tile,links:number):G{
       box(g,trim,.18,.6,0,.15,.4,.14)
       box(g,door,.18,.825,0,.39,.064,.077)
       break
-    case 'Road':road(g,links);break
+    case 'Road':road(g,links,n,t.crossing);break
     case 'Path':case 'Bridge':path(g,t,links);break
     case 'Castle':case 'Lighthouse':case 'Windmill':tower(g,t);decorate(g,t);break
     case 'Ferris Wheel':case 'Carousel':ride(g,t);break

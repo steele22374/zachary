@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {buildings,size,water,daySeconds,type Person,type World,type Kind} from './town.ts'
+import {buildings,size,wet,daySeconds,type Person,type World,type Kind} from './town.ts'
 
 const pi = Math.PI
 const ink='#352943', milk='#fff6da', blush='#ff7e80', gold='#ffba39'
@@ -279,7 +279,7 @@ function cityMap(world:World){
   let walks=streets.concat(lots.filter(n=>tiles[n].kind==='Path'))
   // An empty town is still a place to walk. Once roads exist, people use them.
   if(!walks.length)walks=Array.from({length:size*size},(_,i)=>i)
-    .filter(n=>!tiles[n]&&!water(X(n),Z(n)))
+    .filter(n=>!tiles[n]&&!wet(world,X(n),Z(n)))
   const paths=network(walks),drives=network(streets)
   const nearest=(n:number,choices:number[])=>choices.reduce((a,b)=>dist(n,b)<dist(n,a)?b:a,choices[0]??n)
   return {lots,walks,streets,paths,drives,nearest,tiles}
@@ -546,7 +546,7 @@ export function createLife(scene:T.Scene){
     people.delete(a.p.id)
   }
   function sync(world:World){
-    const layout=JSON.stringify(Object.entries(world.tiles).map(([n,t])=>[n,t.kind,t.name]))
+    const layout=JSON.stringify([world.ground,Object.entries(world.tiles).map(([n,t])=>[n,t.kind,t.name])])
     const replan=previousLayout!==layout
     if(replan){
       for(const [id,trip] of trips){
@@ -691,6 +691,7 @@ export function createLife(scene:T.Scene){
         arms[i].rotation.z=wave&&i?2.25+.3*Math.sin(t*14):dance?side*(1+.4*bounce):0
       }
       if(buddy){
+        buddy.rotation.set(0,0,0);buddy.scale.setScalar(1)
         const end=visit.route.length-1
         const trail=at(visit.route,step-.29,lane,city,a.stops)
         if(step<.29||end-step<.4){
@@ -727,5 +728,5 @@ export function createLife(scene:T.Scene){
     thoughts.forEach(mat=>{mat.map?.dispose();mat.dispose()})
     thoughts.clear();meetings.clear();residents=[];cars=[];previousLayout=''
   }
-  return {sync,update,people,send,control,leave,dispose}
+  return {sync,update,people,send,control,leave,dispose,buddy:(id:string)=>actors.get(id)?.buddy}
 }
