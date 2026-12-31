@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {sidewalks,along,type Walk} from './sidewalks.ts'
 import {buildings,size,wet,daySeconds,type Person,type World,type Kind} from './town.ts'
 
 const pi = Math.PI
@@ -282,7 +283,7 @@ function cityMap(world:World){
     .filter(n=>!tiles[n]&&!wet(world,X(n),Z(n)))
   const paths=network(walks),drives=network(streets)
   const nearest=(n:number,choices:number[])=>choices.reduce((a,b)=>dist(n,b)<dist(n,a)?b:a,choices[0]??n)
-  return {lots,walks,streets,paths,drives,nearest,tiles}
+  return {lots,walks,streets,paths,drives,nearest,tiles,walk:sidewalks(world,walks)}
 }
 type City=ReturnType<typeof cityMap>
 const jobs:Record<string,Kind>={
@@ -372,13 +373,13 @@ function currentVisit(plan:Plan,hour:number,seed:number){
   const elapsed=(local-visit.time+24)%24*daySeconds/24
   const walking=elapsed<visit.walkTime
   const step=walking?(visit.route.length-1)*elapsed/visit.walkTime:visit.route.length-1
-  return {visit,walking,step}
+  return {visit,walking,step,progress:walking?elapsed/visit.walkTime:1}
 }
 
 // Offset lanes in both straight runs and at corners. Blend the corner
 // offsets into the next segment rather than snapping sideways at a bend.
 type Stops=Map<number,{x:number,z:number}>
-function at(route:number[],step:number,lane:number,city:City,stops?:Stops){
+function carPosition(route:number[],step:number,lane:number,city:City){
   const end=route.length-1
   const i=Math.min(Math.max(0,Math.floor(step)),Math.max(0,end-1))
   const f=Math.max(0,Math.min(1,step-i))
@@ -388,9 +389,8 @@ function at(route:number[],step:number,lane:number,city:City,stops?:Stops){
     const kind=city.tiles[n]?.kind
     const terminal=j===0||j===end
     const shift=kind==='Path'||!kind||terminal?0:kind==='Bridge'?lane*.78:lane
-    const offset=terminal?stops?.get(n):undefined
-    return {x:X(n)+(offset?.x??Math.sign(Z(next)-Z(prev))*shift),
-      z:Z(n)+(offset?.z??-Math.sign(X(next)-X(prev))*shift),y:kind==='Bridge'?.1:kind?.025:.004}
+    return {x:X(n)+(Math.sign(Z(next)-Z(prev))*shift),
+      z:Z(n)+(-Math.sign(X(next)-X(prev))*shift),y:kind==='Bridge'?.1:kind?.025:.004}
   }
   const a=knot(i),b=end?knot(i+1):a
   return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,y:a.y+(b.y-a.y)*f,
@@ -447,7 +447,7 @@ function resident(p:Person,city:City){
   if(buddy)buddy.userData.person=p.id
   const seed=hash(p.id)
   const limb=(name:string)=>model.getObjectByName(name)!
-  return {model,buddy,p,seed,stops:new Map() as Stops,petStops:new Map() as Stops,signature:JSON.stringify(p),plan:schedule(city,p,seed),
+  return {model,buddy,p,seed,walks:new WeakMap<Plan[number],Walk>(),stops:new Map() as Stops,petStops:new Map() as Stops,signature:JSON.stringify(p),plan:schedule(city,p,seed),
     head:limb('head'),arms:[limb('arm-1'),limb('arm1')],legs:[limb('leg-1'),limb('leg1')],
     bubble:null as T.Sprite|null}
 }
@@ -461,6 +461,7 @@ type Trip={
 function assignStops(city:City,actors:Map<string,Actor>,trips:Map<string,Trip>){
   const guests=new Map<number,Actor[]>()
   for(const a of actors.values()){
+    a.walks=new WeakMap()
     a.stops.clear()
     a.petStops.clear()
     const stops=new Set(a.plan.map(v=>v.spot))
@@ -482,10 +483,14 @@ function assignStops(city:City,actors:Map<string,Actor>,trips:Map<string,Trip>){
     list.sort((a,b)=>a.seed-b.seed).forEach((a,i)=>{
       // Stand in single file along the curb. At crossings only the four
       // corners are pavement, so continue onto the adjoining sidewalk.
-      const offset=side*(i%2?1:-1)
+      const trip=trips.get(a.p.id)
+      const goal=trip&&!trip.returning&&trip.visit.spot===n?trip.destination:a.p.home
+      const toward=vertical?X(goal)-X(n):Z(goal)-Z(n)
+      const offset=side*(dist(goal,n)===1&&toward?Math.sign(toward):i%2?1:-1)
       const count=Math.ceil((list.length-i%2)/2)
       const drift=(Math.floor(i/2)-(count-1)*.5)*Math.min(.48,.68/count)
-      const direction=south&&(!north||i%4<2)?1:-1
+      const direction=junction&&dist(goal,n)===1&&Z(goal)!==Z(n)
+        ?Math.sign(Z(goal)-Z(n)):south&&(!north||i%4<2)?1:-1
       const along=junction?direction*side:drift
       const companion=junction?direction*.66:along+(along>0?-.24:.24)
       const place=(d:number)=>vertical?{x:offset,z:d}:{x:d,z:offset}
@@ -507,7 +512,7 @@ function traffic(city:City){
     if(visits.length<4)continue
     const end=visits[visits.length-1]
     const route=drives.path(start,end)
-    cars.push({route,model:car(paints[i]),speed:1.18+i*.07})
+    cars.push({route,model:car(paints[i]),delay:0,speed:1.18+i*.07})
   }
   return cars
 }
@@ -546,7 +551,7 @@ export function createLife(scene:T.Scene){
     people.delete(a.p.id)
   }
   function sync(world:World){
-    const layout=JSON.stringify([world.ground,Object.entries(world.tiles).map(([n,t])=>[n,t.kind,t.name])])
+    const layout=JSON.stringify([world.ground,Object.entries(world.tiles).map(([n,t])=>[n,t.kind,t.name,t.crossing])])
     const replan=previousLayout!==layout
     if(replan){
       for(const [id,trip] of trips){
@@ -612,6 +617,13 @@ export function createLife(scene:T.Scene){
     const visit:Plan[number]={route,spot,time:0,action,icon:'heart',walkTime:Math.max(.35,(route.length-1)/(player===id?2.7:1.55))}
     trips.set(id,{destination,visit,start:clock,origin:a.model.position.clone(),returning:false})
     assignStops(city,actors,trips)
+    // A nearby door may require a long walk to the next marked crossing.
+    const stop=a.stops.get(spot)!
+    const path=city.walk(start,spot,a.model.position.clone(),{
+      x:X(spot)+stop.x,z:Z(spot)+stop.z,y:city.tiles[spot]?.kind==='Bridge'?.1:.025
+    })
+    visit.walkTime=Math.max(.35,path.length/(player===id?2.7:1.55))
+    a.walks.set(visit,path)
     return true
   }
   function journey(a:Actor,hour:number){
@@ -643,23 +655,17 @@ export function createLife(scene:T.Scene){
     }
     const visit=trip.visit
     const progress=Math.min(1,(clock-trip.start)/visit.walkTime)
-    return {visit,walking:progress<1,step:progress*(visit.route.length-1)}
+    return {visit,progress,walking:progress<1,step:progress*(visit.route.length-1)}
   }
   function update(seconds:number,hour:number,following:string|null=null){
+    const dt=Math.min(.25,Math.max(0,seconds-clock))
     clock=seconds
-    for(const {route,model,speed} of cars){
-      const length=route.length-1
-      const phase=(seconds*speed)%(length*2)
-      const back=phase>length
-      const point=at(route,back?length*2-phase:phase,back?-.155:.155,city)
-      model.position.set(point.x,point.y,point.z)
-      model.rotation.y=point.yaw+(back?pi:0)
-    }
+    const reserved=new Map<number,number>()
     meetings.clear()
     for(const a of residents){
       const {model,buddy,seed,head,arms,legs}=a
       const t=seconds+seed%257
-      const {visit,walking,step}=journey(a,hour)
+      const {visit,walking,progress}=journey(a,hour)
       const trip=trips.get(a.p.id)
       const directed=trip&&!trip.returning
       const door=directed?trip.destination:a.p.home
@@ -670,15 +676,41 @@ export function createLife(scene:T.Scene){
       model.visible=!inside||following===a.p.id||player===a.p.id
       if(buddy)buddy.visible=model.visible
       const sleep=!walking&&visit.icon==='moon'
-      const lane=(seed%2?.398:-.398)
-      const spot=at(visit.route,step,lane,city,a.stops)
+      let walk=a.walks.get(visit)
+      if(!walk){
+        const first=visit.route[0],last=visit.spot
+        const landing=(n:number)=>{
+          const offset=a.stops.get(n)
+          return {x:X(n)+(offset?.x??0),z:Z(n)+(offset?.z??0),y:city.tiles[n]?.kind==='Bridge'?.1:.025}
+        }
+        const to=landing(last)
+        const from=trip&&visit.action!=='Ready'?trip.origin:landing(first)
+        walk=city.walk(first,last,from,to)
+        a.walks.set(visit,walk)
+      }
+      const traveled=progress*walk.length
+      const spot=along(walk,traveled)
+      // Reserve the whole crossing before stepping off the curb. Keep it
+      // reserved until the pet has made it to the far sidewalk too.
+      if(walking&&cars.length){
+        const lookAhead=traveled+walk.length/visit.walkTime*1.2
+        for(let i=1;i<walk.points.length&&walk.distances[i-1]<=lookAhead;i++){
+          if(walk.distances[i]<traveled-(buddy?.25:0))continue
+          const p:Walk['points'][number]=walk.points[i-1],q:Walk['points'][number]=walk.points[i]
+          const x=(p.x+q.x)/2,z=(p.z+q.z)/2
+          const n=Math.round(z)*size+Math.round(x)
+          if(city.tiles[n]?.kind!=='Road')continue
+          const dx=Math.abs(x-Math.round(x)),dz=Math.abs(z-Math.round(z))
+          if(dx<.345&&dz<.345||dx<.345&&city.walks.includes(n+Math.sign(z-Math.round(z))*size)||
+            dz<.345&&city.walks.includes(n+Math.sign(x-Math.round(x))))reserved.set(n,Math.max(dx,dz)>.36?.72:.34)
+        }
+      }
       const bounce=Math.sin(t*13)
       const wave=!sleep&&!walking&&t%7<(a.p.personality==='Shy'?.4:1.8)
       const dance=!walking&&!sleep&&(visit.icon==='notes'||a.p.personality==='Silly')
       const seeking=visit.icon==='treat'?'Hungry · '+visit.action.replace(/^Eating(?: · | at )/,''):visit.icon==='moon'?'Sleepy · Going home':'Walking · '+visit.action
       model.userData.activity=player===a.p.id&&!walking&&(visit.action==='Ready'||outside)?'Tap a place to go':directed?(walking?(visit.action==='home'?'Going home':'Going to '+visit.action):'At '+visit.action):walking?seeking:visit.action
       model.position.set(spot.x,spot.y+(walking?.026*Math.abs(bounce):dance?.055*Math.abs(bounce):0),spot.z)
-      if(trip&&walking)model.position.lerp(trip.origin,Math.max(0,1-(clock-trip.start)/.35))
       model.rotation.y=walking?spot.yaw:sleep?.55:.62+.44*Math.sin(t*1.33)
       head.rotation.x=sleep?.37+.055*Math.sin(t*1.5):-.09+.05*Math.cos(t*3)
       head.rotation.z=.075*Math.sin(t*2.2)
@@ -692,15 +724,17 @@ export function createLife(scene:T.Scene){
       }
       if(buddy){
         buddy.rotation.set(0,0,0);buddy.scale.setScalar(1)
-        const end=visit.route.length-1
-        const trail=at(visit.route,step-.29,lane,city,a.stops)
-        if(step<.29||end-step<.4){
-          const start=step<.29&&end>0
-          const rest=at(visit.route,start?0:end,lane,city,a.petStops)
-          const blend=start?1-step/.29:1-(end-step)/.4
-          trail.x+=(rest.x-trail.x)*blend
-          trail.z+=(rest.z-trail.z)*blend
-          trail.y+=(rest.y-trail.y)*blend
+        const left=walk.length-traveled
+        const trail=along(walk,traveled-Math.min(.24,left))
+        if(left<.12||traveled<.12){
+          const end=left<.12
+          const n=end?visit.spot:visit.route[0]
+          const rest=a.petStops.get(n)
+          if(rest){
+            const blend=1-(end?left:traveled)/.12
+            const dx=X(n)+rest.x-trail.x,dz=Z(n)+rest.z-trail.z
+            if(Math.hypot(dx,dz)<.65){trail.x+=dx*blend;trail.z+=dz*blend}
+          }
         }
         buddy.position.set(trail.x,trail.y+.019*Math.abs(Math.cos(t*15)),trail.z)
         buddy.rotation.y=walking?trail.yaw:model.rotation.y-.4
@@ -720,6 +754,32 @@ export function createLife(scene:T.Scene){
         bubble(a,'heart',t,true)
         bubble(b,'heart',t,false)
       }
+    }
+    for(const car of cars){
+      const {route,model,speed}=car
+      const length=route.length-1
+      function drive(time:number){
+        const phase=(time*speed)%(length*2)
+        const back=phase>length
+        const pos=carPosition(route,back?length*2-phase:phase,back?-.155:.155,city)
+        if(back)pos.yaw+=pi
+        return pos
+      }
+      let point=drive(seconds-car.delay)
+      if(reserved.size){
+        const ahead=drive(seconds-car.delay+.24)
+        let wait=false
+        for(const [n,clearance] of reserved){
+          const d=Math.hypot(point.x-X(n),point.z-Z(n))
+          if(d<clearance+.27&&d>clearance&&Math.hypot(ahead.x-X(n),ahead.z-Z(n))<d)wait=true
+        }
+        if(wait){
+          car.delay+=dt
+          point=drive(seconds-car.delay)
+        }
+      }
+      model.position.set(point.x,point.y,point.z)
+      model.rotation.y=point.yaw
     }
   }
   function dispose(){

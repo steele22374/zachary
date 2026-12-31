@@ -92,7 +92,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  const [world,setWorld]=useState(seed),[log,setLog]=useState<Log[]>([])
  const [status,setStatus]=useState('Connecting…'),[notice,tell]=useState(''),[activity,say]=useState('')
  const [panel,panelTo]=useState<Panel>('Look'),[lot,setLot]=useState(-1),[who,setWho]=useState('p0')
- const [modal,dialog]=useState<''|'town'|'map'|'erase'|'remove'|'household'|'moveIn'|'name'|'help'|'places'|'play'|'shop'|'bag'>(''),[name,rename]=useState('')
+ const [modal,dialog]=useState<''|'town'|'map'|'erase'|'remove'|'household'|'moveIn'|'name'|'help'|'places'|'rides'|'play'|'shop'|'bag'>(''),[name,rename]=useState('')
  const [part,paintPart]=useState<keyof typeof surfaces>('wall'),[wearing,dressPart]=useState<keyof typeof outfits>('shirt')
  const [tool,setTool]=useState<Brush|null>(null)
  const [erase,confirmErase]=useState<Change[]>([])
@@ -100,6 +100,7 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
  const [slot,setSlot]=useState(-1),[wall,setWall]=useState<'inside'|'floor'|'item'|'add'>('add')
  const [season,seasonTo]=useState(0),[hour,hourTo]=useState<number|null>(11),[sky,skyTo]=useState<'sun'|'rain'|'snow'>('sun')
  const [loaded,ready]=useState(false),[failed,fail]=useState(false)
+ const [playground,choosePlayground]=useState(-1)
  const [action,acting]=useState<{n:number,kind:Action}|null>(null)
  const [hero,setHero]=useState('')
  const [wallet,pack]=useState(pocket)
@@ -194,6 +195,9 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    setLot(-1);say('');open('Play')
  }
  function travel(n:number,ride?:Ride){
+   if(!ride&&world.tiles[n]?.kind==='Playground'){
+     choosePlayground(n);dialog('rides');return
+   }
    dialog('')
    if(!world.tiles[n])return message('Tap a road or a building')
    setSlot(-1)
@@ -494,6 +498,13 @@ function Play({scope,choose,muted,toggleSound}:GameControls&{scope:Scope,choose:
    {modal&&<div className="lt-mask" data-erase={modal==='erase'} onClick={()=>dialog('')}><section role="dialog" aria-modal="true" aria-label="Town options" onClick={e=>e.stopPropagation()}>
      <Button icon="Close" small act={()=>dialog('')}/>
      {(modal==='shop'||modal==='play'||modal==='bag')&&<Activities kind={town?.kind||'House'} page={modal} pocket={wallet} finish={finish}/>}
+     {modal==='rides'&&<>
+       <h2>Pick a ride</h2>
+       <div className="lt-places" style={{gridTemplateColumns:'1fr 1fr'}}>
+        <button onClick={()=>travel(playground,'Swing')}><Thumb kind="Swing"/>Swing</button>
+        <button onClick={()=>travel(playground,'Slide')}><Thumb kind="Playground"/>Slide</button>
+       </div>
+     </>}
      {modal==='places'&&<>
        <h2>Where to?</h2>
        <div className="lt-places">{Object.entries(world.tiles).filter(([,t])=>houses(t)||equipment(t.kind)).sort(([,a],[,b])=>Number(!!equipment(b.kind))-Number(!!equipment(a.kind))||a.kind.localeCompare(b.kind)).map(([n,t])=>

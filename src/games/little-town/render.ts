@@ -1,4 +1,4 @@
-import {equipment,playAlong,pose,rest,ride,swingAngle,type Ride,type Action} from './play'
+import {playgroundSwing,equipment,playAlong,pose,rest,ride,swingAngle,type Ride,type Action} from './play'
 import {express} from './express'
 import * as T from 'three'
 import { model,roomModel,furnitureIcon } from './models'
@@ -302,7 +302,7 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
   function location(id:string):number|null{return life.people.get(id)?.userData.inside??null}
   function atHome(id:string,n:number){return location(id)===n}
   let hero:string|null=null,walkTo=-1,cheerUntil=0
-  let outdoor:{n:number,kind:Ride,start:number,from:T.Vector3}|null=null
+  let outdoor:{n:number,kind:Ride,start:number,from:T.Vector3,transfer?:{from:T.Vector3,pet?:T.Vector3,scale:number,rotation:T.Quaternion}}|null=null
   let resting:{n:number,start:number,from:T.Vector3}|null=null
   function furnishings(w=world){
     const tile=w.tiles[room]
@@ -341,6 +341,14 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
     const kind=requested??equipment(world.tiles[n].kind)
     const actor=life.people.get(id)!
     const last=actor.position.clone()
+    if(outdoor?.start&&outdoor.n===n&&kind){
+      if(kind!==outdoor.kind){
+        outdoor={n,kind,start:0,from:outdoor.from,transfer:{
+          from:last,pet:life.buddy(id)?.position.clone(),scale:actor.scale.x,rotation:actor.quaternion.clone()
+        }}
+      }
+      return true
+    }
     if(outdoor?.start)actor.position.copy(outdoor.from)
     if(!life.send(id,n)){actor.position.copy(last);return false}
     stop()
@@ -850,15 +858,36 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
         const {n,kind}=outdoor
         if(!outdoor.start){
           outdoor.start=now
-          outdoor.from.copy(rider.position)
+          if(!outdoor.transfer)outdoor.from.copy(rider.position)
           hooks.action({n,kind})
-          if(following)goalSpan=kind==="Swing"&&world.tiles[n].kind==="Playground"?1.12:1.5
+          if(following){
+            goalSpan=kind==='Swing'&&world.tiles[n].kind==='Playground'?1.32:1.5
+            if(kind!=='Bench'){
+              const target=world.tiles[n].rotation*half+(kind==='Swing'?1.02:.56)
+              goalAngle=angle+Math.atan2(Math.sin(target-angle),Math.cos(target-angle))
+            }
+          }
         }
-        elapsed=(now-outdoor.start)/1000
+        const transfer=outdoor.transfer
+        const timeOnLot=(now-outdoor.start)/1000
+        const duration=transfer?.62:.36
+        const blend=T.MathUtils.smoothstep(timeOnLot,0,duration)
+        elapsed=Math.max(0,timeOnLot-duration)
         ride(rider,world.tiles[n],kind,elapsed,center(n))
-        rider.position.lerp(outdoor.from,1-T.MathUtils.smoothstep(elapsed,0,.36))
         const pet=life.buddy(rider.userData.person)
-        if(pet)playAlong(pet,rider,kind,elapsed)
+        if(pet){
+          const approach=transfer?.pet??pet.position.clone()
+          playAlong(pet,rider,kind,elapsed,1)
+          pet.position.lerp(approach,1-blend)
+        }
+        if(transfer){
+          rider.quaternion.slerp(transfer.rotation,1-blend)
+          rider.scale.setScalar(T.MathUtils.lerp(transfer.scale,rider.scale.x,blend))
+        }
+        rider.position.lerp(transfer?.from??outdoor.from,1-blend)
+        const hop=.19*Math.sin(Math.PI*blend)
+        rider.position.y+=hop
+        if(pet)pet.position.y+=hop
         rider.userData.activity=kind==='Swing'?'Swinging!':kind==='Slide'?'Wheee!':'Taking a break'
       }else if(outdoor?.start)stop()
       const chosen=highlighted&&life.people.get(highlighted)
@@ -873,9 +902,9 @@ export function createRenderer(canvas:HTMLCanvasElement,hooks:Hooks){
             goal.copy(center(outdoor.n));goal.y=.32
             if(outdoor.kind==='Swing'&&world.tiles[outdoor.n].kind==='Playground'){
               const yaw=world.tiles[outdoor.n].rotation*half
-              goal.x-=.26*Math.cos(yaw)
-              goal.z+=.26*Math.sin(yaw)
-              goal.y=.19
+              goal.x+=playgroundSwing.x*Math.cos(yaw)
+              goal.z-=playgroundSwing.x*Math.sin(yaw)
+              goal.y=.255
             }
           }
           else{goal.copy(followPosition);goal.y+=.23}
