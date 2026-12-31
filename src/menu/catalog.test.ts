@@ -34,3 +34,10 @@ test('favorites rise within each filter with newest first in both groups', () =>
   assert.deepEqual(catalog(games, 'Friends', 'Favorites first', stars), [games[2], games[4]])
   assert.deepEqual(catalog(games, 'Becca', 'Favorites first', new Set()), [games[5], games[1]])
 })
+
+test('a co-created game appears once in the hub and under both creators', () => {
+  const together = [{ id:'recca-box', creator:'Rose & Becca' }]
+  for (const tab of ['All','Friends','Becca'] as const)
+    assert.deepEqual(catalog(together, tab, 'Newest first', stars), together)
+  assert.deepEqual(catalog(together, 'Dad', 'Newest first', stars), [])
+})
