@@ -6,7 +6,7 @@ import { Garden, Interior, Outside, Roof } from './Scene'
 import { Habitat } from './Habitat'
 import { plans, newHouse, types, rooms, starter, type HomeType, type House } from './house'
 
-function Print({photo}: {photo:Photo}) {
+export function Print({photo}: {photo:Photo}) {
   const {house,room,taken}=photo
   const theme=house.theme??'Classic'
   const detail=room && house.columns[room[0]][room[1]]

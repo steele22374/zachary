@@ -23,3 +23,7 @@ test('restoring a puzzle ignores damaged and duplicate placements',()=>{
  assert.deepEqual(readBook('oops'),{})
  assert.deepEqual(readBook('{"0-2":[1,1,0,4,-1,"3"],"1-99":[4]}'),{'0-2':[1,0]})
 })
+test('picture book progress is distinct by game, snapshot and difficulty',()=>{
+ const saved={'pet123-2':[1],'paint123-2':[2],'snow123-3':[8],'house123-3':[0],'pet123-6':[18],'pet234-2':[0]}
+ assert.deepEqual(readBook(JSON.stringify({...saved,'missing123-4':[1],'paint0-4':[2],'pet123-3-bad':[7]})),saved)
+})
