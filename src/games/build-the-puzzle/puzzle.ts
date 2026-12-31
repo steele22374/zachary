@@ -1,5 +1,4 @@
 export const names=['Daisy Dog','Basket Kitten','Carrot Patch','Pony Meadow','Bamboo Baby','Splash Time','Autumn Fox','Sleepy Koala','Turtle Reef','Snow Day','Otter Buddies','Dolphin Leap','Cupcake Party','Fairy Cottage','Rainbow Ride','Sandcastle','Little Ducklings','Fluffy Cow','Berry Hedgehog','Forest Fawn']
-export const photo=(id:number)=>'/puzzles/'+id+'.webp'
 export const sizes=[2,3,4,5,6,8]
 export function edge(i:number,n:number){
  return i<n||i>=n*(n-1)||i%n===0||i%n===n-1
