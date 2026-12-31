@@ -6,7 +6,7 @@ import { layout } from './snow'
 import { Snowman } from './Snowman'
 import { Village } from './Village'
 
-function PhotoPrint({ photo }: {photo:Photo}) {
+export function PhotoPrint({ photo }: {photo:Photo}) {
   const stack = layout(photo.radii)
   const top = Math.min(stack[2].y - stack[2].r*1.95, stack[1].y - stack[1].r*2.8)
   const side = Math.max(365-top, stack[1].r*6.2)

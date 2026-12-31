@@ -36,8 +36,10 @@ export function readBook(raw:string|null):RecordBook{
  const book:RecordBook={}
  try{
    for(const [key,list] of Object.entries(JSON.parse(raw||'{}'))){
-     const [id,n]=key.split('-').map(Number)
-     if(names[id]&&sizes.includes(n)&&Array.isArray(list))
+     const [id,count]=key.split('-')
+     const n=Number(count)
+     const known=Object.hasOwn(names,id)&&id!=='length'||/^(paint|pet|house|snow)[1-9]\d{0,15}$/.test(id)
+     if(known&&key===id+'-'+n&&sizes.includes(n)&&Array.isArray(list))
        book[key]=Array.from(new Set<number>(list.filter(i=>Number.isInteger(i)&&i>=0&&i<n*n)))
    }
  }catch{}
