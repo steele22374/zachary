@@ -17,8 +17,9 @@ export function pose(body:T.Object3D,sit=0,arms=0,stride=0){
     body.getObjectByName('arm'+d)!.rotation.set(-sit*.55-stride*d,0,d*arms)
   }
 }
+export const playgroundSwing={x:-.214,z:.02,scale:.675}
 export function swingAngle(seconds:number){
-  return .79*Math.sin(seconds*3.4)*smooth(seconds/1.1)
+  return .62*Math.sin(seconds*2.72)*smooth(seconds/1.35)
 }
 
 // Work in the lot's local coordinates so the ladder, seat and rider turn together.
@@ -32,14 +33,15 @@ export function ride(body:T.Object3D,tile:Tile,action:Ride,seconds:number,origin
     pitch=-.04+.035*Math.sin(seconds*2)
   }else if(action==='Swing'){
     const small=tile.kind==='Playground'
-    const k=small?.49:1
+    const k=small?playgroundSwing.scale:1
     scale=k*1.02
-    x=small?-.281:0
+    x=small?playgroundSwing.x:0
     pitch=swingAngle(seconds)
     y=k*(.674-.49*Math.cos(pitch))
-    z=(small?.056:0)-k*.49*Math.sin(pitch)
-    arms=.84
-    sit=.83+.14*Math.cos(seconds*3.4)
+    z=(small?playgroundSwing.z:0)-k*.49*Math.sin(pitch)
+    arms=1.75
+    sit=.76-.25*Math.sin(seconds*2.72)
+    body.getObjectByName('head')!.rotation.x=-pitch*.58
   }else{
     const t=seconds%5
     scale=.87
@@ -73,7 +75,7 @@ export function ride(body:T.Object3D,tile:Tile,action:Ride,seconds:number,origin
       x+=.218*Math.sin(Math.PI*f)
       z=.307-.621*smooth(f)
       y=.012*Math.abs(stride)
-      turn=Math.atan2(.218*Math.PI*Math.cos(Math.PI*f),-3.726*f*(1-f))
+      turn=(Math.PI/2+Math.PI*smooth(f))*smooth(f*6)+(Math.PI/2)*smooth((f-.82)/.18)
     }
   }
   const blend=smooth(seconds/.36)
@@ -96,8 +98,7 @@ export function rest(body:T.Object3D,item:Tile['items'][string],origin:T.Vector3
 
 // Pets share the seat or ride on the resident's lap. Use the same local
 // frame as the equipment so the pair stay together when a lot is rotated.
-export function playAlong(pet:T.Object3D,rider:T.Object3D,action:Ride,seconds:number){
-  const blend=smooth(seconds/.4)
+export function playAlong(pet:T.Object3D,rider:T.Object3D,action:Ride,seconds:number,blend=smooth(seconds/.4)){
   const start=pet.position.clone()
   pet.quaternion.copy(rider.quaternion)
   if(action==='Bench'){
@@ -108,15 +109,17 @@ export function playAlong(pet:T.Object3D,rider:T.Object3D,action:Ride,seconds:nu
   }else{
     const slide=action==='Slide'
     const loop=seconds%5
-    const lap=slide?smooth((loop-1.35)/.85)*(1-smooth((loop-3.22)/.36)):1
+    const lap=slide?smooth((loop-1.65)/.55)*(1-smooth((loop-3.21)/.42)):1
     const scale=rider.scale.x
     pet.scale.setScalar(.76*scale)
     pet.position.set(0,.159,.141)
     if(slide){
-      // Ride piggyback up the ladder, then come around to the lap.
-      pet.position.z=.141*lap-.114*(1-lap)
-      pet.position.x=-.162*Math.sin(lap*Math.PI)
-      pet.position.y+=.074*(1-lap)
+      // Trot alongside on the return, then hop from the side onto the lap.
+      const hop=Math.sin(lap*Math.PI)
+      const climb=loop<1.65?smooth(loop/1.65):loop<3.25?1:0
+      pet.position.x=-.224*(1-lap)-.056*hop
+      pet.position.z=.155*lap+.04*hop
+      pet.position.y=.117*lap+.076*hop+(1-lap)*(.034*Math.abs(Math.sin(seconds*10))+.028*climb)
     }
     pet.position.multiplyScalar(scale)
     pet.rotateY(.17*Math.sin(seconds*4))

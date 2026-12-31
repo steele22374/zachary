@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {playgroundSwing} from './play.ts'
+import {crossings} from './sidewalks.ts'
 import {floorCount,type Tile} from './town.ts'
 
 // The town is built from the same handful of unit meshes at every zoom level.
@@ -107,20 +109,15 @@ function road(g:G,links:number,n:number,crossing?:boolean){
     arm.rotation.y=-i*quarter
     if(links&(1<<i)){
       box(arm,gray,0,.019,-.4225,.69,.005,.155)
-      box(arm,milk,0,.022,-.405,.025,.003,.154)
+      if(!(crossings(links,n,crossing).arms&(1<<i)))box(arm,milk,0,.022,-.405,.025,.003,.154)
     }else box(arm,'#fff1db',0,.029,-.35,.69,.022,.037)
   }
-  const junction=[7,11,13,14,15].includes(links)
-  const northSouth=!!(links&5)
-  const marked=crossing??(junction||((links===5||links===10)&&(northSouth?Math.floor(n/32):n%32)%6===0))
-  if(!marked&&(links===5||links===10))box(g,milk,0,.022,0,.025,.003,.28).rotation.y=links===5?0:quarter
-  if(marked){
-    const directions=junction?[0,1,2,3].filter(i=>links&(1<<i)):[northSouth?0:1]
-    for(const i of directions){
-      const strip=group(g)
-      strip.rotation.y=-i*quarter
-      for(let j=-2;j<=2;j++)box(strip,milk,j*.118,.025,junction?-.292:0,.074,.005,junction?.101:.237)
-    }
+  const {arms,middle,vertical}=crossings(links,n,crossing)
+  if(!middle&&(links===5||links===10))box(g,milk,0,.022,0,.025,.003,.28).rotation.y=links===5?0:quarter
+  for(const i of middle?[vertical?0:1]:[0,1,2,3].filter(i=>arms&(1<<i))){
+    const strip=group(g)
+    strip.rotation.y=-i*quarter
+    for(let j=-2;j<=2;j++)box(strip,milk,j*.118,.025,middle?0:-.425,.074,.005,middle?.237:.14)
   }
 }
 function windowPane(g:G,x:number,y:number,z:number,c:string,w=.154,h=.172){
@@ -445,7 +442,7 @@ function swing(g:G,t:Tile){
   pivot.userData.swing=true
   for(const d of sides){
     for(const a of sides)box(g,t.roof,d*.336,.333,a*.154,.046,.746,.043).rotation.x=-a*.425
-    post(pivot,ink,d*.163,-.215,0,.02,.451)
+    post(pivot,ink,d*.15,-.215,0,.02,.451)
   }
   box(g,t.trim,0,.674,0,.814,.077,.077,true)
   box(pivot,t.door,0,-.448,0,.422,.049,.191,true)
@@ -567,7 +564,7 @@ export function model(t:Tile,links:number,n=-1):G{
       break
     case 'Playground':
       slide(group(g,.198,0,0,.87),t)
-      swing(group(g,-.281,0,.056,.49),t)
+      swing(group(g,playgroundSwing.x,0,playgroundSwing.z,playgroundSwing.scale),t)
       break
     case 'Swing':swing(g,t);break
     case 'Pool':case 'Pond':case 'Fountain':case 'Sailboat':waterFeature(g,t);break
