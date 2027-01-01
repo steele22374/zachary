@@ -26,7 +26,7 @@ export function generate(n:number, random=Math.random){
     edges[next]|=1<<((d+2)%4)
     stack.push(next)
   }
-  // Walk outward from the cheese to give a single-step hint from any square.
+  // Walk outward from the rainbow to give a single-step hint from any square.
   const exit=n*n-1
   const toward=Array<number>(n*n).fill(-1)
   const queue=[exit]
