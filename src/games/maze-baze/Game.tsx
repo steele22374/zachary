@@ -105,16 +105,16 @@ export default function Game(props:GameControls){
     finger.current=null
   }
   const radius=light===1?3.15:1.65
-  return <div className="mb">
+  return <div className="mazeBazeGame">
     <header>
       <a aria-label="Home" href="#hub"><svg viewBox="0 0 24 24"><path d="M2 11L12 2L22 11H19V21H14V14H10V21H5V11Z" fill="currentColor"/></svg></a>
       <h1>Maze <span>Baze</span><small>by Becca</small></h1>
-      <div className="mb-score" aria-label={total+' cheeses collected'}><svg viewBox="0 0 100 100"><Cheese/></svg>{total}</div>
+      <div className="mazeBazeGame-score" aria-label={total+' cheeses collected'}><svg viewBox="0 0 100 100"><Cheese/></svg>{total}</div>
       <SoundButton {...props}/>
     </header>
     <main>
-      <div className="mb-frame">
-        <div className="mb-board" onPointerDown={e=>{
+      <div className="mazeBazeGame-frame">
+        <div className="mazeBazeGame-board" onPointerDown={e=>{
           if(!e.isPrimary||won)return
           stop()
           e.currentTarget.setPointerCapture(e.pointerId)
@@ -144,39 +144,39 @@ export default function Game(props:GameControls){
                 <path d={path} stroke="#4ab478" strokeWidth=".095" transform="translate(0 -.038)"/>
               </g>
               {crumbs&&Array.from(trail,i=><circle key={i} cx={i%n+.5} cy={Math.floor(i/n)+.5} r=".105" fill="#d59052"/>)}
-              {hint&&<circle className="mb-pulse" cx={toward[cell]%n+.5} cy={Math.floor(toward[cell]/n)+.5} r=".29" fill="#f15973" stroke="white" strokeWidth=".08"/>}
+              {hint&&<circle className="mazeBazeGame-pulse" cx={toward[cell]%n+.5} cy={Math.floor(toward[cell]/n)+.5} r=".29" fill="#f15973" stroke="white" strokeWidth=".08"/>}
             </g>
             <g transform={'translate('+(n-1)+' '+(n-1)+') scale(.01)'}><Cheese/></g>
             <g transform={'translate('+(x-.5)+' '+(y-.5)+') scale(.01)'}><Mouse/></g>
           </svg>
         </div>
-        {won&&<div className="mb-win" role="dialog" aria-label="Maze complete">
+        {won&&<div className="mazeBazeGame-win" role="dialog" aria-label="Maze complete">
           <div><svg viewBox="0 0 180 105"><Mouse/><g transform="translate(90 15) scale(.85)"><Cheese/></g></svg>
           <h2>Say cheese!</h2><p>{steps} steps · +1 cheese</p>
-          <button className="mb-new" onClick={()=>start(n)}>Play again</button></div>
+          <button className="mazeBazeGame-new" onClick={()=>start(n)}>Play again</button></div>
         </div>}
       </div>
       <aside>
-      <div className="mb-settings">
+      <div className="mazeBazeGame-settings">
         <label>Maze size<select value={n} onChange={e=>{start(+e.target.value);e.target.blur()}}>{sizes.map(size=><option key={size} value={size}>{size} × {size}</option>)}</select></label>
         <label>How much can I see?<select value={light} onChange={e=>{setLight(+e.target.value);e.target.blur()}}>{lights.map((name,i)=><option key={name} value={i}>{name} · {['All','More','Less'][i]}</option>)}</select></label>
       </div>
-      <section className="mb-controls">
-        <div className="mb-tools">
-          <div className="mb-steps">{steps} steps</div>
+      <section className="mazeBazeGame-controls">
+        <div className="mazeBazeGame-tools">
+          <div className="mazeBazeGame-steps">{steps} steps</div>
           <button aria-pressed={crumbs} onClick={()=>setCrumbs(!crumbs)}>Trail {crumbs?'on':'off'}</button>
           <button aria-pressed={hint} disabled={won} onClick={()=>update({...game,hint:!hint})}>{hint?'Hide hint':'Hint'}</button>
         </div>
-        <div className="mb-pad">
-          {dirs.map((name,i)=><button key={name} aria-label={name} className={pressed===i?'mb-held':''} disabled={won}
+        <div className="mazeBazeGame-pad">
+          {dirs.map((name,i)=><button key={name} aria-label={name} className={pressed===i?'mazeBazeGame-held':''} disabled={won}
             onPointerDown={e=>{if(!e.isPrimary)return;e.currentTarget.setPointerCapture(e.pointerId);hold(i)}}
             onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}
             onClick={e=>{if(!e.detail)step(i)}}><svg viewBox="0 0 28 28" style={{transform:'rotate('+i*90+'deg)'}}><path d="M5 15L14 6L23 15M14 7V23" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="5"/></svg></button>)}
           <svg viewBox="0 0 100 100"><Mouse/></svg>
         </div>
-        <div className="mb-actions">
+        <div className="mazeBazeGame-actions">
           <p>Swipe, tap or use the arrows</p>
-          <button className="mb-new" onClick={()=>start(n)}>New maze</button>
+          <button className="mazeBazeGame-new" onClick={()=>start(n)}>New maze</button>
         </div>
       </section>
       </aside>
