@@ -1,83 +1,83 @@
-.mb{height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(ellipse at 30% 55%,#237e71,transparent 70%),radial-gradient(#8fd6bd26 2px,transparent 2.4px) 0 0/29px 29px,#103f4a;color:#fff7d7;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none;padding:0 12px max(10px,env(safe-area-inset-bottom));--honey:#ffda65;--dark:#123948}
-.mb header,.mb-score,.mb header>a,.mb-pad button,.mb main,.mb-tools,.mb-actions,.mb-controls,.mb-settings,.mb-win{display:flex;align-items:center;justify-content:center}
-.mb header{width:min(100%,1140px);margin:0 auto;padding:12px 0;gap:12px}
-.mb header>a,.mb header button{width:45px;height:45px;border:0;border-radius:50%;background:#fff4cd;box-shadow:0 4px #072c37;color:var(--dark);font-size:20px}
-.mb h1,.mb h2,.mb-new{font:400 clamp(32px,4.4vw,55px)/1 'Lilita One',sans-serif}
-.mb h1{flex:1;text-shadow:0 4px #092e42;white-space:nowrap}
-.mb h1 span,.mb h2{color:var(--honey)}
-.mb h1 small{font:600 17px 'Fredoka Variable',sans-serif;margin-left:14px;text-shadow:none}
-.mb-score{gap:6px;border-radius:25px;background:#0b303d;padding:5px 12px;font-size:23px;font-weight:700}
-.mb-score svg{width:1.4em}
-.mb main{width:100%;max-width:1160px;flex:1;min-height:0;margin:auto;container-type:size;position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,30%,340px);grid-template-rows:100%;gap:20px;align-content:center;justify-items:center}
-.mb-frame{grid-column:1;grid-row:1;position:relative;align-self:center;justify-self:center;width:min(100%,96cqh);aspect-ratio:1;border:clamp(6px,1cqw,12px) solid #ffdb80;border-radius:3%;background:#126656;box-shadow:0 6px #b36932,0 14px 35px #061d3566;overflow:hidden}
-.mb-board,.mb-board>svg{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
-.mb-board>svg{overflow:hidden;pointer-events:none}
-.mb-settings,.mb-controls{width:100%;flex-direction:column;gap:14px}
-.mb aside{width:100%;display:flex;flex-direction:column;gap:16px}
-.mb-settings label{width:100%;font-size:16px;color:#bff3db;font-weight:600}
-.mb select,.mb-tools button,.mb-pad button,.mb-new{width:100%;border:0;border-radius:16px;box-shadow:0 4px #092e3c;color:var(--dark);background:#fff8df;font-size:18px;font-weight:650;padding:10px;cursor:pointer;touch-action:none}
-.mb select{display:block;margin-top:5px;font:600 19px 'Fredoka Variable',sans-serif;touch-action:manipulation}
+.mazeBazeGame{height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(ellipse at 30% 55%,#237e71,transparent 70%),radial-gradient(#8fd6bd26 2px,transparent 2.4px) 0 0/29px 29px,#103f4a;color:#fff7d7;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none;padding:0 12px max(10px,env(safe-area-inset-bottom));--honey:#ffda65;--dark:#123948}
+.mazeBazeGame header,.mazeBazeGame-score,.mazeBazeGame header>a,.mazeBazeGame-pad button,.mazeBazeGame main,.mazeBazeGame-tools,.mazeBazeGame-actions,.mazeBazeGame-controls,.mazeBazeGame-settings,.mazeBazeGame-win{display:flex;align-items:center;justify-content:center}
+.mazeBazeGame header{width:min(100%,1140px);margin:0 auto;padding:12px 0;gap:12px}
+.mazeBazeGame header>a,.mazeBazeGame header button{width:45px;height:45px;border:0;border-radius:50%;background:#fff4cd;box-shadow:0 4px #072c37;color:var(--dark);font-size:20px}
+.mazeBazeGame h1,.mazeBazeGame h2,.mazeBazeGame-new{font:400 clamp(32px,4.4vw,55px)/1 'Lilita One',sans-serif}
+.mazeBazeGame h1{flex:1;text-shadow:0 4px #092e42;white-space:nowrap}
+.mazeBazeGame h1 span,.mazeBazeGame h2{color:var(--honey)}
+.mazeBazeGame h1 small{font:600 17px 'Fredoka Variable',sans-serif;margin-left:14px;text-shadow:none}
+.mazeBazeGame-score{gap:6px;border-radius:25px;background:#0b303d;padding:5px 12px;font-size:23px;font-weight:700}
+.mazeBazeGame-score svg{width:1.4em}
+.mazeBazeGame main{width:100%;max-width:1160px;flex:1;min-height:0;margin:auto;container-type:size;position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,30%,340px);grid-template-rows:100%;gap:20px;align-content:center;justify-items:center}
+.mazeBazeGame-frame{grid-column:1;grid-row:1;position:relative;align-self:center;justify-self:center;width:min(100%,96cqh);aspect-ratio:1;border:clamp(6px,1cqw,12px) solid #ffdb80;border-radius:3%;background:#126656;box-shadow:0 6px #b36932,0 14px 35px #061d3566;overflow:hidden}
+.mazeBazeGame-board,.mazeBazeGame-board>svg{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+.mazeBazeGame-board>svg{overflow:hidden;pointer-events:none}
+.mazeBazeGame-settings,.mazeBazeGame-controls{width:100%;flex-direction:column;gap:14px}
+.mazeBazeGame aside{width:100%;display:flex;flex-direction:column;gap:16px}
+.mazeBazeGame-settings label{width:100%;font-size:16px;color:#bff3db;font-weight:600}
+.mazeBazeGame select,.mazeBazeGame-tools button,.mazeBazeGame-pad button,.mazeBazeGame-new{width:100%;border:0;border-radius:16px;box-shadow:0 4px #092e3c;color:var(--dark);background:#fff8df;font-size:18px;font-weight:650;padding:10px;cursor:pointer;touch-action:none}
+.mazeBazeGame select{display:block;margin-top:5px;font:600 19px 'Fredoka Variable',sans-serif;touch-action:manipulation}
 
-.mb-tools{gap:8px;width:100%}
-.mb-tools>*{flex:1}
-.mb-tools button{font-size:16px;padding:9px 3px;background:#1d5861;color:white}
-.mb-tools button[aria-pressed=true]{background:#9defc0;color:#164a49}
-.mb-steps{text-align:center;font-size:16px}
-.mb-pad{display:grid;width:min(100%,28cqh,230px);aspect-ratio:1;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;justify-items:center;align-items:center;touch-action:none}
-.mb-pad button{height:100%;padding:0;box-shadow:0 4px #de9d49;background:var(--honey);border-radius:31%;-webkit-touch-callout:none}
-.mb-pad button svg{width:58%;pointer-events:none}
-.mb-pad button:nth-child(1){grid-area:1/2}
-.mb-pad button:nth-child(2){grid-area:2/3}
-.mb-pad button:nth-child(3){grid-area:3/2}
-.mb-pad button:nth-child(4){grid-area:2/1}
-.mb-pad>svg{grid-area:2/2;width:84%}
-.mb-actions{flex-direction:column;gap:14px;width:100%}
-.mb-actions p{font-size:16px;margin:0;text-align:center}
-.mb .mb-new{font:400 23px 'Lilita One',sans-serif;background:#fd6d76;color:#3f1932;box-shadow:0 5px #a33751}
-.mb button:active,.mb button.mb-held{transform:translateY(3px);box-shadow:none}
-.mb button:disabled{opacity:.55}
-.mb-win{position:absolute;inset:0;background:#0a3549a6;text-align:center}
-.mb-win>div{background:#154451;border-radius:26px;padding:4%;width:min(80%,350px);border:4px solid #96e9ba;animation:mb-in .35s}
-.mb-win svg{width:60%;max-height:23cqh}
-.mb-win p{margin:10px 0 15px}
-.mb-pulse{animation:mb-glow .7s infinite alternate}
+.mazeBazeGame-tools{gap:8px;width:100%}
+.mazeBazeGame-tools>*{flex:1}
+.mazeBazeGame-tools button{font-size:16px;padding:9px 3px;background:#1d5861;color:white}
+.mazeBazeGame-tools button[aria-pressed=true]{background:#9defc0;color:#164a49}
+.mazeBazeGame-steps{text-align:center;font-size:16px}
+.mazeBazeGame-pad{display:grid;width:min(100%,28cqh,230px);aspect-ratio:1;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;justify-items:center;align-items:center;touch-action:none}
+.mazeBazeGame-pad button{height:100%;padding:0;box-shadow:0 4px #de9d49;background:var(--honey);border-radius:31%;-webkit-touch-callout:none}
+.mazeBazeGame-pad button svg{width:58%;pointer-events:none}
+.mazeBazeGame-pad button:nth-child(1){grid-area:1/2}
+.mazeBazeGame-pad button:nth-child(2){grid-area:2/3}
+.mazeBazeGame-pad button:nth-child(3){grid-area:3/2}
+.mazeBazeGame-pad button:nth-child(4){grid-area:2/1}
+.mazeBazeGame-pad>svg{grid-area:2/2;width:84%}
+.mazeBazeGame-actions{flex-direction:column;gap:14px;width:100%}
+.mazeBazeGame-actions p{font-size:16px;margin:0;text-align:center}
+.mazeBazeGame .mazeBazeGame-new{font:400 23px 'Lilita One',sans-serif;background:#fd6d76;color:#3f1932;box-shadow:0 5px #a33751}
+.mazeBazeGame button:active,.mazeBazeGame button.mazeBazeGame-held{transform:translateY(3px);box-shadow:none}
+.mazeBazeGame button:disabled{opacity:.55}
+.mazeBazeGame-win{position:absolute;inset:0;background:#0a3549a6;text-align:center}
+.mazeBazeGame-win>div{background:#154451;border-radius:26px;padding:4%;width:min(80%,350px);border:4px solid #96e9ba;animation:mb-in .35s}
+.mazeBazeGame-win svg{width:60%;max-height:23cqh}
+.mazeBazeGame-win p{margin:10px 0 15px}
+.mazeBazeGame-pulse{animation:mb-glow .7s infinite alternate}
 @keyframes mb-in{from{scale:.6;opacity:0}}
 @keyframes mb-glow{to{opacity:.5}}
 @media(max-aspect-ratio:1/1){
- .mb{padding-inline:9px}
- .mb header{gap:7px;padding:9px 0 12px}
- .mb h1{font-size:clamp(23px,7.7vw,46px)}
- .mb h1 small{display:block;margin:2px 0 0;font-size:13px}
- .mb header>a,.mb header button{width:36px;height:36px;font-size:16px}
- .mb-score{font-size:17px;padding:5px 9px}
- .mb main{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;max-width:830px}
- .mb-frame{position:relative;grid-area:2/1;width:min(100%,calc(100cqh - clamp(140px,23cqh,225px) - 102px))}
- .mb aside{display:contents}
- .mb-settings{grid-area:1/1}.mb-controls{grid-area:3/1}
- .mb-settings,.mb-controls{flex-direction:row;gap:9px}
- .mb-settings label{font-size:14px;flex:1}
- .mb select{font-size:16px;padding:7px 5px;margin-top:3px;border-radius:12px}
- .mb-controls{height:clamp(140px,23cqh,225px);padding-bottom:5px}
- .mb-pad{height:100%;width:auto;flex:none;max-width:49vw;max-height:49vw}
- .mb-tools,.mb-actions{flex:1;flex-direction:column;gap:10px}
- .mb-tools button,.mb-actions p,.mb-steps{font-size:clamp(13px,3.6vw,18px)}
- .mb-actions .mb-new{font-size:clamp(16px,4vw,22px);padding:9px 3px}
+ .mazeBazeGame{padding-inline:9px}
+ .mazeBazeGame header{gap:7px;padding:9px 0 12px}
+ .mazeBazeGame h1{font-size:clamp(23px,7.7vw,46px)}
+ .mazeBazeGame h1 small{display:block;margin:2px 0 0;font-size:13px}
+ .mazeBazeGame header>a,.mazeBazeGame header button{width:36px;height:36px;font-size:16px}
+ .mazeBazeGame-score{font-size:17px;padding:5px 9px}
+ .mazeBazeGame main{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;max-width:830px}
+ .mazeBazeGame-frame{position:relative;grid-area:2/1;width:min(100%,calc(100cqh - clamp(140px,23cqh,225px) - 102px))}
+ .mazeBazeGame aside{display:contents}
+ .mazeBazeGame-settings{grid-area:1/1}.mazeBazeGame-controls{grid-area:3/1}
+ .mazeBazeGame-settings,.mazeBazeGame-controls{flex-direction:row;gap:9px}
+ .mazeBazeGame-settings label{font-size:14px;flex:1}
+ .mazeBazeGame select{font-size:16px;padding:7px 5px;margin-top:3px;border-radius:12px}
+ .mazeBazeGame-controls{height:clamp(140px,23cqh,225px);padding-bottom:5px}
+ .mazeBazeGame-pad{height:100%;width:auto;flex:none;max-width:49vw;max-height:49vw}
+ .mazeBazeGame-tools,.mazeBazeGame-actions{flex:1;flex-direction:column;gap:10px}
+ .mazeBazeGame-tools button,.mazeBazeGame-actions p,.mazeBazeGame-steps{font-size:clamp(13px,3.6vw,18px)}
+ .mazeBazeGame-actions .mazeBazeGame-new{font-size:clamp(16px,4vw,22px);padding:9px 3px}
 }
 @media(min-aspect-ratio:1001/1000) and (max-height:650px){
- .mb header{padding:4px 0 8px;gap:8px}
- .mb header>a,.mb header button{width:32px;height:32px;font-size:16px}
- .mb h1{font-size:30px}
- .mb-score{font-size:17px}
- .mb main{grid-template-columns:minmax(0,1fr) min(43vw,360px);gap:10px;grid-template-rows:100%}
- .mb aside{gap:10px}
- .mb-settings{flex-direction:row;gap:6px}
- .mb-settings label{font-size:13px;white-space:nowrap}
- .mb select{font-size:14px;padding:5px;margin-top:2px}
- .mb-controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}
- .mb-pad{grid-area:1/1/3/2;width:min(100%,55cqh)}
- .mb-tools{flex-direction:column;gap:7px}
- .mb-tools button,.mb-steps{font-size:14px;padding:5px}
- .mb-actions p{display:none}
- .mb-actions .mb-new{font-size:17px;padding:7px 3px}
+ .mazeBazeGame header{padding:4px 0 8px;gap:8px}
+ .mazeBazeGame header>a,.mazeBazeGame header button{width:32px;height:32px;font-size:16px}
+ .mazeBazeGame h1{font-size:30px}
+ .mazeBazeGame-score{font-size:17px}
+ .mazeBazeGame main{grid-template-columns:minmax(0,1fr) min(43vw,360px);gap:10px;grid-template-rows:100%}
+ .mazeBazeGame aside{gap:10px}
+ .mazeBazeGame-settings{flex-direction:row;gap:6px}
+ .mazeBazeGame-settings label{font-size:13px;white-space:nowrap}
+ .mazeBazeGame select{font-size:14px;padding:5px;margin-top:2px}
+ .mazeBazeGame-controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .mazeBazeGame-pad{grid-area:1/1/3/2;width:min(100%,55cqh)}
+ .mazeBazeGame-tools{flex-direction:column;gap:7px}
+ .mazeBazeGame-tools button,.mazeBazeGame-steps{font-size:14px;padding:5px}
+ .mazeBazeGame-actions p{display:none}
+ .mazeBazeGame-actions .mazeBazeGame-new{font-size:17px;padding:7px 3px}
 }
-@media(prefers-reduced-motion:reduce){.mb *{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.mazeBazeGame *{animation:none!important}}
