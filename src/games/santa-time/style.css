@@ -1,0 +1,120 @@
+.st-app{--red:#be2442;--green:#096254;--paper:#fff9e9;--ink:#502d37;height:100dvh;overflow:hidden;display:flex;flex-direction:column;color:var(--ink);background:radial-gradient(#fff2 1.7px,transparent 2px) 0 0/24px 24px,linear-gradient(130deg,#075653,#148075);user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+.st-app header,.st-app main,.st-row,.st-cast,.st-spots,.st-table,.st-board{display:flex;align-items:center;justify-content:center}
+.st-app header{padding:10px max(12px,calc(50vw - 660px));gap:10px;color:white}
+.st-app header>div:first-of-type{flex:1;font:400 clamp(29px,4vw,46px)/1 'Lilita One',sans-serif;color:#ffefc0;text-shadow:0 3px #b32d43}
+.st-app header small{display:inline-block;font:600 16px 'Fredoka Variable';margin-left:16px;color:white;text-shadow:none}
+.st-app header>a,.st-app header>button{display:grid;place-items:center;width:44px;height:44px;font-size:26px;line-height:1;color:var(--green);text-decoration:none;border:0;border-radius:50%;background:#fff6d9;box-shadow:0 3px #053d3f}
+.st-app main{flex:1;min-height:0;gap:16px;width:min(100%,1370px);margin:auto;padding:4px 18px max(18px,env(safe-area-inset-bottom))}
+.st-scene,.st-paper{border-radius:28px;box-shadow:0 6px #073f42,0 10px 20px #082b3938;overflow:hidden;position:relative}
+.st-scene{width:61%;height:100%;max-height:57vw;background:url(./home.webp) center / 100% 100%;border:5px solid #ffdc8a;container-type:size}
+.st-paper{width:39%;height:100%;max-height:57vw;display:flex;flex-direction:column;background:var(--paper);border:4px solid #ffe9b0;text-align:center}
+.st-heading{background:repeating-linear-gradient(120deg,#fff7e2 0 10px,#d63546 10px 20px) top/100% 7px no-repeat;padding:15px 4px 6px}
+.st-heading small{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--green);font-weight:700}
+.st-app h1,.st-app h2,.st-next,.st-reveal strong{font:400 clamp(25px,2.7vw,39px)/1.06 'Lilita One',sans-serif;color:var(--red);overflow-wrap:anywhere}
+.st-content{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;padding:8px 14px;display:flex;flex-direction:column;gap:13px;scrollbar-width:thin;touch-action:pan-y}
+.st-content>*{flex-shrink:0}
+.st-content>:first-child{margin-top:auto}
+.st-content>:last-child{margin-bottom:auto}
+.st-app p{margin:0;line-height:1.3;font-size:clamp(17px,1.7vw,24px);overflow-wrap:anywhere}
+.st-row{flex-wrap:wrap;gap:7px}
+.st-app section button,.st-overlay button,.st-spots button,.st-app input,.st-app select{border:2px solid #efdbb9;background:#fffef8;border-radius:15px;padding:8px 12px;font:600 clamp(14px,1.18vw,18px) 'Fredoka Variable',sans-serif;min-height:39px;box-shadow:0 2px #e8c79a;color:var(--ink);overflow-wrap:anywhere;max-width:100%}
+.st-app input,.st-app select{user-select:text;-webkit-user-select:text;color:var(--green);font-size:18px}
+.st-app button:disabled{opacity:.56;cursor:default}
+.st-app button:not(:disabled):active{scale:.95}
+.st-app button[aria-pressed=true]:not(.st-cast button){background:#d6f4dc;border-color:#14856b;color:#064c43;box-shadow:0 2px #14856b}
+.st-name{flex-wrap:nowrap}
+.st-name input{min-width:0;flex:1}
+.st-tabs{flex-wrap:nowrap}
+.st-tabs button{flex:1;padding:8px 2px!important}
+.st-choice strong,.st-collection strong{display:block;color:var(--green);margin-bottom:6px;overflow-wrap:anywhere}
+.st-choice .st-swatch{padding:0;width:clamp(29px,2.9vw,39px);min-height:0;aspect-ratio:1;border-radius:50%;color:white!important;text-shadow:0 1px 3px #333;font-size:20px}
+.st-swatch[aria-pressed=true]{outline:2px solid #075653;outline-offset:1px}
+.st-app footer{padding:10px 14px 15px}
+.st-app footer:empty{display:none}
+.st-app footer .st-next{background:var(--red);box-shadow:0 5px #841c32;border:0;color:white;width:100%;font:400 clamp(20px,2vw,28px) 'Lilita One',sans-serif;min-height:48px}
+.st-next span{color:#ffdf7b}
+.st-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.st-grid button{display:flex;align-items:center;justify-content:center;flex-direction:column;padding:6px!important;gap:4px}
+.st-app big{display:block;font-size:clamp(38px,4vw,60px)}
+.st-toy{display:block;width:min(100%,100px);aspect-ratio:1;background:url(./toys.webp) no-repeat;background-size:600% 600%;border-radius:18%;mix-blend-mode:multiply}
+.st-cast{position:absolute;inset:8% 0 5%;margin:auto;flex-wrap:wrap;align-content:flex-end;align-items:end;gap:1.5cqh 1%;pointer-events:none}
+.st-cast button{display:flex;flex-direction:column;align-items:center;min-width:0;pointer-events:auto}
+.st-cast button>div{display:flex;justify-content:center}
+.st-cast button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 9px;background:#fff8d9;border:2px solid white;border-radius:30px;font-size:clamp(12px,3.1cqw,20px);box-shadow:0 3px #7b3a39}
+.st-cast button[aria-pressed=true] span{background:#ffdc60;border-color:#fff}
+.st-step0 .st-cast button[aria-pressed=true] svg{filter:drop-shadow(0 0 5px #fffdab);animation:st-hop 2s infinite}
+.st-cast svg.st-doll{width:100%;max-height:54cqh;filter:drop-shadow(0 3px 2px #44192855)}
+.st-cast:has(button:nth-child(5)) svg.st-doll{max-height:32cqh}
+.st-app .st-row svg.st-doll{width:52px;display:block;margin:auto}
+.st-step1 .st-scene,.st-step2 .st-scene,.st-step3 .st-scene,.st-step5 .st-scene{background-image:url(./rooms.webp);background-size:100% 200%;background-position:top}
+.st-step5 .st-scene{background-position:bottom}
+.st-step5,.st-step6{background:#193258}
+.st-mixing,.st-board,.st-oven,.st-santa,.st-table,.st-reveal,.st-parcel{position:absolute;left:50%;bottom:6%;translate:-50% 0;text-align:center}
+.st-mixing button{font-size:min(39cqw,39cqh);line-height:1;filter:drop-shadow(0 6px 3px #522d3366)}
+.st-mixing button:disabled{opacity:1}
+.st-ingredients{display:flex;font-size:min(10cqw,12cqh);animation:st-pop .35s}
+.st-board{width:85%;height:70%;background:#fbd093;border:6px solid #d28448;box-shadow:0 7px #954c30;gap:6%;border-radius:28px}
+.st-board>svg.st-cookie{width:46%;max-height:90%}
+.st-tray{width:40%;aspect-ratio:2/3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));place-items:center;background:#586273;border:5px solid #abaebb;border-radius:20px;padding:2%;max-height:94%}
+.st-app svg.st-cookie{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 1px #643b2d55)}
+.st-oven{width:70%;height:84%;border:7px solid #e1755a;border-radius:30px;background:#b92542;color:#ffdea0;font-size:min(6cqh,6cqw);display:grid;place-items:center;grid-template-rows:16% 67% 17%}
+.st-oven .st-tray,.st-table .st-tray{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));aspect-ratio:auto;width:92%;height:100%;background:#372535}
+.st-hot .st-tray{animation:st-bake 2.6s forwards}
+.st-timer{height:18px;border-radius:12px;background:#e34347;animation:st-bake 2.6s;transform-origin:left}
+.st-table{bottom:8%;width:82%;height:42%;background:#ad603c;border:6px solid #e09754;box-shadow:0 9px #692e27;border-radius:32px;gap:5%}
+.st-table .st-tray{background:white;border-color:#b1dae0;width:56%;border-radius:25%}
+.st-table span{font-size:min(23cqw,26cqh)}
+.st-santa{width:100%;font-size:min(16cqw,16cqh);animation:st-pop 1s}
+.st-santa span{font-size:min(40cqw,40cqh)}
+.st-santa b{font-size:min(10cqw,10cqh)}
+.st-spots{position:absolute;bottom:13%;width:100%;justify-content:space-around}
+.st-spots button{max-width:32%;padding:6px;font-size:clamp(12px,3cqw,20px)}
+.st-spots span{display:block;font-size:min(17cqw,22cqh);animation:st-hop 1.8s infinite}
+.st-parcel{width:min(48cqw,55cqh);height:min(44cqw,50cqh);border-radius:12%;bottom:16%;background:linear-gradient(90deg,transparent 40%,#ffdb59 40% 60%,transparent 60%),repeating-linear-gradient(45deg,#d32b48 0 20px,#e83b5b 20px 40px);box-shadow:0 7px #8d153b;animation:st-hop 1.6s infinite}
+.st-parcel:before{content:"";position:absolute;background:#139673;top:-5%;left:-5%;width:110%;height:25%;border-radius:14px;box-shadow:0 6px #78192e66}
+.st-parcel span{position:absolute;left:50%;top:0;translate:-50% -60%;font-size:min(26cqw,30cqh)}
+.st-wrap2{background:#d32b48}
+.st-reveal{bottom:10%;background:#fff9ec;padding:3%;border-radius:32px;box-shadow:0 0 40px #fff7be;width:min(68cqw,69cqh);animation:st-pop .55s}
+.st-reveal .st-toy{width:100%}
+.st-reveal strong{font-size:min(6cqw,7cqh)}
+.st-overlay{position:fixed;inset:0;display:grid;place-items:center;background:#17263bbc;z-index:5}
+.st-overlay>div{background:var(--paper);border-radius:24px;padding:24px;text-align:center;width:min(90%,430px)}
+.st-overlay p{margin:18px 0}
+@keyframes st-pop{from{opacity:0;scale:.25;rotate:-9deg}70%{scale:1.08}}
+@keyframes st-hop{50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes st-bake{from{background:#74352a}to{background:#f59031;box-shadow:0 0 22px #ffa345}}
+@media(max-aspect-ratio:1/1){
+ .st-app main{flex-direction:column;gap:10px;padding:2px 9px max(12px,env(safe-area-inset-bottom))}
+ .st-scene,.st-paper{width:100%;border-radius:20px;max-height:none}
+ .st-scene{height:min(38%,61vw);flex-shrink:0;border-width:3px}
+ .st-paper{flex:1;min-height:0}
+ .st-app header{padding:7px 10px 9px;gap:7px}
+ .st-app header small{display:block;margin:1px 0;font-size:12px}
+ .st-app header>button,.st-app header>a{width:35px;height:35px;font-size:20px}
+ .st-heading{padding:9px 2px 3px}.st-heading small{display:none}
+ .st-content{gap:10px;padding:6px 9px}
+ .st-app footer{padding:6px 10px 10px}
+ .st-app footer .st-next{min-height:39px}
+ .st-choice .st-swatch{width:min(8.6vw,40px)}
+ .st-cast:has(button:nth-child(5)) svg.st-doll{max-height:26cqh}
+ .st-cast button span{padding:2px 5px}
+ .st-app section button:not(.st-next,.st-swatch){padding:6px 8px}
+}
+@media(orientation:landscape) and (max-height:580px){
+ .st-app header{padding:4px 12px 6px}.st-app header>button,.st-app header>a{width:32px;height:32px;font-size:18px}
+ .st-app main{padding:2px 9px 10px;gap:10px}
+ .st-paper{width:46%}.st-scene{width:54%}
+ .st-heading{padding:10px 0 2px}.st-heading small{display:none}
+ .st-app footer{padding:4px 8px 9px}.st-app footer .st-next{min-height:34px;padding:4px}
+ .st-cast:has(button:nth-child(5)) svg.st-doll{max-height:27cqh}
+ .st-content{padding:5px 8px}
+}
+@media(prefers-reduced-motion:reduce){.st-app *{animation:none!important}}
+.st-app .st-cast button:disabled{opacity:1}
+.st-app .st-row svg.st-doll{max-width:52px}
+.st-app .st-collection button{font-size:14px}
+.st-step7 .st-scene,.st-step8 .st-scene{background-image:linear-gradient(#fff4be35,transparent 62%),url(./home.webp)}
+.st-step6 .st-scene{background-image:linear-gradient(#171b5566,#171b5544),url(./home.webp)}
+.st-step7 .st-content .st-row button{max-width:45%}
+.st-step7 .st-content .st-row .st-toy{width:28%}
+.st-app header>button svg{width:1.1em}
